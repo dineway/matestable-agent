@@ -56,8 +56,14 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
+For the chat handoff in this checkout, use the starter above. Its lockfile
+uses the verified 0.3.0 archives. The [package manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
+records whether those exact files have been verified on npm.
+
+For an existing 0.2.0 integration, the published packages are available with
+
 ```sh
-npm install --save-exact @matestable/matie-contracts@0.3.0 @matestable/matie-client-sdk@0.3.0 @matestable/matie-server-sdk@0.3.0
+npm install --save-exact @matestable/matie-contracts@0.2.0 @matestable/matie-client-sdk@0.2.0 @matestable/matie-server-sdk@0.2.0
 ```
 
 | npm | Source and usage |
