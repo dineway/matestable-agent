@@ -18,6 +18,12 @@ The website shows progress. Creating a private site requires a host with deploym
 access. The Agent uses the SDKs in that project, checks the saved Matie and
 returns its owner link. A saved conversation alone cannot verify a live site.
 
+If your ChatGPT conversation lacks deployment access, you can continue in
+Codex when it can read the same private conversation and use Sites. Ask it to
+[resume your approved Matie](skills/matie-create/references/independent-setup.md#continue-from-chatgpt).
+Keep the conversation private. You can continue talking to your Matie while
+the Playground is being prepared.
+
 ## Choose a starting point
 
 | Goal | Start here | Where data lives |
