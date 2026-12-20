@@ -45,6 +45,41 @@ test("a chat can make a private Matie with no network or Site and expose only di
  await assert.rejects(runStep("local-playground", { directory, site: "https://other.example" }), /explicit local test/);
 });
 
+test("a private Site needs matching owner tool results before progress shows an entrance", async t => {
+ const directory = await privateWorkspace(t);
+ const site = "https://miso.example";
+ const invoke = (data, target = site) => runStep("verify-playground", { directory, site: target }, data);
+ const proof = {
+  receipt: { runId: profile.runId, name: profile.name, city: profile.city, avatar: profile.avatar, playgroundReady: true, memoryCount: 2 },
+  owner: { name: profile.name, writable: true, revision: 1, modelKeyAvailable: false },
+  pet: { name: profile.name, origin: site, mcpUrl: site + "/mcp", avatar: { src: "/images/matie/avatar/cat/dimo/spritesheet.webp" } },
+  game: { config: { city: profile.city, showcase: false } },
+  recall: { revision: 1, total: 2, memories: [...profile.taste.limits, ...profile.taste.flavours].map(text => ({
+   text, source: { reference: "owner:guided-onboarding" },
+  })) },
+ };
+ t.mock.method(globalThis, "fetch", async () => { throw Error("Do not send the owner's answers to a URL."); });
+ await runStep("save", { directory }, profile);
+ await assert.rejects(invoke(proof, site + "/?profile=private"), /saved independent/);
+ await assert.rejects(invoke(proof, "https://other.example"), /does not match/);
+ await assert.rejects(invoke({ ...proof, receipt: { ...proof.receipt, runId: crypto.randomUUID() } }), /does not match/);
+ await assert.rejects(invoke({ ...proof, owner: { ...proof.owner, writable: false } }), /does not match/);
+ await assert.rejects(invoke({ ...proof, game: { config: { city: profile.city, showcase: true } } }), /does not match/);
+ await assert.rejects(invoke({ ...proof, recall: { ...proof.recall, revision: 3 } }), /Read back/);
+ const changed = structuredClone(proof);
+ changed.recall.memories[0].text = "Something else";
+ await assert.rejects(invoke(changed), /Read back/);
+ assert.equal((await runStep("status", { directory })).playgroundReady, false);
+ const result = await invoke(proof);
+ assert.equal(result.memoryCount, 2);
+ assert.equal(result.modelKeyAvailable, false);
+ assert.equal(result.playgroundReady, true);
+ assert.equal(readOnboardProgress(new URL(result.progressUrl).hash).destination, site + "/?playground=1");
+ assert.doesNotMatch(decodeURIComponent(result.progressUrl), /onion|mushrooms|owner:guided|writable|modelKey/i);
+ assert.equal((await invoke(proof)).destination, result.destination);
+ await assert.rejects(invoke(proof, "https://other.example"), /saved independent/);
+});
+
 test("hosted verification preserves the run, rejects hidden email and never publishes Taste or credentials", async t => {
  const directory = await privateWorkspace(t);
  const origin = "https://matestable.com";

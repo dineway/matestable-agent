@@ -221,27 +221,47 @@ async function localTools(state, site) {
   return rpc;
 }
 
-async function localSite(state, site) {
-  const base = new URL(site);
-  const rpc = await localTools(state, site);
-  const receipt = await rpc("matie_connect_playground", state.profile);
-  const [owner, pet, game] = await Promise.all([rpc("matie_status"), rpc("matie_pet"), rpc("matie_game_state")]);
+function verifyPlayground(state, site, { receipt, owner, pet, game, recall } = {}) {
+  const { profile } = state;
   if (
-    !receipt.playgroundReady ||
+    receipt?.playgroundReady !== true ||
     receipt.runId !== state.id ||
-    !owner.writable ||
-    owner.name !== state.profile.name ||
-    pet.name !== owner.name ||
-    receipt.avatar !== state.profile.avatar ||
-    !pet.avatar.src.startsWith("/images/matie/avatar/" + receipt.avatar + "/") ||
-    game.config.city !== state.city
+    receipt.name !== profile.name ||
+    receipt.city !== profile.city ||
+    receipt.avatar !== profile.avatar ||
+    owner?.writable !== true ||
+    owner.name !== profile.name ||
+    pet?.name !== profile.name ||
+    pet.origin !== site ||
+    pet.mcpUrl !== site + "/mcp" ||
+    pet.avatar?.src !== "/images/matie/avatar/" + profile.avatar + "/spritesheet.webp" ||
+    game?.config?.city !== profile.city ||
+    game.config.showcase !== false
   )
     throw Error("The deployed profile does not match this run. Keep the current owner's changes.");
+
+  const expected = Object.entries(profile.taste).flatMap(([key, answers]) => {
+    if (key === "evidence") return [];
+    if (key === "boundaries") return answers.trim() ? [answers.trim()] : [];
+    if (key === "cuisinesAndDrinks")
+      return [...new Map(answers.map(({ field, text }) => [field + "\n" + text.trim(), text.trim()])).values()];
+    return [...new Set(answers.map((answer) => answer.trim()))];
+  });
+  const saved = recall?.memories?.filter((row) => row.source?.reference === "owner:guided-onboarding");
+  if (
+    !Number.isInteger(owner.revision) ||
+    recall?.revision !== owner.revision ||
+    receipt.memoryCount !== expected.length ||
+    recall.total !== expected.length ||
+    !saved ||
+    !isDeepStrictEqual(saved.map((row) => row.text).sort(), expected.sort())
+  )
+    throw Error("Read back the approved food preferences from the same Playground before marking it ready.");
   const result = {
     ready: true,
     name: owner.name,
     preset: receipt.avatar,
-    destination: base.origin + "/?playground=1",
+    destination: site + "/?playground=1",
     ...state.choice,
   };
   markVerified(state, result);
@@ -328,19 +348,39 @@ export async function runStep(action, options, input) {
     progressUrl: progressUrl(state),
   });
   if (action === "save" || action === "status") return status();
-  if (action === "local-playground") {
+  if (action === "local-playground" || action === "verify-playground") {
+    const localTest = action === "local-playground";
+    const url = new URL(localTest ? originOf(options.site) : options.site);
+    const site = url.origin;
+    if (
+      choice.playground !== "self-hosted" ||
+      url.href !== site + "/" ||
+      (localTest ? !local(url) : url.protocol !== "https:") ||
+      (state.site && state.site !== site)
+    )
+      throw Error("Choose the saved independent Site.");
     if (state.progress.destination) return status();
-    const site = originOf(options.site);
-    if (!local(new URL(site)) || choice.playground !== "self-hosted" || (state.site && state.site !== site))
-      throw Error("Choose the saved local independent Site.");
+    if (localTest) {
+      state.site = site;
+      await commit();
+      const rpc = await localTools(state, site);
+      if (!state.receipt) {
+        state.receipt = await rpc("matie_connect_playground", profile);
+        await commit();
+      }
+      const [owner, pet, game, recall] = await Promise.all([
+        rpc("matie_status"), rpc("matie_pet"), rpc("matie_game_state"), rpc("matie_recall", { query: "", limit: 30 }),
+      ]);
+      input = { receipt: state.receipt, owner, pet, game, recall };
+    }
+    const ready = verifyPlayground(state, site, input);
     state.site = site;
-    await commit();
-    const ready = await localSite(state, site);
+    delete state.receipt;
     await commit();
     return { ...status(), ...ready };
   }
   if (choice.playground === "self-hosted") {
-    if (action === "taste-context" && state.site && state.progress.destination && options.output) {
+    if (action === "taste-context" && state.site && local(new URL(state.site)) && state.progress.destination && options.output) {
       const rpc = await localTools(state, state.site);
       const { memories } = await rpc("matie_recall", { query: "", limit: 20 });
       await write(options.output, { name: state.progress.name, city: state.city, memories });

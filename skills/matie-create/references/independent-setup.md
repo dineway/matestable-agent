@@ -20,6 +20,12 @@ Use the actual conversation title when known. The owner can identify the convers
 
 When a newly deployed Site's tools are available only in the original ChatGPT conversation, use its exact private plugin there. If needed, tell the owner to select the verified Site name with **@** and send **Connect the Matie I approved here**. The Agent uses the confirmed record directly. An initial connection receipt alone does not verify every preference. After closing setup, reselect that same plugin if only its connection tool appears. Never initialize a second Site to refresh the tools.
 
+## Update an existing progress page
+
+When the deployment Agent has a saved [private run](onboarding.md#private-state-and-progress), it can update that run from the Site's own tools. In the same private workspace, collect the structured results of `matie_connect_playground`, `matie_status`, `matie_pet`, `matie_game_state` and `matie_recall` (empty query, limit 30) under `receipt`, `owner`, `pet`, `game` and `recall` in one private object. Use actual results only. Never reconstruct them from a summary or ask the owner to supply them.
+
+Run `node prepare-agent.mjs verify-playground --directory <private> --site <verified HTTPS origin> --input <private results>`. The helper compares the Site, run, character, game and saved preferences offline. It publishes no notes or credentials in the display link. In a chat without a private workspace, use the verified owner tools directly and keep the status in the conversation.
+
 ## Local deployment
 
 In the separate prepared project use Node 24.9.0, run `npm ci` and `npm run db:migrate:local`. Use the local development identity on loopback only. In that new local project only, set `MATIE_SETUP_OPEN=agent` in the untracked `.dev.vars` before starting `npm run dev`, then let the Agent run `node prepare-agent.mjs local-playground --directory <private> --site http://127.0.0.1:5173` from the Skill scripts. This sends the profile directly to the local deployment, checks the saved character and game, and records the verified link. Remove that setting and restart after verification. Keep any other local secrets unchanged. A local test verifies only that local instance.
