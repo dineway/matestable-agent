@@ -4,6 +4,12 @@ Generated from the same tool definitions served by the runtimes. Do not edit thi
 
 ## Private owner tools
 
+### matie_connect_playground
+
+Connect a Matie already created in the owner's chat to a fresh owner-only independent Playground. Send only confirmed identity and approved First Taste. Retry the same run unchanged. Never replace an existing world.
+
+Read-only hint: false. Idempotent hint: true. Destructive hint: false. These describe domain behavior; they do not grant authority.
+
 ### matie_takeaway_browse
 
 Find published shops and menu items for the virtual Takeaway game. Returns public information only. Never contacts a restaurant.

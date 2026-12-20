@@ -48,7 +48,7 @@ function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
 }
 const memoryColumns = ["id", "source_id", "category", "text", "basis", "cabinet_id", "field_key", "tags_json", "version", "corrected", "created_at", "updated_at", "deleted_at"];
 
-export function personalTasteFields(snapshot: PersonalTasteSnapshot): TasteFieldDefinition[] {
+export function personalTasteFields(snapshot: Pick<PersonalTasteSnapshot, "cabinets" | "fields">): TasteFieldDefinition[] {
 	return tasteFieldDefinitions(snapshot.cabinets, snapshot.fields);
 }
 
@@ -81,6 +81,28 @@ export function personalTasteDocument(snapshot: PersonalTasteSnapshot, cabinet: 
 		return { ...memory, sourceTitle: source?.title ?? "Source unavailable", sourceText: source?.text ?? "", sourceUrl: source?.url ?? null };
 	});
 	return { ...privateTasteDocument({ cabinet, cabinets: snapshot.cabinets, fields: snapshot.fields, notes }), cabinet };
+}
+
+export function preparePersonalSource(
+ snapshot: Pick<PersonalTasteSnapshot, "cabinets" | "fields">,
+ source: z.infer<typeof personalSourceSchema>,
+ memories: z.infer<typeof personalMemorySchema>[],
+ mutation: string,
+) {
+	const fields = personalTasteFields(snapshot);
+	const at = new Date().toISOString(), sourceId = randomUUID();
+	const direct = source.direct && source.kind !== "persona" && source.kind !== "import";
+	const notes = memories.map(note => {
+		const { field, category } = resolveTasteMemoryField(fields, snapshot.cabinets, note);
+		if (note.basis === "statement" && (!direct || !source.text.includes(note.text)))
+			throw new ApiError(422, "TASTE_EVIDENCE_INVALID", "A confirmed judgment must quote a direct source. Keep interpretations tentative.");
+		return { id: randomUUID(), source_id: sourceId, category, text: note.text, basis: note.basis,
+			cabinet_id: note.cabinetId, field_key: field.id, tags_json: JSON.stringify(note.tags), version: 1, corrected: 0,
+			created_at: at, updated_at: source.occurredAt ?? at, deleted_at: null };
+	});
+	return [insert("matie_personal_sources", { id: sourceId, reference: source.reference, kind: source.kind,
+		title: source.title, text: source.text, url: source.url, direct: Number(direct), occurred_at: source.occurredAt ?? at, created_at: at }, mutation),
+		...notes.map(note => insert("matie_personal_memories", note, mutation))];
 }
 
 export class PersonalTasteStore {
@@ -139,20 +161,7 @@ export class PersonalTasteStore {
 		if (expectedRevision !== undefined && snapshot.revision !== expectedRevision)
 			throw new ApiError(409, "TASTE_CHANGED", "Taste changed before this source could be saved. Read the current state before retrying.");
 		if (snapshot.sources.some(item => item.reference === source.reference)) return snapshot;
-		const fields = personalTasteFields(snapshot);
-		const at = new Date().toISOString(), sourceId = randomUUID();
-		const direct = source.direct && source.kind !== "persona" && source.kind !== "import";
-		const notes = memories.map(note => {
-			const { field, category } = resolveTasteMemoryField(fields, snapshot.cabinets, note);
-			if (note.basis === "statement" && (!direct || !source.text.includes(note.text)))
-				throw new ApiError(422, "TASTE_EVIDENCE_INVALID", "A confirmed judgment must quote a direct source. Keep interpretations tentative.");
-			return { id: randomUUID(), source_id: sourceId, category, text: note.text, basis: note.basis,
-				cabinet_id: note.cabinetId, field_key: field.id, tags_json: JSON.stringify(note.tags), version: 1, corrected: 0,
-				created_at: at, updated_at: source.occurredAt ?? at, deleted_at: null };
-		});
-		return this.commit(snapshot.revision, mutation => [insert("matie_personal_sources", { id: sourceId, reference: source.reference, kind: source.kind,
-			title: source.title, text: source.text, url: source.url, direct: Number(direct), occurred_at: source.occurredAt ?? at, created_at: at }, mutation),
-			...notes.map(note => insert("matie_personal_memories", note, mutation))]);
+		return this.commit(snapshot.revision, mutation => preparePersonalSource(snapshot, source, memories, mutation));
 	}
 
 	async edit(id: string, input: unknown) {

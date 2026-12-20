@@ -202,6 +202,8 @@ class MatieOnboard extends HTMLElement {
     await navigator.clipboard.writeText(prompt);
     if (input.value === prompt) feedback.textContent = "Copied.";
    } catch {
+    const panel = input.closest("details");
+    if (panel) panel.open = true;
     input.focus();
     input.select();
     feedback.textContent = "Copy the selected instruction.";

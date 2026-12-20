@@ -16,7 +16,7 @@ import { planner, start, fixture as gameFixture, bag } from "./helpers/personal-
 const server = await dev({ root: resolve("test/fixtures/matie-astro"), server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" });
 const origin = `http://127.0.0.1:${server.address.port}`;
 const window = new Window({ url: `${origin}/game/`, settings: { disableJavaScriptFileLoading: true, disableJavaScriptEvaluation: true } });
-for (const name of ["document", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLButtonElement", "HTMLFormElement", "HTMLDialogElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "customElements", "DOMParser", "CSS"]) {
+for (const name of ["document", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLButtonElement", "HTMLFormElement", "HTMLDialogElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "AbortController", "customElements", "DOMParser", "CSS"]) {
  Object.defineProperty(globalThis, name, { configurable: true, value: (window as any)[name] });
 }
 Object.assign(globalThis, { window, requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) });
@@ -166,6 +166,8 @@ test("a city-service outage does not trap a new owner in world setup or hide Cha
   await h.load(); assert.equal(cityReads, 0); assert.equal(h.host.querySelector("dialog[open]"), null);
   await h.load(h.host.querySelector<HTMLAnchorElement>('.personal-game-menu a[href*="worldSettings"]')!.href);
   assert.ok(cityReads > 0); assert.match(h.host.textContent!, /could not be reached/);
+  assert.match(h.host.textContent!, /Travel needs the live directory/);
+  assert.ok(h.host.querySelector('option[value="melbourne"]'));
   const close = h.host.querySelector<HTMLAnchorElement>('a[aria-label="Back to Playground"]')!;
   await h.load(close.href);
   assert.equal(h.host.querySelector("dialog[open]"), null);

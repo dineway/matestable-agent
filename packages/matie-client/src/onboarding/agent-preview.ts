@@ -177,7 +177,7 @@ class MatieAgentPreview extends HTMLElement {
    shell.dataset.agent = tabs[index].dataset.demoTab;
    title.textContent = tabs[index].getAttribute("aria-label");
    tabs.forEach((tab, i) => {
-    links[i].hidden = i !== index;
+    links[i].hidden = i !== index || links[i].hasAttribute("data-start-chat");
     tab.tabIndex = i === index ? 0 : -1;
     tab.setAttribute("aria-selected", String(i === index));
     const panel = panels[i];

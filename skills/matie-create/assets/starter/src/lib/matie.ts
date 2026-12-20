@@ -5,6 +5,7 @@ import { personalD1Database } from "@matestable/matie-server-sdk/storage";
 import { MatestableContentClient } from "@matestable/matie-server-sdk/content";
 import { avatarR2Storage } from "@matestable/matie-server-sdk/avatar";
 import { gameMediaR2Storage } from "@matestable/matie-server-sdk/game/media/storage";
+import { preset } from "../../matie-preset.json";
 import { gameDefaults } from "../../matie.config";
 
 export const matie = createAstroMatie(request => {
@@ -24,6 +25,8 @@ export const matie = createAstroMatie(request => {
   } : undefined,
   content: new MatestableContentClient(fetch, env.MATIE_CONTENT_URL),
   setupAllowed: env.MATIE_SETUP_OPEN === "1",
+  agentSetupAllowed: env.MATIE_SETUP_OPEN === "agent",
+  deploymentPreset: preset,
   modelKeyAvailable: Boolean(env.AI_GATEWAY_API_KEY),
   modelConnection: { apiKey: env.AI_GATEWAY_API_KEY, keyBaseUrl: env.AI_GATEWAY_BASE_URL },
   avatars: { storage: env.BUCKET ? avatarR2Storage(env.BUCKET) : undefined },

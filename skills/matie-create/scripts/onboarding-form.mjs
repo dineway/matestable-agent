@@ -117,6 +117,20 @@ function connectForm(rootId) {
  const fields = [...form.querySelectorAll("[data-field]")];
  const buttons = [...form.querySelectorAll("button[data-action]")];
  const sendButton = buttons[0];
+ const amend = root.querySelector("[data-amend]");
+ const controls = form.querySelector(".matie-choice-fields");
+ const actions = form.querySelector(".viz-row");
+ const showSubmitted = sent => {
+  controls.hidden = sent;
+  actions.hidden = sent;
+  amend.hidden = !sent;
+  buttons.forEach(button => { button.disabled = sent; });
+ };
+ amend.addEventListener("click", () => {
+  showSubmitted(false);
+  status.textContent = "";
+  controls.querySelector("input:not(:disabled),textarea:not(:disabled),select:not(:disabled)")?.focus();
+ });
  const interview = form.querySelector(".matie-choice-fields--taste");
  const status = root.querySelector("[role=status]");
  const title = root.querySelector("h2").textContent;
@@ -296,7 +310,7 @@ function connectForm(rootId) {
  }
  window.addEventListener("openai:set_globals", refresh);
  const respond = async button => {
-  if (sending) return;
+  if (sending || !amend.hidden) return;
   const action = button.dataset.action;
   if (action === "submit" && !form.reportValidity()) return;
   const answers = action === "submit" ? readAnswers() : [];
@@ -315,7 +329,11 @@ function connectForm(rootId) {
    if (typeof client?.sendFollowUpMessage === "function") {
     status.textContent = root.dataset.sending;
     await client.sendFollowUpMessage({ prompt, title: actionTitle });
-    if (submitted === revision) status.textContent = root.dataset.sent;
+    if (submitted === revision) {
+     status.textContent = root.dataset.sent;
+     showSubmitted(true);
+     amend.focus();
+    }
    } else {
     await navigator.clipboard.writeText(prompt);
     if (submitted === revision) status.textContent = root.dataset.copied;
@@ -328,7 +346,7 @@ function connectForm(rootId) {
    messageField.select();
   } finally {
    sending = false;
-   buttons.forEach(button => { button.disabled = false; });
+   if (amend.hidden) buttons.forEach(button => { button.disabled = false; });
    refresh();
   }
  };
@@ -348,6 +366,9 @@ function connectForm(rootId) {
 }
 
 const css = `
+.matie-onboarding-form [hidden] { display: none !important; }
+.matie-answered { display: flex; gap: .75rem; align-items: center; justify-content: space-between; }
+.matie-answered [role=status]:empty { display: none; }
 .matie-onboarding-form { container-type: inline-size; overflow-wrap: anywhere; color: var(--foreground, CanvasText); }
 .matie-onboarding-form form, .matie-choice-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--font-size-base, 1rem); }
 .matie-onboarding-form header, .matie-onboarding-form ul { margin-block-end: var(--font-size-base, 1rem); }
@@ -392,6 +413,17 @@ const css = `
 }
 `.trim();
 
+function offlineIdentity(origin,lang) {
+ const zh=lang==="zh";
+ const presets=[["bird/shadebird","Shadebird"],["cat/dimo","Dimo"],["dog/milo","Milo"],["exotic/capy","Capy"],["animal/junie","Junie"]];
+ return {id:"identity",lang,title:zh?"创建你的 Matie":"Create your Matie",fields:[
+  {id:"city",type:"text",label:zh?"出发城市":"Starting city",required:true,maxLength:100},
+  {id:"name",type:"text",label:zh?"名字":"Matie name",required:true,maxLength:60,value:"Matie"},
+  {id:"avatar",type:"radio",label:zh?"选择形象":"Choose a look",required:true,
+   options:presets.map(([value,label])=>({value,label,image:new URL("/images/matie/avatar/"+value+"/avatar.webp",origin).href}))},
+ ]};
+}
+
 // Fetch only public choices. Names, city overrides and answers stay in the Agent workspace.
 export async function identityForm({ origin, lang = "en", avatar, name, city, batch }, { embedPortraits = true } = {}) {
  const base = new URL(origin);
@@ -405,9 +437,9 @@ export async function identityForm({ origin, lang = "en", avatar, name, city, ba
  }
  let spec = batch && structuredClone(batch);
  if (!spec) {
-  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(4000) });
-  if (!response.ok) throw Error("Could not load the first choices. Keep the owner's answers and use the chat fallback.");
-  spec = await response.json();
+  const result = await fetch(url, {redirect:"error",signal:AbortSignal.timeout(4000)}).catch(()=>null);
+  if (result?.ok) spec = await result.json().catch(()=>null);
+  if (!spec) spec = offlineIdentity(base,lang);
  }
  const [start, pet, look] = spec.fields ?? [];
  if (spec.id !== "identity" || spec.fields?.length !== 3 || start?.id !== "city" || pet?.id !== "name" || look?.id !== "avatar" || !Array.isArray(look.options) || look.options.length !== 5)
@@ -443,6 +475,7 @@ export function accountForm({ name, lang = "en", playground, custody, signInOnly
    detail: zh ? "游戏和口味都留在自己的站点。无需 Mate’s Table 账号，没有官方编号。" : "Your site keeps the game and your preferences. No Mate’s Table account or official number." },
  ];
  if (playground && !destinations.some(option => option.value === playground)) throw Error("Choose a supported Playground.");
+ if (custody && !["hosted", "independent"].includes(custody)) throw Error("Choose where to save Taste.");
  if (playground === "self-hosted") throw Error("Independent play needs no sign-in. Continue directly to First Taste.");
  const fields = [];
  const askDestination = !playground && !signInOnly;
@@ -539,7 +572,9 @@ export function renderOnboardingForm(spec) {
  <form method="dialog">
   <div class="matie-choice-fields${layout}">${fields}</div>
   <div class="viz-row"><button class="btn btn-primary" type="button" data-action="submit" disabled>${copy.send}</button>${skip}</div>
-  <p class="text-small" role="status"></p>
+  <div class="matie-answered"><p class="text-small" role="status"></p>
+   <button type="button" class="btn btn-ghost" data-amend hidden>${copy.edit}</button>
+  </div>
  </form>
  <label class="matie-choice-field" data-manual hidden>${copy.manual}<textarea class="form-control" rows="3" readonly></textarea></label>
 </section>

@@ -4,7 +4,7 @@ import { scenes } from "./taste-scenes.ts";
 const agents = [
  { id: "claude", name: "Claude", model: "Opus 5.5", url: "https://claude.ai/", start: "Paste the instruction into a Claude workspace that can run commands.",
   scene: "place" as const },
- { id: "chatgpt", name: "ChatGPT", model: "GPT-6.2 Sol", url: "https://chatgpt.com/", start: "Start in ChatGPT. You’ll need a private workspace to finish setup.",
+ { id: "chatgpt", name: "ChatGPT", model: "GPT-6.2 Sol", url: "https://chatgpt.com/", start: "Make your choices in ChatGPT. If the chat opens empty, paste the copied instruction.",
   scene: "plan" as const },
  { id: "muse", name: "Muse", model: "Muse Wonder", url: "https://muse.ai/", start: "Sign in to Muse, then paste the instruction into your chat.",
   scene: "photo" as const },
@@ -26,7 +26,7 @@ const agents = [
    ))}
   </div>
   {agents.map(({ name, url }, i) => (
-   <a href={url} data-demo-open hidden={i !== 0} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name}`}>Open <span>{name}</span> <span aria-hidden="true">↗</span></a>
+   <a href={url} data-start-chat={name === "ChatGPT" || undefined} data-demo-open hidden={i !== 0} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name}`}>Open <span>{name}</span> <span aria-hidden="true">↗</span></a>
   ))}
  </div>
  <div class="matie-demo__window" data-demo-window data-agent={agents[0].id}>

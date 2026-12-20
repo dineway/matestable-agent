@@ -1,31 +1,24 @@
 ---
 name: matie-create
-description: Create a Matie or reconnect its owner through one-time onboarding. Use only for guided setup, account verification, choosing a Playground and handing off the initial Taste.
+description: Create a Matie in the current conversation, connect or resume an existing one, and arrange the chosen Playground. Use for one-time onboarding. Matie Taste handles meals and ongoing preferences.
 ---
 
-# Set up Matie
+# Create Matie in this conversation
 
-Use the owner's language. If a preparation already exists, resume it from the private workspace and ask only for the next missing decision. Reconnecting an owner does not require a new character.
+Stay in the owner's language. Keep their answers and continue from the first missing decision. The Skill creates Matie here. The [status page](/matie/onboard/) only shows progress and verified entrances. Never ask someone to finish setup, repeat answers or press a creation button on a website. Account authorization may open a provider. Never ask for an upload, a package, a terminal command or a model key.
 
-## Start in this reply
+## First reply
 
-For a new Matie, start here before installing tools, opening long guides or asking about an account. Use **Intelligent UI** directly in ChatGPT when available. In Codex, if an editable portrait picker needs the [local generator](scripts/onboarding-form.mjs), run `node scripts/onboarding-form.mjs --identity <skill-origin> <private-fragment.html> en` (or `zh`) immediately. Append a requested preset ID if supplied. This command handles the public lookup. Use one lookup per draft.
+Start immediately with one **Intelligent UI** form when ChatGPT offers it. Show an editable name, editable starting city and five selectable Matie looks. Retain confirmed values. Use the name Matie if none was supplied. Label an estimated city and leave an unknown city blank. The starting city determines any official number.
 
-Collect the starting city, name and look together. Let the owner edit each field, choose a portrait and submit. Preserve explicit answers. When all three are confirmed, move on.
+Use [first choices](/api/matie/agent/first-choices) once from the Skill origin (default `https://matestable.com`). Use `?lang=zh` for Chinese and `include=collection/slug` for a requested preset. Use only the five returned Matie portraits. Keep the labels and controls usable while images load. If unavailable, offer Shadebird (`bird/shadebird`), Dimo (`cat/dimo`), Milo (`dog/milo`), Capy (`exotic/capy`) and Junie (`animal/junie`) by name. Never substitute stock artwork.
 
-- For native controls, read the [first choices](/api/matie/agent/first-choices) once from this Skill's origin (default `https://matestable.com`). Pass `?lang=zh` for Chinese and `include=collection/slug` for a look from the startup message. Compose the fields directly in the reply. Show the editable city and name immediately. Add five selectable portraits and a live preview. Explain that the starting city determines the official number when one is issued. Keep the same options and edits while pictures load. Let the owner type a reply too.
-- For later decisions, choose native controls afresh each turn, including simple host questions for single decisions. If controls cannot express a batch, use a private [Artifact](references/forms.md#create-a-native-artifact). In Codex with `visualize:visualize` include the installed skill's presentation reference in this turn's final reply. Reuse an [existing batch](references/quick-start.md#start-with-the-character) if already fetched.
-- Otherwise use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) in the same reply. Never send the owner to a website to answer questions.
+Use native controls for each decision. When needed use the [local generator](scripts/onboarding-form.mjs) in a private in-chat Artifact, or [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) in this conversation. Wait for **Send to Agent** or a typed answer. Collapse submitted choices to an editable summary. Treat a repeated reply as a retry.
 
-Use the same [interaction rules](references/forms.md) throughout. Show only relevant controls. One **Send to Agent** action returns a readable reply. Wait for the actual reply. A selection, a restored draft or a copied message grants no permission. For a status update, a sign-in link or a single missing attachment, give just that next action.
+## Next decisions
 
-## Continue privately
-
-Follow [guided setup](references/quick-start.md) after identity. Check for private workspace access before asking for account data. Ask where to play first. For official or connected play, reveal private Taste storage and sign-in in that same reply. For independent play, skip Mate’s Table sign-in. For official play use `quick-setup`, then verify the account.
-
-- X uses `{"method":"x"}` and the complete first-party `authorizationUrl` including its fragment. Handle any email verification on the website. Poll `account-status`. Never ask for an address or code in chat for X.
-- Only email sign-in needs an address in chat. Share just the private “Open <name>’s setup” link and ask for the six-digit email code privately.
-
-A Mate account has one Taste Memory with public and private views. Reuse it across pets. Check the verified account before [delegating First Taste](references/quick-start.md#delegate-first-taste) to `matie-taste`. Use `complete-hosted` for official hosted play and [Agent onboarding](references/onboarding.md) for advanced setups. Keep questions, answers, credentials and private Taste off the [progress page](/matie/onboard/). The private setup link allows changes to the draft look until registration. Shared views are read-only.
-
-After verified handoff, [install and connect Matie Taste](references/quick-start.md#give-the-owner-a-way-back). Invoke its first meal step in this conversation unless the owner already asked for a meal. In that case answer it directly.
+1. Ask **where to play** before asking about food. Offer **Mate’s Table**, **my Playground connected to Mate’s Table** and **my independent Playground**. Explain what each choice keeps. In independent mode the owner's site holds both game and Taste. Remove all account, storage, email and verification fields and values. No official number. For the other choices, show storage and sign-in only for the chosen path. See [guided setup](references/quick-start.md).
+2. For a Mate account, verify the owner and check for an existing Matie and Taste before interviewing. For X, send only the first-party authorization link and check the result. For email, use the private progress link and six-digit code in this chat. Never collect account details without a secure connection.
+3. Invoke [Matie Taste](../matie-taste/SKILL.md) for First Taste here if needed. Use remembered meal context with permission. Ask up to three adaptive questions with real alternatives, a write-in and a skip. Leave unsupported facts empty.
+4. Create the companion from the submitted choices [in chat](references/quick-start.md#keep-the-confirmed-matie). Use it for the first meal in this same conversation. Preserve the confirmed identity, chosen mode and approved Taste privately. Never install or run an SDK for this conversation.
+5. [Connect the chosen Playground](references/onboarding.md) from the saved result. Only a separate deployment uses the starter and its SDK dependencies. Verify the destination, owner and actual saved answers before showing a working Playground link. If a host cannot connect or deploy, describe what is usable in this chat and precisely what remains pending. Keep the same run for the next capable Agent. Never claim an unverified save, installation or deployment.

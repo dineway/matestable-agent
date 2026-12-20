@@ -6,6 +6,22 @@ input/output schemas; [mcp-tools.md](mcp-tools.md) is its generated tool referen
 The documented version strings describe this implementation, not a claim of
 support for every optional feature of those protocol revisions.
 
+## Connect a new independent Playground
+
+The creation Skill runs in the chat. Install these packages only in the deployment.
+On a confirmed owner-private Site, enable `agentSetupAllowed` just for the handoff
+(the maintained starter uses `MATIE_SETUP_OPEN=agent`). An authenticated request
+can then discover `matie_connect_playground` before the first visit. This is the
+only available tool until the first owner binds. A shared or public deployment
+must leave this setting off. Apply migration `0027_playground_handoff.sql` first.
+
+Build the starter with the selected public preset. Its verified sprite is included in the deployment. Pass the `matie-agent/1` record from the private conversation. A successful call
+returns the run ID, name, look, city, number of saved notes and model key status.
+Repeat only the same confirmed payload if the reply was interrupted. Changed
+input, a different owner and an already initialized world are rejected.
+Disable setup after verification. The normal private tools remain available.
+A configured key alone does not verify model replies.
+
 ## Two different services
 
 | Service | Default mount | Access and purpose |

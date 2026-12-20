@@ -206,6 +206,13 @@ import { installMatieAssets } from '@matestable/matie-client-sdk/assets';
 await installMatieAssets('public');
 ```
 
+When deploying a confirmed Matie, provide its public `preset` ID and a
+`loadPreset` function to `installMatieAssets`. The personal starter uses
+`fetchPresetSheet` from `@matestable/matie-server-sdk/avatar/preset` to
+retrieve just that sprite at build time. A matching local copy works offline.
+A different, customized file is preserved and the build reports the conflict.
+
+
 The installer provides fonts, the default avatar, garden/travel artwork and the matching MapLibre worker. Serve these paths unchanged from the site root. Import `fonts.css`, `avatar.css`, `garden.css` or `travel.css` where the corresponding components are used.
 
 The installer records managed hashes in `public/.matie-sdk-assets.json`. It updates unchanged managed files and preserves owner changes. A conflicting active asset stops installation before writes; move your customization to a separate path and configure the component to use it. Keep the asset manifest and dependency lockfile when sharing a template.

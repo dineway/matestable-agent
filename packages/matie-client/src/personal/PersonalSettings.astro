@@ -48,7 +48,7 @@ const canSave = state.writable || mode === "connections";
     <label><input type="radio" name="character.personality" value="custom" checked={settings.character.personality === "custom"} />Use a custom personality</label>
     <label data-personality-instructions hidden={settings.character.personality !== "custom"}>How Matie speaks<textarea name="character.instructions" rows="5" maxlength="4000">{settings.character.instructions}</textarea></label>
    </> : <>
-    <div class="personal-notice" data-api-mode hidden={settings.model.mode !== "openai-compatible"}><strong>{state.modelKeyAvailable ? "A model key is configured" : state.writable ? "Connect a model to start chatting" : "Connect a model for your local game"}</strong><p>Ask Codex to connect your model to this Site. Enter the key only in the secure setup step.</p></div>
+    <div class="personal-notice" data-api-mode hidden={settings.model.mode !== "openai-compatible"}><strong>{state.modelKeyAvailable ? "A model key is configured" : state.writable ? "Connect a model to start chatting" : "Connect a model for your local game"}</strong><p>Use your ChatGPT plan with a connected computer, or ask your hosting Agent to set up your provider in the secure secrets panel. You can use Taste and the Playground without a key.</p></div>
     <label>Model access<select name="model.mode"><option value="openai-compatible" selected={settings.model.mode === "openai-compatible"}>My OpenAI-compatible endpoint</option><option value="codex" selected={settings.model.mode === "codex"}>My Codex / ChatGPT plan</option></select></label>
     <div data-api-mode hidden={settings.model.mode !== "openai-compatible"}>
      <label>API base address<input name="model.baseUrl" type="url" value={settings.model.baseUrl} /></label>

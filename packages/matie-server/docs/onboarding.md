@@ -1,10 +1,28 @@
-# Agent preparation and private clients
+# Playground deployment and private clients
 
 The maintained `matie-create` Skill is the entry point for creation, account
 verification and deployment choices. Matestable exposes it at
 `/skills/matie-create/SKILL.md`; its anonymous hanging-pet status page is
 `/matie/onboard/`. The main-site contract lives at
 `/api/matie/agent/openapi.json`. These are public instructions, not private access.
+
+## New Matie
+
+Run Matie Create and Matie Taste inside the owner's conversation. The Agent
+can call the verified account API directly. A new official registration uses
+`POST onboard/pets` with an approved preset, the previously reviewed active
+pet ID (or null) and optional First Taste. Existing accounts reuse Taste.
+The progress page never asks for creation choices or writes a profile.
+
+An independent [Site deployment](mcp-api.md#connect-a-new-independent-playground)
+uses this SDK to consume the confirmed profile. A private Site needs its
+own authenticated owner. Match the name, preset and city on readback. First
+meal advice can stay in the original chat without a Site model.
+
+## Existing SQLite preparations and signed transfers
+
+These commands are for maintaining an existing installation. A new chat
+does not need the CLI or a local database.
 
 `LocalMatiePreparation.open(directory, {city,character})` creates a locked private
 workspace with persisted SQLite Taste and owned media. Reopening does not reset

@@ -28,7 +28,7 @@ async function regularFile(root, path) {
 	return readFile(current);
 }
 
-export async function prepareTemplate(destination, { starter = bundledStarter, wiring = bundledWiring } = {}) {
+export async function prepareTemplate(destination, { starter = bundledStarter, wiring = bundledWiring, preset } = {}) {
 	if (!isAbsolute(destination)) throw Error("Use an absolute empty destination directory.");
 	if ((await lstat(starter)).isSymbolicLink()) throw Error("The template source cannot be a symbolic link.");
 	const source = await realpath(starter), manifest = JSON.parse(await readFile(wiring, "utf8"));
@@ -51,8 +51,15 @@ export async function prepareTemplate(destination, { starter = bundledStarter, w
 	const hosting = JSON.parse(files.get(".openai/hosting.json").toString("utf8"));
 	if (Object.hasOwn(hosting, "project_id")) throw Error("The reusable template must not contain an existing Site identity.");
 	if (hosting.d1 !== "DB") throw Error("The personal template requires its DB storage binding.");
-	// Owner binding happens through the private Site before native MCP discovery.
-	files.set(".openai/hosting.json", Buffer.from(JSON.stringify({ ...hosting, capabilities: (hosting.capabilities ?? []).filter(value => value !== "mcp") }, null, 2) + "\n"));
+	// Only an owner-private Agent deployment can connect a confirmed profile before the first visit.
+	const capabilities = new Set(hosting.capabilities ?? []);
+	if (preset !== undefined) {
+		if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(preset)) throw Error("Use the selected public collection/slug.");
+		capabilities.add("mcp");
+		files.set("matie-preset.json", Buffer.from(JSON.stringify({ preset }, null, 2) + "\n"));
+	}
+	else capabilities.delete("mcp");
+	files.set(".openai/hosting.json", Buffer.from(JSON.stringify({ ...hosting, capabilities: [...capabilities] }, null, 2) + "\n"));
 	const target = resolve(destination);
 	let existing;
 	try { existing = await lstat(target); } catch (error) { if (error.code !== "ENOENT") throw error; }
@@ -68,12 +75,12 @@ export async function prepareTemplate(destination, { starter = bundledStarter, w
 		await mkdir(dirname(file), { recursive: true });
 		await writeFile(file, data, { flag: "wx" });
 	}
-	return { template: target, files: files.size, next: "Use Sites project-setup with --template-source in a separate empty project directory. Enable MCP after the owner creates Matie on the private Site." };
+	return { template: target, files: files.size, next: preset ? "Publish owner-private with MATIE_SETUP_OPEN=agent, then connect the confirmed profile using matie_connect_playground." : "Bind the owner before enabling MCP." };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(await realpath(resolve(process.argv[1]))).href) {
 	try {
-		if (process.argv.length !== 3) throw Error("Usage: prepare-template.mjs <absolute-empty-directory>");
-		console.log(JSON.stringify(await prepareTemplate(process.argv[2])));
+		if (process.argv.length !== 3 && !(process.argv.length === 5 && process.argv[3] === "--agent")) throw Error("Usage: prepare-template.mjs <absolute-empty-directory> [--agent <collection/slug>]");
+		console.log(JSON.stringify(await prepareTemplate(process.argv[2], { preset: process.argv[4] })));
 	} catch (error) { console.error(error.message); process.exitCode = 1; }
 }

@@ -29,6 +29,7 @@ export const matie = createAstroMatie(request => ({
   // Sites supplies this trusted identity header after its authentication gate.
   userId: request.headers.get('oai-authenticated-user-id'),
   setupAllowed: env.MATIE_SETUP_OPEN === '1',
+  agentSetupAllowed: env.MATIE_SETUP_OPEN === 'agent',
   modelKeyAvailable: Boolean(env.AI_GATEWAY_API_KEY),
   modelConnection: {
     apiKey: env.AI_GATEWAY_API_KEY,
@@ -181,14 +182,15 @@ For local desktop/terminal appearance, use [Codex Pet export and installation](d
 
 See [Starting perspectives](docs/starting-perspective.md) for bounded profile-library matching, source-only persistence and independent restoration.
 
-## Agent-first onboarding
+## Connect an independent Playground
 
-`matie-onboard` prepares a private local Matie/Taste before account or runtime
-selection, saves resumable progress, and supports verified account connections
-and signed custody handoffs. Its Node-only implementation is exported as
-`@matestable/matie-server-sdk/onboarding/local`; HTTP credential handling and
-scoped personal client keys have explicit `onboarding/remote` and
-`onboarding/client-keys` exports. Open Matestable's `/matie/onboard/` first and
-follow the maintained `matie-create` Skill. Local preparation has no official
-number. An independently deployed API-key runtime does not depend on this CLI
-remaining online. See [onboarding](docs/onboarding.md) for protocol boundaries.
+Matie Create and Matie Taste work in the conversation without this package.
+Use the SDK in the deployment. The [private Site tool](docs/mcp-api.md)
+`matie_connect_playground` binds the authenticated owner to the confirmed
+Matie, selected look, city and approved First Taste. The browser shows
+progress and the verified owner entrance. It never receives the private
+setup payload.
+
+The Node-only `matie-onboard` CLI remains available for existing SQLite
+workspaces, signed transfers and operator recovery. See [private clients and
+transfers](docs/onboarding.md) before maintaining an existing deployment.

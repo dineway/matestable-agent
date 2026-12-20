@@ -8,7 +8,7 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const [command, workspace, executable] = process.argv.slice(2);
 async function readPreparation(directory) {
  const prepared = JSON.parse(await readFile(join(directory, "preparation.json"), "utf8"));
- if (prepared.format !== "matie-preparation/1" || !uuid.test(prepared.id) || prepared.progress?.note !== "ready" || !prepared.progress.destination)
+ if (!["matie-preparation/1", "matie-agent-session/1"].includes(prepared.format) || !uuid.test(prepared.id) || prepared.progress?.note !== "ready" || !prepared.progress.destination)
   throw new Error("Choose a completed Matie preparation from this Agent.");
  return prepared;
 }
@@ -16,7 +16,7 @@ try {
  if (command === "register" && workspace && executable && isAbsolute(workspace) && isAbsolute(executable)) {
   const directory = await realpath(workspace);
   const tool = await realpath(executable);
-  if (!(await lstat(tool)).isFile()) throw new Error("Choose the installed matie-onboard command.");
+  if (!(await lstat(tool)).isFile()) throw new Error("Choose the registered Agent command.");
   const prepared = await readPreparation(directory);
   await mkdir(registry, { recursive: true, mode: 0o700 });
   const target = join(registry, prepared.id + ".json");

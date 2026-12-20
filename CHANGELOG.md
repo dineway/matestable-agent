@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Create Matie in the Agent conversation using native choices where available. The optional helper runs with Node built-ins. No owner upload is needed.
+- Check the verified account before First Taste. Keep independent play free of official account steps.
+- Bind a confirmed profile to a private Playground in one owner-scoped operation. Apply server migration `0027_playground_handoff.sql` or its starter equivalent before enabling this feature.
+- Verify the selected public sprite at build time and preserve local artwork on conflicts.
+- Keep progress read-only. Report Playground access separately from model availability.
+
 ## 0.2.0
 
 The three public packages now share a stable release number. This is the first release from the standalone Matie Agent repository.

@@ -1,4 +1,5 @@
 ---
+import { fallbackCities } from "@matestable/matie-contracts/onboarding";
 import type { PersonalState } from "@matestable/matie-contracts/personal";
 import type { PersonalGameState } from "@matestable/matie-contracts/travel/personal-game";
 import type { MatieClient } from "../http.ts";
@@ -21,7 +22,14 @@ try {
 } catch (reason) { error = errorMessage(reason); }
 const settingsOpen = Boolean(showSetup && game && Astro.url.searchParams.get("worldSettings") === "1");
 let cities: Array<{ id: string; name: string; country: string }> = [], cityError = "";
-if (settingsOpen) { try { cities = (await client.request<{ cities: typeof cities }>("travel/cities")).cities; } catch (reason) { cityError = errorMessage(reason); } }
+if (settingsOpen) {
+ try { cities = (await client.request<{ cities: typeof cities }>("travel/cities")).cities; }
+ catch (reason) { cityError = errorMessage(reason); }
+ if (!cities.length) {
+  cities = [...fallbackCities];
+  cityError = (cityError + " The saved city list is available. Travel needs the live directory.").trim();
+ }
+}
 const homeHref = personalHref(environment, "playground");
 const settingsHref = `${personalHref(environment, "playground", { worldSettings: "1" })}#world-settings`;
 const travelEnvironment: TravelEnvironment = { ...environment, writable: true, draftScope: state.draftScope, homeHref, chatHref: state.writable ? personalHref(environment, "chat") : undefined, profileHref: settingsHref, profileLabel: "Choose your world city", connectionsHref: personalHref(environment, "connections"), mediaAvailable, preparePath: "travel/open" };

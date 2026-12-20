@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile, stat, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -16,17 +16,6 @@ test("onboarding tools work after extraction and Matie Taste is the installable 
  const directory = await mkdtemp(join(tmpdir(), "matie-skill-download-"));
  try {
   execFileSync(process.execPath, ["scripts/package-matie-playground-skill.mjs"], { stdio: "pipe" });
-  const full = resolve("public/skills/matie-skills.tar.gz");
-  const entries = execFileSync("tar", ["-tzf", full], { encoding: "utf8" }).trim().split("\n");
-  const skills = ["matie-create", "matie-playground-build", "matie-takeway", "matie-taste", "matie-travel"];
-  assert.deepEqual(entries.filter(path => path.endsWith("/SKILL.md")).sort(), skills.map(name => `${name}/SKILL.md`));
-  assert.ok(entries.includes("LICENSE"));
-  assert.ok(entries.includes("matie-create/scripts/onboarding-form.mjs"));
-  assert.ok(entries.every(path => !/(?:^|\/)(?:node_modules|\.git|\.wrangler|\.dev\.vars|\.env[^/]*)(?:\/|$)/.test(path)));
-  for (const name of skills) {
-   const entry = await readFile(resolve("public/skills", name, "SKILL.md"), "utf8");
-   assert.ok(entry.startsWith(`---\nname: ${name}\n`));
-  }
   const archive = resolve("public/skills/matie-create.tar.gz");
   const files = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).split("\n");
   assert.ok(files.includes("matie-create/assets/starter/.openai/hosting.json"));
@@ -53,18 +42,39 @@ test("onboarding tools work after extraction and Matie Taste is the installable 
   assert.match(fragment, /sendFollowUpMessage/);
   const result = JSON.parse(execFileSync(process.execPath, [join(directory, "matie-create/scripts/prepare-template.mjs"), join(directory, "prepared")], { encoding: "utf8" }));
   assert.ok(result.files > 30);
-  const agentTools = JSON.parse(execFileSync(process.execPath, [join(directory, "matie-create/scripts/prepare-agent.mjs"), join(directory, "private-agent")], { encoding: "utf8" }));
-  assert.equal(agentTools.install.cwd, join(directory, "private-agent/tools"));
-  const metadata = JSON.parse(await readFile(join(agentTools.tools, "package.json"), "utf8"));
-  const release = JSON.parse(await readFile(join(directory, "matie-create/assets/starter/sdk-artifacts.json"), "utf8"));
-  assert.equal(agentTools.published, release.published);
-  for (const name of ["@matestable/matie-contracts", "@matestable/matie-server-sdk"]) {
-   const item = release.packages.find(entry => entry.name === name);
-   const expected = release.published ? item.version : `file:vendor/${item.file}`;
-   assert.equal(metadata.dependencies[name], expected);
-   assert.equal(metadata.overrides[name], expected);
+  const tools = resolve("public/skills/matie-onboard-tools.tar.gz");
+  const scripts = execFileSync("tar", ["-tzf", tools], {encoding: "utf8"}).trim().split("\n").sort();
+  assert.deepEqual(scripts, ["onboarding-form", "prepare-agent", "timing"].map(name => "matie-create/scripts/" + name + ".mjs"));
+  const isolated = await mkdtemp(join(directory, "agent-"));
+  execFileSync("tar", ["-xzf", tools, "-C", isolated]);
+  const command = join(isolated, "matie-create/scripts/prepare-agent.mjs");
+  const profile = {
+   format: "matie-agent/1", runId: crypto.randomUUID(), name: "Moss", city: "melbourne", avatar: "bird/shadebird",
+   choice: { playground: "self-hosted", custody: "independent" }, taste: { flavours: ["Citrus in a clear broth."] },
+  };
+  const input = join(isolated, "private.json"), workspace = join(isolated, "saved");
+  await writeFile(input, JSON.stringify(profile), {mode:0o600});
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, [command, ...args, "--directory", workspace], {
+   cwd: isolated, encoding: "utf8", env: { PATH: isolated, HOME: isolated }, stdio: ["ignore", "pipe", "pipe"],
+  }));
+  const saved = run("save", "--input", input);
+  assert.equal(saved.saved, true);
+  assert.equal(saved.playgroundReady, false);
+  assert.equal(run("save", "--input", input).name, "Moss");
+  assert.equal(run("status").city, "melbourne");
+  assert.ok(!decodeURIComponent(saved.progressUrl).includes("Citrus"));
+  assert.deepEqual(await readdir(workspace), ["preparation.json"]);
+  assert.equal((await stat(join(workspace, "preparation.json"))).mode & 0o077, 0);
+  assert.deepEqual(JSON.parse(await readFile(join(workspace, "preparation.json"), "utf8")).profile, profile);
+  assert.throws(() => run("connect", "--input", input));
+  for (const invalid of [{ choice: { playground: "self-hosted", custody: "hosted" } }, { email: "irrelevant@example.org" }, { name: "Different" }]) {
+   await writeFile(input, JSON.stringify({ ...profile, ...invalid }));
+   assert.throws(() => run("save", "--input", input));
   }
-  assert.ok(!metadata.dependencies["@matestable/matie-client-sdk"], "Agent preparation does not build a Site before the owner chooses one");
+  const agentSite = join(directory, "private-site");
+  execFileSync(process.execPath, [join(directory, "matie-create/scripts/prepare-template.mjs"), agentSite, "--agent", profile.avatar]);
+  assert.ok(JSON.parse(await readFile(join(agentSite, ".openai/hosting.json"), "utf8")).capabilities.includes("mcp"));
+  assert.deepEqual(JSON.parse(await readFile(join(agentSite, "matie-preset.json"), "utf8")), { preset: profile.avatar });
   const hosting = JSON.parse(await readFile(join(directory, "prepared/.openai/hosting.json"), "utf8"));
   assert.equal(hosting.project_id, undefined); assert.equal(hosting.d1, "DB");
   assert.ok(!hosting.capabilities.includes("mcp"));

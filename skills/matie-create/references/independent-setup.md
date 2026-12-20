@@ -1,43 +1,18 @@
-# Deploy the independent runtime
+# Deploy only the independent Playground
 
-Use the installed Sites workflow for registration, source credentials,
-publication, storage migrations and plugin installation. This reference adds
-only the personal runtime sequence and verification requirements. First complete
-local preparation and the runtime/custody choice in [Agent onboarding](onboarding.md).
-After owner binding, import the signed preparation. For an existing Site, retain
-its verified owner and deployment and resume the handoff.
+The Matie already exists in the private conversation. Start here only after the owner has chosen independent hosting and approved what will be saved. The deployment Agent uses the real Astro starter and pinned SDKs in the Site project. Keep the private [Matie record](quick-start.md#keep-the-confirmed-matie) outside the project, public assets, links, builds and source history.
 
-## Bind the owner before exposing tools
+## Bind the owner through the Agent
 
-1. Run `prepare-template.mjs` into an empty staging directory. It retains the
-   `DB` D1 binding but removes `mcp` from the new hosting capabilities. All MCP
-   route code remains in the project.
-2. From the separate empty project, run Sites `project-setup.mjs` with that
-   sanitized directory as `--template-source`. Register one new private Site
-   and persist its returned ID. Reuse the ID after interrupted setup; do not
-   create another Site merely because a build failed.
-3. Configure `MATIE_SETUP_OPEN=1` through supported hosted runtime settings.
-   Keep the audience owner-private. Install, build, package and deploy through
-   Sites. Opening local preview binds only its local test owner; it does not
-   initialize the hosted owner or provide production verification.
-4. Open the private Site. Have its owner sign in with ChatGPT and choose
-   **Create my Matie**. This binds the verified Site-scoped identity. Do not
-   send a synthetic identity header or set the owner directly in D1.
-5. Verify that the owner reaches Playground and can reopen Taste. Set
-   `MATIE_SETUP_OPEN=0`, add `mcp` to `capabilities` in `.openai/hosting.json`
-   without changing its ID or other fields, and republish privately. Private
-   MCP authorizes discovery as well as tool calls, so enabling it before owner
-   binding can fail the platform's tool refresh.
-6. Use the plugin Sites created; do not create a parallel MCP App or add a local
-   bearer token configuration. If tools are unavailable, request
-   `get_site(include_mcp_connection: true)` and use the supported plugin install
-   flow with the returned plugin ID. Verify `matie_status` and
-   `matie_taste_cabinet` after connection.
+1. Check the host for private deployment, owner authentication, storage migrations and Site tool support. Reuse the existing Site and run ID on retry. If the host cannot deploy, use the same authorized private conversation in the owner's deployment Agent. Keep the meal conversation available. Do not ask the owner to upload a file, install tools, enter answers again or click a creation button.
+2. The deployment Agent retrieves [the maintained template](../../matie-create.tar.gz) or uses the checkout. Run `node scripts/prepare-template.mjs <empty-directory> --agent <confirmed collection/slug>` in `matie-create`. The deployment retains only the public artwork ID in `matie-preset.json`. Its build retrieves and verifies the matching sprite. Never include a private profile in the source. Use the supported Sites workflow with `--template-source`, persist the returned Site ID and keep the audience owner-only. Install the locked dependencies **inside the Site project**. Do not install them in the Agent workspace.
+3. Open the setup window with `MATIE_SETUP_OPEN=agent` only on the new owner-private deployment. Apply migrations, build and publish through the host. Use the Site's own authenticated plugin. Until the owner binds, only `matie_connect_playground` is available. No website action can claim this mode. If the tool is unavailable, check the existing Site plugin connection and resume it. Do not change the audience or invent an owner header.
+4. Invoke `matie_connect_playground` with the exact approved record as its arguments. The Site reads the host-authenticated owner and saves the name, preset, city and First Taste together. The same run is safe to retry unchanged. If another run already owns the instance, stop initialization and use its ordinary owner tools. A new profile cannot overwrite an existing world.
+5. Close the window with `MATIE_SETUP_OPEN=0`. Refresh the deployment's own tools as needed. Verify `matie_status`, `matie_pet`, `matie_game_state` and the applicable `matie_taste_cabinet` against the saved answers. Reopen the owner's `/?playground=1` link. Return that link only after readback. No official number or Mate account is needed. Use [Matie Taste](../../matie-taste/SKILL.md) for the first meal here even when the site's model is unconfigured.
 
-If any step fails, retain the Site ID and successful deployment/version IDs.
-An uncertain owner setup is resolved by reopening the Site, not reclaiming or
-resetting its data. If ownership is already bound, proceed as an update; a
-different signed-in account cannot claim the instance.
+## Local deployment
+
+In the separate prepared project use Node 24.9.0, run `npm ci` and `npm run db:migrate:local`. Use the local development identity on loopback only. In that new local project only, set `MATIE_SETUP_OPEN=agent` in the untracked `.dev.vars` before starting `npm run dev`, then let the Agent run `node prepare-agent.mjs local-playground --directory <private> --site http://127.0.0.1:5173` from the Skill scripts. This sends the profile directly to the local deployment, checks the saved character and game, and records the verified link. Remove that setting and restart after verification. Keep any other local secrets unchanged. A local test verifies only that local instance.
 
 ## Compatible model connection
 

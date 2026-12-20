@@ -13,6 +13,215 @@
     "maxResultBytes": 200000,
     "tools": [
       {
+        "name": "matie_connect_playground",
+        "description": "Connect a Matie already created in the owner's chat to a fresh owner-only independent Playground. Send only confirmed identity and approved First Taste. Retry the same run unchanged. Never replace an existing world.",
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "format": {
+              "type": "string",
+              "const": "matie-agent/1"
+            },
+            "runId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "city": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{1,79}$"
+            },
+            "avatar": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "choice": {
+              "type": "object",
+              "properties": {
+                "playground": {
+                  "type": "string",
+                  "const": "self-hosted"
+                },
+                "custody": {
+                  "type": "string",
+                  "const": "independent"
+                }
+              },
+              "required": [
+                "playground",
+                "custody"
+              ],
+              "additionalProperties": false
+            },
+            "taste": {
+              "type": "object",
+              "properties": {
+                "evidence": {
+                  "default": [],
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "occasions": {
+                  "default": [],
+                  "maxItems": 4,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "flavours": {
+                  "default": [],
+                  "maxItems": 4,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "craft": {
+                  "default": [],
+                  "maxItems": 4,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "cuisinesAndDrinks": {
+                  "default": [],
+                  "maxItems": 4,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "enum": [
+                          "cuisines:cuisines",
+                          "cuisines:dishes",
+                          "cuisines:coffee",
+                          "cuisines:drinks",
+                          "cuisines:pairings"
+                        ]
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "limits": {
+                  "default": [],
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "exploreNext": {
+                  "default": [],
+                  "maxItems": 4,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "boundaries": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 1000
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "format",
+            "runId",
+            "name",
+            "city",
+            "avatar",
+            "choice",
+            "taste"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {
+            "runId": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "name": {
+              "type": "string"
+            },
+            "avatar": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "memoryCount": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "playgroundReady": {
+              "type": "boolean",
+              "const": true
+            },
+            "modelKeyAvailable": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "runId",
+            "name",
+            "avatar",
+            "city",
+            "memoryCount",
+            "playgroundReady",
+            "modelKeyAvailable"
+          ],
+          "additionalProperties": false
+        },
+        "annotations": {
+          "readOnlyHint": false,
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false
+        }
+      },
+      {
         "name": "matie_takeaway_browse",
         "description": "Find published shops and menu items for the virtual Takeaway game. Returns public information only. Never contacts a restaurant.",
         "inputSchema": {

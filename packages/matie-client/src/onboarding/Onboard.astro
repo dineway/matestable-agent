@@ -7,7 +7,8 @@ import IdentityIcon from "../IdentityIcon.astro";
 import AgentPreview from "./AgentPreview.astro";
 interface Props { skillUrl: string }
 const { skillUrl } = Astro.props;
-const prompt = "Read " + skillUrl + " and help me create my Matie. Show interactive choices in this chat. Use native controls such as Intelligent UI when available.";
+const prompt = `Read ${skillUrl} and use Matie Create to set up my Matie in this chat. Use native interactive choices (Intelligent UI when available). Start with editable fields for my Matie’s name and starting city and five real Matie looks. Ask where to play before First Taste. Keep the questions and creation here.`;
+const chat = "https://chatgpt.com/?" + new URLSearchParams({ q: prompt });
 ---
 <matie-onboard class="matie-onboard matie-viewer">
  <div class="matie-onboard__body">
@@ -16,7 +17,6 @@ const prompt = "Read " + skillUrl + " and help me create my Matie. Show interact
    <button type="button" data-look-back aria-label="Previous look" title="Previous look" disabled><IdentityIcon name="chevronLeft" /></button>
    <span data-look-label aria-live="polite">Shadebird</span>
    <button type="button" data-look-random aria-label="Random look" title="Random look"><IdentityIcon name="shuffle" /><span>Random</span></button>
-   <small role="status" data-look-note></small>
   </div></div>
  <section class="matie-onboard__intro matie-onboard__progress" data-onboard-preview aria-labelledby="onboard-intro">
   <header>
@@ -25,13 +25,16 @@ const prompt = "Read " + skillUrl + " and help me create my Matie. Show interact
   </header>
   <p class="matie-onboard__description">Matie remembers what you like and why, then helps you decide where to eat and what to order.</p>
   <div class="matie-onboard__actions">
-   <button class="matie-onboard__destination" type="button" data-onboard-copy>Copy instruction</button>
-   <a class="matie-onboard__skill" href={skillUrl}>Read the Skill</a>
+   <a class="matie-onboard__destination" href={chat} data-start-chat target="_blank" rel="noopener noreferrer">Start in ChatGPT</a>
+   <button class="matie-onboard__skill" type="button" data-onboard-copy>Copy instruction</button>
   </div>
-  <label class="matie-onboard__prompt">
-   <span><span class="matie-onboard__copy-status" role="status" data-onboard-copy-status></span> Paste this into your Agent chat</span>
-   <textarea data-onboard-prompt readonly rows="4">{prompt}</textarea>
-  </label>
+  <p class="onboard-help">Create in chat. Follow your progress here.</p>
+  <span class="matie-onboard__copy-status" role="status" data-onboard-copy-status></span>
+  <details class="matie-onboard__prompt">
+   <summary>Use another Agent</summary>
+   <textarea data-onboard-prompt aria-label="Instruction for your Agent" readonly rows="4">{prompt}</textarea>
+   <a class="matie-onboard__skill" href={skillUrl}>Read the Skill</a>
+  </details>
   <slot name="return" />
   <AgentPreview />
  </section>
@@ -87,9 +90,16 @@ const prompt = "Read " + skillUrl + " and help me create my Matie. Show interact
  .matie-onboard__prompt { display:grid; gap:6px; margin-top:12px; font-size:.83rem; font-weight:650; }
  .matie-onboard :is(input,select,textarea) { color:inherit; background:#fffaf3; width:100%; max-width:100%; padding:9px 11px; border:1px solid var(--onboard-line); border-radius:9px; font:inherit; }
  .matie-onboard__prompt textarea { field-sizing:content; height:auto; resize:vertical; min-height:56px; font-weight:400; font-size:.86rem; line-height:1.45; overflow-wrap:anywhere; }
- .matie-onboard__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; margin-top:12px; }
+ .matie-onboard__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; margin-top:4px; }
  .matie-onboard__actions .matie-onboard__destination { margin-top:0; }
  .matie-onboard__skill { color:var(--onboard-leaf); display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-underline-offset:3px; }
+ .matie-onboard .onboard-help {font-size:.9rem;line-height:1.45;color:#5e645e;margin:8px 0 4px}
+ .matie-onboard button.matie-onboard__skill {background:none;border:0;font:inherit;font-weight:650;text-decoration:underline;cursor:pointer;padding:0}
+ .matie-onboard .matie-onboard__prompt {margin-top:2px;display:block;color:#5e645e}
+ .matie-onboard__prompt summary {cursor:pointer;padding-block:6px}
+ .matie-onboard .matie-onboard__prompt textarea {display:block;margin-top:6px;max-height:148px}
+ .matie-onboard .matie-onboard__actions a {font-size:.96rem}
+ .matie-onboard .matie-onboard__actions .matie-onboard__destination {text-decoration:none}
  .matie-onboard__copy-status { color:var(--onboard-leaf); }
  .matie-onboard__copy-status:empty { margin:0; }
  .matie-onboard__park { position:relative; }
@@ -147,6 +157,5 @@ const prompt = "Read " + skillUrl + " and help me create my Matie. Show interact
  .onboard-looks button:focus-visible{outline:2px solid var(--onboard-leaf);outline-offset:2px}
  .onboard-looks button:disabled{opacity:.4;cursor:default}
  .onboard-looks [data-look-label]{font:500 1rem Georgia,serif}
- .onboard-looks small{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:250px;text-align:center;white-space:normal}
  @media(pointer:coarse){.onboard-looks button{min-height:44px}.onboard-looks [data-look-back]{width:44px}}
 </style>

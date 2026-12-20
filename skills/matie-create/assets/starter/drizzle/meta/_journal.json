@@ -169,6 +169,13 @@
       "when": 1795370100004,
       "tag": "0023_first_meal",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1795370100005,
+      "tag": "0024_playground_handoff",
+      "breakpoints": true
     }
   ]
 }

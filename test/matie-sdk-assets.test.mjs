@@ -71,3 +71,26 @@ test("retired custom assets survive and symlinked destinations cannot be overwri
  await assert.rejects(f.install(), /cannot replace or follow/);
  await assert.rejects(access(join(outside, "matie/default.webp")), { code: "ENOENT" });
 });
+
+test("the selected public look is verified, retained offline and never overwrites owner artwork", async t => {
+ const directory = await mkdtemp(join(tmpdir(), "matie-look-assets-"));
+ t.after(() => rm(directory, { recursive: true, force: true }));
+ const preset = "bird/shadebird";
+ const original = "images/matie/avatar/bird/shadebird/spritesheet.webp";
+ const bytes = await readFile(join("packages/matie-client/assets", original));
+ // An isolated empty manifest exercises the same path used for a non-default sprite.
+ const fixtureRoot = join(directory, "package"), target = join(directory, "public");
+ await mkdir(fixtureRoot);
+ await writeFile(join(fixtureRoot, "package.json"), '{"version":"1.0.0"}');
+ await writeFile(join(fixtureRoot, "asset-manifest.json"), '{"format":"matie-assets/1","files":{}}');
+ const options = { sourceRoot: fixtureRoot, preset };
+ await assert.rejects(installMatieAssets(target, { ...options, preset: "invalid/look" }), /known Matie/);
+ await assert.rejects(installMatieAssets(target, { ...options, loadPreset: async () => Buffer.from("bad") }), /verify/);
+ await assert.rejects(access(join(target, original)));
+ assert.equal((await installMatieAssets(target, { ...options, loadPreset: async () => bytes })).written, 1);
+ assert.deepEqual(await readFile(join(target, original)), bytes);
+ assert.equal((await installMatieAssets(target, options)).written, 0);
+ await writeFile(join(target, original), "owner art");
+ await assert.rejects(installMatieAssets(target, options), /customized asset/);
+ assert.equal(await readFile(join(target, original), "utf8"), "owner art");
+});

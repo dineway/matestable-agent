@@ -21,10 +21,11 @@ local checkout with the committed lockfile:
 
 ```sh
 npm ci
+npm run db:migrate:local
 npm run dev
 ```
 
-The portable preview listens on `127.0.0.1:5173`. Its local authentication is
+For an Agent handoff to a fresh local preview, set `MATIE_SETUP_OPEN=agent` in the deployment’s private `.dev.vars` before starting it. Remove this setting and restart after readback. The portable preview listens on `127.0.0.1:5173`. Its local authentication is
 synthetic and must never be mistaken for a production sign-in. Follow the Sites
 workflow to select the managed execution profile and obtain a preview URL in a
 managed workspace. `npm run dev -- --host <host> --port <port> --strictPort` accepts
@@ -46,8 +47,13 @@ an explicit preview address.
   `wrangler.json` provides local bindings. Preserve the actual Site identity and
   storage when updating an existing deployment.
 
-The creation skill opens setup briefly with `MATIE_SETUP_OPEN=1`, establishes the
-owner through the private sign-in flow, then closes setup. Enter model credentials
+For a new owner-private deployment, the deployment Agent temporarily sets
+`MATIE_SETUP_OPEN=agent` and uses the authenticated `matie_connect_playground`
+tool to bind the Matie already created in chat. This mode disables browser
+creation. Check the saved name, look, city and preferences, close setup with
+`MATIE_SETUP_OPEN=0`, then use the normal owner tools. For an existing site,
+preserve its owner and data. For a manual installation outside the Agent flow
+only, `MATIE_SETUP_OPEN=1` enables the original signed-in owner button. Enter model credentials
 only through the secure Sites secret step. `AI_GATEWAY_API_KEY` is bound to
 `AI_GATEWAY_BASE_URL`; changing an endpoint does not forward an existing key to
 an unrelated provider. Configure the selected model in Connections & models.

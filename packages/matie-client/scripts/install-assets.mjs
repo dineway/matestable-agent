@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { dirname, resolve, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
+import { avatarPreset, presetFolder } from "@matestable/matie-contracts/avatar-catalog";
 
 const packageRoot = fileURLToPath(new URL("../", import.meta.url));
 const digest = bytes => createHash("sha256").update(bytes).digest("hex");
@@ -20,11 +21,11 @@ async function checkParents(root, relative) {
   catch (error) { if (error.code !== "ENOENT") throw error; }
  }
 }
-export async function installMatieAssets(publicDirectory, { sourceRoot = packageRoot } = {}) {
+export async function installMatieAssets(publicDirectory, { sourceRoot = packageRoot, preset, loadPreset } = {}) {
  const target = resolve(publicDirectory), manifest = JSON.parse(await readFile(join(sourceRoot, "asset-manifest.json"), "utf8"));
  const metadata = JSON.parse(await readFile(join(sourceRoot, "package.json"), "utf8"));
  if (manifest.format !== "matie-assets/1" || !manifest.files || Object.keys(manifest.files).some(path => !safePath(path))) throw new Error("Invalid Matie asset manifest.");
- const mapAssets = new Map();
+ const generated = new Map();
  if (metadata.dependencies?.["maplibre-gl"]) {
   const library = dirname(createRequire(join(sourceRoot, "package.json")).resolve("maplibre-gl/package.json"));
   const { version } = JSON.parse(await readFile(join(library, "package.json"), "utf8"));
@@ -33,16 +34,33 @@ export async function installMatieAssets(publicDirectory, { sourceRoot = package
   for (const name of ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs", "LICENSE.txt"]) {
    const path = `vendor/matie-maplibre/${version}/${name}`;
    const bytes = await readFile(join(library, name === "LICENSE.txt" ? name : `dist/${name}`));
-   mapAssets.set(path, bytes); manifest.files[path] = digest(bytes);
+   generated.set(path, bytes); manifest.files[path] = digest(bytes);
   }
  }
  const recordPath = join(target, ".matie-sdk-assets.json"), recordBytes = await existing(recordPath);
  const previous = recordBytes ? JSON.parse(recordBytes.toString()) : { files: {} };
  if (!previous.files || Object.keys(previous.files).some(path => !safePath(path))) throw new Error("Invalid installed Matie asset manifest.");
+ // The deployment retains only the selected public sprite. A rebuild can use its verified local copy.
+ if (preset) {
+  const look = avatarPreset(preset);
+  if (!look) throw new Error("Choose a known Matie preset before building.");
+  const path = presetFolder(look).slice(1) + "/" + look.sheet;
+  if (!(path in manifest.files)) {
+   await checkParents(target, path);
+   const current = await existing(join(target, path));
+   if (current && digest(current) !== look.sha256 && digest(current) !== previous.files[path])
+    throw new Error(`Keep your customized asset outside SDK-owned paths before upgrading: ${path}. No files were changed.`);
+   const bytes = current && digest(current) === look.sha256 ? current : await loadPreset?.(look);
+   if (!bytes || bytes.length !== look.bytes || digest(bytes) !== look.sha256)
+    throw new Error("Could not verify the selected Matie sprite. No files were changed.");
+   generated.set(path, bytes);
+   manifest.files[path] = look.sha256;
+  }
+ }
  const writes = [], removals = [], preserved = [];
  for (const [path, hash] of Object.entries(manifest.files)) {
   await checkParents(target, path);
-  const bytes = mapAssets.get(path) ?? await readFile(join(sourceRoot, "assets", path));
+  const bytes = generated.get(path) ?? await readFile(join(sourceRoot, "assets", path));
   if (digest(bytes) !== hash) throw new Error(`Installed SDK asset is damaged: ${path}`);
   const current = await existing(join(target, path));
   if (current && digest(current) !== hash && digest(current) !== previous.files[path])

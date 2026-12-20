@@ -72,5 +72,8 @@
   ],
   "drizzle/0023_first_meal.sql": [
     "0026_first_meal.sql"
+  ],
+  "drizzle/0024_playground_handoff.sql": [
+    "0027_playground_handoff.sql"
   ]
 }

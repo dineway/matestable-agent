@@ -22,6 +22,12 @@ or [initial X setup](references/x-setup.md) instructions.
 
 Taste belongs to the owner account. All of their Matie use the same private memory and public projection. Changing the active pet changes its character, conversation and trips. Keep food preferences, privacy settings and memory custody with the account.
 
+## Use the Matie from this conversation
+
+For the first meal, keep using the confirmed character and approved preferences here. If there is no live connection yet, use only the answers in this chat, state the scope once and give a concrete recommendation. Never treat an unverified Site, draft or model key as a saved reply. Do not interrupt a meal to ask for an installer or upload.
+
+For an independent Site with its own tools, use the verified Site connection directly. Read `matie_status`, `matie_recall` and the relevant `matie_taste_cabinet` before using saved preferences. Retrieve public venue facts separately. Save only an explicit change and read it back. Never send independent memory through the official account.
+
 ## Everyday Taste
 
 When the owner asks where or what to eat or drink, open the saved Matie
@@ -57,7 +63,7 @@ Read the current live runtime for recommendations. A local read-only backup
 does not reflect later changes. If access fails, explain that the answer cannot
 be personalized from saved memory and offer to reconnect the same Matie.
 
-Use one private file for tool input and a new mode-0600 file for results:
+Run the command recorded for this connection. For a new Skill connection, `matie-onboard` in the examples means the registered `prepare-agent.mjs` script. Read its `taste-context` without input, and perform public catalogue searches separately with [the public tools](references/agent-api.md). Older registered tools may support combined lookups. Keep a separate private file for each result.
 
 ```
 matie-onboard taste-context --directory <saved-workspace> --origin <skill-origin> --input <public-query.json> --output <private-result.json>
@@ -83,7 +89,7 @@ For each choice, identify a real occasion, one decision that would change what t
 
 Offer native choices in the conversation when available, then a private local form or a short numbered list. Include a free reply. Answer the owner's submitted question with live Taste and the catalogue. Lead with the deciding constraint in its original context. Give a concrete order and say what would make you switch, retaining exact thresholds when known. Answer each requested occasion separately. A comparison needs a fair way to try both choices. Check each part before replying. Do not make the owner audit what the Agent remembers, paste a generic sample, or answer another profile questionnaire. Skip this invitation if they already told you which meal to plan.
 
-When matie-create calls this step, tell the owner that their chosen question also
+When a verified official chat supports first-meal drafts, tell the owner that their chosen question also
 opens in this Matie’s private chat as an editable draft. Only after the owner
 submits, write `{"question":"<their selected or written meal question>"}` to a
 private input file. Retain the original language. Run

@@ -3,6 +3,14 @@
 Verify registry availability for the exact version before installing. Historical
 preview versions below were local candidates, not registry releases.
 
+## 0.3.0
+
+- Start with an in-chat Matie creation instruction and an optional suggested look.
+- Keep progress read-only and remove look editing from active setup links.
+- Include the chosen public sprite when building an independent site. Preserve custom art on conflicts.
+- Keep the selected city editable when the live directory cannot be reached.
+- Keep the first meal in the creating conversation when the Playground has no model.
+
 ## 0.2.0
 
 - Use the version-matched contracts and server SDK with the native Astro components.

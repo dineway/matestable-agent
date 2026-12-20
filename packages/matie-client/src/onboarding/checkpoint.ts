@@ -1,4 +1,4 @@
-// An X redirect can return in a fresh tab. Keep display data with the run and private controls in the initiating tab.
+// An X redirect can return in a fresh tab. Keep display data with the run and live viewing access in the initiating tab.
 import { onboardProgressSchema, onboardRelayKeySchema, readOnboardProgress, readOnboardUpdate } from "@matestable/matie-contracts/onboarding";
 
 export const progressStoragePrefix = "matie:onboard:";
@@ -21,9 +21,7 @@ export function rememberSignInCheckpoint(run: string, hash: string) {
  try {
   sessionStorage.setItem("matie:x-checkpoint:" + run, JSON.stringify(progress));
   const watch = onboardRelayKeySchema.safeParse(fragment.get("watch"));
-  const look = onboardRelayKeySchema.safeParse(fragment.get("look"));
   if (watch.success) sessionStorage.setItem("matie:relay:" + run, new URLSearchParams({watch: watch.data}).toString());
-  if (look.success) sessionStorage.setItem("matie:look-key:" + run, look.data);
  } catch { /* A previously saved local checkpoint still works. */ }
 }
 

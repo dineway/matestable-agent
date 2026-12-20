@@ -1,6 +1,14 @@
 # Connection and deployment
 
-## Owner preparation
+## Connect from the Agent
+
+For a run begun in Matie Create, use its registered private connection. Do not ask the owner to visit settings or copy a build prompt.
+
+1. For a new binding, POST `playground/challenge` with `{}` and the owner action UUID. Use the returned `officialOrigin` and `proof` to write just `{"protocol":"matie-playground/1","officialOrigin":"<origin>","proof":"<proof>"}` to `public/.well-known/matie-playground.json` in the deployment project. Keep the proof stable on retry until expiry.
+2. Set `playground.config.json` to the same official origin. Build the maintained connected starter in the deployment workspace. Keep the existing Site ID. Verify its public manifest and frame behavior. Never make a private site public without authority.
+3. GET `playground/connection` after the challenge and read the binding version. POST `playground/connection` with the verified site root in `url` and that `version`. Re-read the binding if interrupted. Verify `onboard/status` and return its named signed-in owner URL. A visitor URL cannot grant owner access.
+
+## Manual customization outside onboarding
 
 1. In the existing Matestable browser session, open **Playground setup** under
    Matie settings. This connects a custom front end to the official game. For a

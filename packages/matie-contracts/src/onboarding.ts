@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { avatarPreset } from "./avatar-catalog.ts";
 import { personalCharacterSchema } from "./personal-settings.ts";
 
 export const firstMealQuestionSchema = z.object({ question: z.string().trim().min(1).max(1000) }).strict();
@@ -169,3 +170,75 @@ export const onboardRuntimeStatusSchema = z.object({
 
 export const onboardAccountStartSchema = z.object({ preparationId: z.uuid(), keyDigest: z.string().regex(/^[a-f0-9]{64}$/), email: z.string().max(254).optional(), method: z.enum(["email", "x"]).optional(), city: z.string().regex(/^[a-z0-9][a-z0-9-]{1,99}$/) }).strict()
  .refine(value => value.method === "x" || Boolean(value.email), "Provide an address for email sign-in.");
+
+const answer = z.string().trim().min(1).max(500);
+const answers = z.array(answer).max(4).default([]);
+const cuisinesAndDrinks = z.object({
+ field: z.enum(["cuisines:cuisines", "cuisines:dishes", "cuisines:coffee", "cuisines:drinks", "cuisines:pairings"]),
+ text: answer,
+}).strict();
+export const firstTasteInput = z.object({
+  evidence: z.array(answer).max(5).default([]),
+  occasions: answers,
+  flavours: answers,
+  craft: answers,
+  cuisinesAndDrinks: z.array(cuisinesAndDrinks).max(4).default([]),
+  limits: z.array(answer).max(3).default([]),
+  exploreNext: answers,
+  boundaries: z.string().trim().max(1000).default(""),
+ }).strict();
+
+export function firstTasteNotes(taste: z.infer<typeof firstTasteInput>) {
+ return [
+  ...[...new Set(taste.occasions)].map(text => ({ category: "Dining occasions", fieldKey: "occasions:rules", text, basis: "statement" as const })),
+  ...[...new Set(taste.flavours)].map(text => ({ category: "Food & flavour", text, basis: "statement" as const })),
+  ...[...new Set(taste.craft)].map(text => ({ category: "Ingredients & techniques", fieldKey: "craft:understanding", text, basis: "statement" as const })),
+  ...[...new Map(taste.cuisinesAndDrinks.map(entry => [entry.field + "\n" + entry.text, entry])).values()].map(({ field, text }) => ({
+   category: "Cuisines & drinks", fieldKey: field, text, basis: "statement" as const,
+  })),
+  ...[...new Set(taste.exploreNext)].map(text => ({ category: "Exploration goals", fieldKey: "exploration:goals", text, basis: "statement" as const })),
+  ...[...new Set(taste.limits)].map(text => ({ category: "Dietary boundaries", fieldKey: "constraints:judgments", text, basis: "statement" as const })),
+  ...(taste.boundaries ? [{ category: "Dietary boundaries", text: taste.boundaries, basis: "statement" as const, fieldKey: "constraints:dietary" }] : []),
+ ];
+}
+
+// Only the owner-approved profile crosses into a new private Playground.
+export const independentHandoffSchema = z.object({
+ format: z.literal("matie-agent/1"),
+ runId: z.uuid(),
+ name: z.string().trim().min(1).max(60),
+ city: z.string().regex(/^[a-z0-9][a-z0-9-]{1,79}$/),
+ avatar: z.string().max(100).refine(id => Boolean(avatarPreset(id))),
+ choice: z.object({ playground: z.literal("self-hosted"), custody: z.literal("independent") }).strict(),
+ taste: firstTasteInput,
+}).strict();
+
+export const playgroundReceiptSchema = z.object({
+ runId: z.uuid(),
+ name: z.string(),
+ avatar: z.string(),
+ city: z.string(),
+ memoryCount: z.number().int().nonnegative(),
+ playgroundReady: z.literal(true),
+ modelKeyAvailable: z.boolean(),
+}).strict();
+
+// Snapshot of public catalogue names only. Live coordinates are required before a trip.
+export const fallbackCities = [
+ {"id": "adelaide", "name": "Adelaide", "region": "South Australia", "country": "Australia"},
+ {"id": "bali", "name": "Bali", "region": "Bali", "country": "Indonesia"},
+ {"id": "bangkok", "name": "Bangkok", "region": "Bangkok", "country": "Thailand"},
+ {"id": "brisbane", "name": "Brisbane", "region": "Queensland", "country": "Australia"},
+ {"id": "canberra", "name": "Canberra", "region": "Australian Capital Territory", "country": "Australia"},
+ {"id": "christchurch", "name": "Christchurch", "region": "Christchurch", "country": "New Zealand"},
+ {"id": "gold-coast", "name": "Gold Coast", "region": "Queensland", "country": "Australia"},
+ {"id": "hobart", "name": "Hobart", "region": "Tasmania", "country": "Australia"},
+ {"id": "melbourne", "name": "Melbourne", "region": "Victoria", "country": "Australia"},
+ {"id": "perth", "name": "Perth", "region": "Western Australia", "country": "Australia"},
+ {"id": "queenstown", "name": "Queenstown", "region": "Otago", "country": "New Zealand"},
+ {"id": "singapore", "name": "Singapore", "region": "Singapore", "country": "Singapore"},
+ {"id": "sydney", "name": "Sydney", "region": "New South Wales", "country": "Australia"},
+ {"id": "tokyo", "name": "Tokyo", "region": "Tokyo", "country": "Japan"},
+ {"id": "wanaka", "name": "Wanaka", "region": "Otago", "country": "New Zealand"},
+ {"id": "wellington", "name": "Wellington", "region": "Wellington", "country": "New Zealand"},
+] as const;

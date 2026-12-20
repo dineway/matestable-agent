@@ -1,5 +1,6 @@
 import { avatarPreset,presetSprite,defaultPresetId } from "@matestable/matie-contracts/avatar-catalog";
-import {finalDraftPreset,fetchPresetSheet,privateLookLink} from "./look.ts";
+import { finalDraftPreset, privateLookLink } from "./look.ts";
+import { fetchPresetSheet } from "../avatar/preset.ts";
 import { MatestableContentClient } from "../content/client.ts";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import lockfile from "proper-lockfile";

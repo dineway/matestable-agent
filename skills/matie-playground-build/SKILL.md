@@ -18,9 +18,7 @@ one Matie; friends deploy separate copies.
 
 ## Before building
 
-Use the owner's normal signed-in Matestable browser session. Never copy its
-cookies into a terminal, project or Site. Deployment and testing require this
-account connection. Anonymous template download and public viewing do not.
+During Agent setup, use the verified account connection returned by Matie Create. Bind the custom frontend directly through the Agent API. Ask for changes only in the conversation. Manual site settings are for a separate owner-led customization. Never copy browser cookies into a project or Site.
 
 Read [connection and deployment](references/connection.md) for the current
 interface and the installed **Sites** skill for its supported publishing workflow.

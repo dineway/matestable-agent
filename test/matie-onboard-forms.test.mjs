@@ -146,6 +146,12 @@ test("a destination reveals only its required choices and can be submitted with 
  ui.fill("[name=email]", "owner@example.test");
  await ui.submit();
  assert.match(ui.replies[0], /connected to Mate’s Table[\s\S]*My Mate’s Table account[\s\S]*Email code[\s\S]*owner@example.test/);
+ assert.equal(ui.find(".matie-choice-fields").hidden, true);
+ assert.equal(ui.find("[data-action=submit]").disabled, true);
+ await ui.submit();
+ assert.equal(ui.replies.length, 1);
+ ui.find("[data-amend]").click();
+ assert.equal(ui.find(".matie-choice-fields").hidden, false);
  ui.pick("playground", "self-hosted");
  for (const name of ["setup", "email", "custody"]) {
   assert.equal(ui.find(`[data-field=${name}]`).hidden, true);
@@ -154,6 +160,7 @@ test("a destination reveals only its required choices and can be submitted with 
  await ui.submit();
  assert.match(ui.replies[1], /Run everything on my site/);
  assert.doesNotMatch(ui.replies[1], /My Mate’s Table account|owner@example|email|sign in/i);
+ ui.find("[data-amend]").click();
  ui.pick("playground", "official");
  assert.equal(ui.find("[name=custody]:checked").value, "hosted");
  assert.equal(ui.find("[name=email]").value, "owner@example.test");
@@ -218,6 +225,7 @@ test("First Taste offers only the Agent's questions, keeps previews out of evide
  await ui.submit();
  assert.match(ui.replies[0], /Q2\. When would you change your order\? — When I can stay longer/);
  assert.doesNotMatch(ui.replies[0], /Q1|queue|Soup|counter seat|recalled|__other__/);
+ ui.find("[data-amend]").click();
  await ui.submit("skip");
  assert.doesNotMatch(ui.replies[1], /longer/);
  assert.match(ui.replies[1], /skip/);
@@ -245,6 +253,7 @@ test("a Taste follow-up follows the selected meal without resetting or submittin
  await ui.submit();
  assert.match(ui.replies[0], /Q2\. Which bread\? — Rye/);
  assert.doesNotMatch(ui.replies[0], /broth|Spicy|Q3/);
+ ui.find("[data-amend]").click();
  ui.pick("q1", "1");
  assert.equal(ui.find("[name=q2]:checked").value, "3");
  await ui.submit();

@@ -46,7 +46,7 @@ if (conversation) {
  try { chatContext = await client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`); }
  catch { /* Older servers can still render their saved conversations. */ }
 }
-let modelNotice = !state.writable || state.modelKeyAvailable ? "" : "Connect your model to receive replies. You can write a message now and retry after connecting.";
+let modelNotice = !state.writable || state.modelKeyAvailable ? "" : "Connect a model for replies here, or ask your Agent in the original conversation. Saved messages can be retried after connecting.";
 if (state.writable && state.settings.model.mode === "codex") {
  try {
   const status = await client.request<RunnerStatus>("codex/status");

@@ -44,7 +44,7 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   {status && !state && !showcase && !error && <div class="personal-welcome-scene">
    <section class="personal-welcome"><MatieMascot size={160} decorative={false} /><h1>{status.initialized ? "A personal Matie" : "A home for your Taste"}</h1>
     <p>{status.initialized ? "Its owner can sign in to open private Taste and conversations." : "Build your culinary understanding, keep your own judgments, and find new things to explore."}</p>
-    {!status.signedIn ? <a class="personal-primary-link" href={environment.signInHref} target="_top">{environment.signInLabel}</a> : !status.initialized && status.setupAvailable ? <button type="button" data-create-personal>Create my Matie</button> : <p>{status.initialized ? "This Matie belongs to another account." : "Ask the creation skill in Codex to finish this Site’s setup."}</p>}
+    {!status.signedIn ? <a class="personal-primary-link" href={environment.signInHref} target="_top">{environment.signInLabel}</a> : !status.initialized && status.setupAvailable ? <button type="button" data-create-personal>Create my Matie</button> : <p>{status.initialized ? "This Matie belongs to another account." : "Your Agent will connect the Matie you created in chat. Return to that conversation to continue, then refresh here."}</p>}
    </section><MatiePlayground />
   </div>}
   {showcase && <><slot name="showcase"><PersonalPublicPlayground state={showcase} {client} {environment} /></slot><a class="personal-owner-entry" href={environment.signInHref} target="_top">Owner sign in</a></>}

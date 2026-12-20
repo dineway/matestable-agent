@@ -76,7 +76,7 @@ test("a direct chat link survives progress updates without accepting extra param
  }
 });
 
-test("X sign-in remembers only its own draft and keeps private controls in the tab", async () => {
+test("X sign-in remembers only its own draft and discards edit access", async () => {
  const win = new Window();
  globalThis.localStorage = win.localStorage;
  globalThis.sessionStorage = win.sessionStorage;
@@ -93,7 +93,8 @@ test("X sign-in remembers only its own draft and keeps private controls in the t
   const key="matie:onboard:"+run, raw=localStorage.getItem(key);
   assert.equal(JSON.parse(raw).name,"Skillbie");assert.equal(JSON.parse(raw).preset,"kawaii/skillbit");
   assert.ok(!raw.includes("a".repeat(64)) && !raw.includes("b".repeat(64)));
-  assert.equal(sessionStorage.getItem("matie:look-key:"+run),"a".repeat(64));
+  assert.equal(sessionStorage.getItem("matie:look-key:"+run),null);
+  assert.equal(sessionStorage.getItem("matie:relay:"+run),"watch="+"b".repeat(64));
   assert.equal(takeSignInCheckpoint(run).runId,run);assert.equal(takeSignInCheckpoint(run),null);
   localStorage.setItem(key,JSON.stringify({...progress,sequence:7,name:"Newer"}));
   rememberSignInCheckpoint(run,url.hash);

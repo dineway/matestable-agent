@@ -49,6 +49,8 @@ export interface PersonalRequestContext {
 	db: PersonalDatabase;
 	userId: string | null;
 	setupAllowed: boolean;
+	agentSetupAllowed?: boolean;
+	deploymentPreset?: string;
 	modelKeyAvailable: boolean;
 	modelConnection?: ModelConnection;
 	model?: PersonalTextModel;

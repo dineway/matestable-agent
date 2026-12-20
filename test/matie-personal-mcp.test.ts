@@ -62,3 +62,71 @@ test("custom fields stay discoverable inside their cabinet and raw source contex
 		assert.doesNotMatch(JSON.stringify(await call("matie_status")), /owner_id|private_key|apiKey|site-owner/);
 	} finally { f.sqlite.close(); }
 });
+
+const confirmed = {
+ format: "matie-agent/1", runId: "7189afcb-66ec-41cb-a94c-380d0179aed9",
+ name: "Juniper", city: "melbourne", avatar: "bird/shadebird",
+ choice: { playground: "self-hosted", custody: "independent" },
+ taste: { flavours: ["Sharp citrus in a clear broth."], limits: ["Leave out raw onion."] },
+};
+
+test("a private deployment connects the chat profile once, before the owner's first visit", async () => {
+ const f = await personalMatieFixture("site-owner", undefined, false);
+ const context = { db: f.db, userId: "site-owner", modelKeyAvailable: false, agentSetupAllowed: true };
+ const setup = (profile: unknown, userId = context.userId) =>
+  personalMcp(rpc("tools/call", { name: "matie_connect_playground", arguments: profile }), { ...context, userId });
+ try {
+  const closed = await personalMcp(rpc("tools/list"), { ...context, agentSetupAllowed: false });
+  assert.equal(closed.status, 403);
+  assert.equal((await personalMcp(rpc("tools/list"), { ...context, userId: null })).status, 401);
+  const list = await (await personalMcp(rpc("tools/list"), context)).json();
+  assert.deepEqual(list.result.tools.map((t: {name:string}) => t.name), ["matie_connect_playground"]);
+  const denied = await (await personalMcp(rpc("tools/call", { name: "matie_status" }), context)).json();
+  assert.equal(denied.error.code, -32602);
+  for (const patch of [{ account: {} }, { owner: "someone-else" }, { avatar: "unknown/look" },
+   { choice: { playground: "self-hosted", custody: "hosted" } }, { taste: { hidden: "not approved" } }]) {
+   assert.equal((await (await setup({ ...confirmed, ...patch })).json()).error.code, -32602);
+  }
+  const mismatch = await (await personalMcp(rpc("tools/call", {name:"matie_connect_playground", arguments:confirmed}), { ...context, deploymentPreset:"cat/dimo" })).json();
+  assert.equal(mismatch.result.isError, true);
+  assert.match(mismatch.result.content[0].text, /MATIE_PRESET_MISMATCH/);
+  const first = await (await setup(confirmed)).json();
+  assert.deepEqual(first.result.structuredContent, {
+   runId: confirmed.runId, name: confirmed.name, city: confirmed.city, avatar: confirmed.avatar,
+   memoryCount: 2, playgroundReady: true, modelKeyAvailable: false,
+  });
+  assert.doesNotMatch(JSON.stringify(first), /onion|broth|site-owner/);
+  assert.equal((await setup(confirmed, "other-user")).status, 403);
+  const initial = await f.store.read();
+  assert.equal(initial.memories.length, 2);
+  assert.equal(initial.sources.length, 1);
+  const note = initial.memories.find(memory => memory.text.includes("onion"))!;
+  await f.store.edit(note.id, { version: 1, text: "Grilled onion is fine." });
+  assert.equal((await (await setup(confirmed)).json()).result.isError, false);
+  assert.equal((await (await setup({ ...confirmed, name: "Another" })).json()).result.isError, true);
+  assert.equal((await (await setup({ ...confirmed, runId: crypto.randomUUID() })).json()).result.isError, true);
+  const current = await f.store.read();
+  assert.equal(current.memories.length, 2);
+  assert.equal(current.memories.find(m => m.id === note.id)?.text, "Grilled onion is fine.");
+  const tools = await (await personalMcp(rpc("tools/list"), { ...context, agentSetupAllowed: false })).json();
+  assert.ok(tools.result.tools.some((t: any) => t.name === "matie_status"));
+  assert.ok(!tools.result.tools.some((t: any) => t.name === "matie_connect_playground"));
+  const status = await personalRequest(new Request("https://source.example/api/personal/status"), { ...context, setupAllowed: false });
+  assert.deepEqual(await status.json(), { initialized: true, owner: true, signedIn: true, setupAvailable: false });
+ } finally { f.sqlite.close(); }
+});
+
+test("a failed Playground import leaves no owner, identity or private notes behind", async () => {
+ const f = await personalMatieFixture("site-owner", undefined, false);
+ try {
+  const context = { db: f.db, userId: "site-owner", modelKeyAvailable: false, agentSetupAllowed: true };
+  f.sqlite.exec("CREATE TRIGGER abort_handoff BEFORE INSERT ON matie_personal_memories BEGIN SELECT RAISE(ABORT,'fixture'); END");
+  const setup = () => personalMcp(rpc("tools/call", { name: "matie_connect_playground", arguments: confirmed }), context);
+  const error = await (await setup()).json();
+  assert.equal(error.result.isError, true);
+  for (const table of ["matie_personal_instance", "matie_personal_settings", "matie_personal_sources", "matie_game_account"])
+   assert.equal(f.sqlite.prepare("SELECT count(*) FROM " + table).pluck().get(), 0);
+  f.sqlite.exec("DROP TRIGGER abort_handoff");
+  assert.equal((await (await setup()).json()).result.structuredContent.memoryCount, 2);
+ } finally { f.sqlite.close(); }
+});

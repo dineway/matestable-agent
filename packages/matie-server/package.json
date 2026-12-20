@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-server-sdk",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Matie independent Taste Agent runtime",
   "type": "module",
   "files": [
@@ -303,6 +303,10 @@
     "./chat/branches": {
       "types": "./dist/chat/branches.d.ts",
       "import": "./dist/chat/branches.js"
+    },
+    "./avatar/preset": {
+      "types": "./dist/avatar/preset.d.ts",
+      "import": "./dist/avatar/preset.js"
     }
   },
   "sideEffects": false,

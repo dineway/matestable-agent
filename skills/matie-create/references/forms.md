@@ -9,7 +9,7 @@ Use native inline controls first when this session can display them privately. I
 1. Build a short batch from what is missing now. Use the [first choices](/api/matie/agent/first-choices) for the opening turn, the [stage rules](#forms-by-stage) afterwards, and Matie Taste's own questions for the interview. Keep field IDs and option values stable. Let the owner correct known values without making them re-enter those values.
 2. Put the decision first. Use the host's text fields, image choices, single choices or checklists. Start with usable controls as the reply appears. For identity, show the current look beside the name and city. Add portraits to the original choices as available. Always offer a label if a picture fails. Update only the affected preview, hint or follow-up. Preserve typing, focus, selections and write-ins through updates.
 3. Show what changes at the point of choice. Reveal only the selected branch. Exclude hidden fields from validation and replies. An option's `detail` explains the consequence locally. It is never an answer or evidence. Keep optional questions clearable and offer a skip for optional rounds. Never preselect consent, account changes, publishing, transfers or deletion.
-4. Use one **Send to Agent** action. Validate visible answers and return a [readable reply](#interpret-the-reply) immediately, without a review step. Use the host's documented reply action. When controls can only update a local view, provide a copyable reply on that action. Wait for the message. Accept a natural-language answer instead at any time.
+4. Use one **Send to Agent** action. Disable double submission, then keep one compact summary with **Edit** if the host supports updates. Ignore a repeat of an already applied answer. Validate visible answers and return a [readable reply](#interpret-the-reply) immediately, without a review step. Use the host's documented reply action. When controls can only update a local view, provide a copyable reply on that action. Wait for the message. Accept a natural-language answer instead at any time.
 
 Use only public lookup data to build choices. Keep edits inside the private response. The Agent performs verified operations after an explicit reply. Do not run network requests, account operations or storage transfers from a rendered control. Never put private answers, credentials, images, codes or approval state in shared UI state, URLs or progress. A host's private widget state may restore the editable character draft only.
 
@@ -19,7 +19,7 @@ Choose controls per decision. A previous HTML portrait picker does not determine
 
 The native host can compose the first reply straight from the public lookup and later replies from these field rules. In a private workspace the same stage generator can also supply data without HTML. Run `node onboarding-form.mjs --native <stage.json> <private-batch.json>`. Use the returned field types, option labels, selected consequences, conditions and required flags to compose the native reply. This file is data for the Agent. Keep internal keys and raw JSON out of the conversation. Never run the HTML renderer when native controls cover the batch.
 
-For identity, retain the ordered mapping from the five labels to preset IDs privately. Submit just the chosen label, adding its visible position A–E only to disambiguate a duplicate. For First Taste, keep answered questions compact and editable. Keep numbers stable as branches change. For account setup, show the destination before any login question. Each outcome should explain where the game, number and private preferences live.
+For identity, retain the ordered mapping from the five labels to preset IDs privately. Submit just the chosen label, adding its visible position A–E only to disambiguate a duplicate. For First Taste, keep answered questions compact and editable. Keep numbers stable as branches change. For account setup, show the destination before any login question. An independent Playground fixes its own storage, clears prior account answers and omits sign-in. If conditions cannot be expressed, ask only for the destination first. Each outcome should explain where the game, number and private preferences live.
 
 ## Create a native Artifact
 
@@ -94,7 +94,8 @@ affirmative answer before acting.
 
 When the host offers an HTML preview, generate the form from the current
 batch in the Agent's private workspace and display it in the same turn.
-For this fallback, use the [standalone renderer](../scripts/onboarding-form.mjs) when Node is available. A native Artifact builder can
+For this fallback, use the [standalone renderer](../onboarding-form.mjs) when Node is available,
+also under `scripts/` in the tools archive. A native Artifact builder can
 use the specification directly without a filesystem. For the local
 renderer, the identity command embeds only the returned public avatar.webp portraits as WebP data URLs so they work in isolated previews. Use
 `lang: "zh"` for a Chinese conversation.
