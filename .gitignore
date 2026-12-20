@@ -14,4 +14,4 @@ dist/
 /public/
 /reports/
 /coverage/
-\n/.npmrc\n
+/.npmrc
