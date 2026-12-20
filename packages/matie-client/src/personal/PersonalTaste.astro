@@ -1,0 +1,29 @@
+---
+import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { MatieClient } from "../http.ts";
+import type { TasteDocument, TasteOverview } from "@matestable/matie-contracts/taste-ui";
+import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import TasteCabinets from "../taste/TasteCabinets.astro";
+import type { TasteEnvironment } from "../taste/environment.ts";
+import PersonalX from "./PersonalX.astro";
+import PersonalMaintenanceStatus from "./PersonalMaintenanceStatus.astro";
+import PersonalConsolidation from "./PersonalConsolidation.astro";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment; cabinet?: string }
+const { state, client, environment, cabinet } = Astro.props;
+let overview: TasteOverview | undefined, document: TasteDocument | undefined, error = "";
+try { overview = await client.getTaste(); document = cabinet ? await client.getDocument(cabinet) : undefined; }
+catch (reason) { error = errorMessage(reason); }
+const tasteEnvironment: TasteEnvironment = { ...environment, writable: state.writable, draftScope: state.draftScope, mode: "personal", overviewHref: personalHref(environment, "taste"), legacyDraftPrefix: "personal-taste", showEvidence: true };
+let consolidation = false;
+try { consolidation = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities.includes("private-consolidation"); } catch { /* Existing Taste stays usable when optional capabilities cannot be read. */ }
+---
+<div class="personal-taste">
+ {error ? <div class="personal-error" role="alert"><p>{error}</p><a href={Astro.url.pathname + Astro.url.search}>Try again</a> · <a href={tasteEnvironment.overviewHref}>Back to Taste</a></div> : overview && <TasteCabinets initial={overview} {document} environment={tasteEnvironment} recoveryHref={consolidation ? "#personal-taste-updates" : undefined} managedUpdates={consolidation}>
+  <div slot="footer">
+   {consolidation && <><PersonalMaintenanceStatus {client} writable={state.writable} connectionsHref={personalHref(environment, "connections")} refreshParent="taste-overview" anchor="personal-taste-updates" /><PersonalConsolidation {client} {state} {environment} /></>}
+   <PersonalX {client} />
+  </div>
+  {cabinet === "public" && <PersonalMaintenanceStatus slot="document-header" {client} writable={state.writable} connectionsHref={personalHref(environment, "connections")} />}
+ </TasteCabinets>}
+</div>

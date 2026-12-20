@@ -1,0 +1,30 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "types": [
+      "astro/client",
+      "node",
+      "@cloudflare/workers-types"
+    ],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.astro",
+    "lib/**/*.ts",
+    "lib/**/*.mts",
+    "worker/**/*.ts",
+    "cloudflare-env.d.ts",
+    "matie.config.ts",
+    ".astro/types.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    ".wrangler",
+    ".sites-runtime",
+    "work",
+    "outputs",
+    "examples"
+  ]
+}

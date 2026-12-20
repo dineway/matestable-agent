@@ -1,0 +1,54 @@
+.matie-playground {
+	position: absolute;
+	top: 100%;
+	left: 0;
+	width: 100%;
+	height: var(--matie-park-height);
+	display: block;
+	pointer-events: none;
+	image-rendering: auto;
+}
+
+.flower-garden {
+ height:clamp(235px,27vw,550px);
+ overflow:hidden;
+ isolation:isolate;
+ mask-image:linear-gradient(to bottom,transparent,#000 10%);
+}
+:is(dialog.matie-viewer,.personal-world,.personal-playground):has(.matie-viewer__stage .flower-garden) {
+ --matie-park-height:clamp(160px,32dvh,340px);
+ overflow-x:hidden;
+ overflow-y:auto;
+ overscroll-behavior-y:contain;
+}
+.matie-viewer__stage > .flower-garden { min-height:calc(var(--matie-park-height) + 90px); }
+.personal-welcome-scene .flower-garden { height:var(--matie-park-height); }
+.flower-garden :is(.garden-hills,.garden-terrace,.garden-ground,.garden-flowers) {
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ max-width:none;
+ display:block;
+}
+.garden-hills { transform:translateY(var(--hills-offset,0px)); mask-image:linear-gradient(transparent,#000 20%); }
+.garden-terrace { transform:translateY(var(--terrace-offset,0px)); }
+.flower-garden .garden-flowers { top:auto; height:77%; transform:translateY(var(--flowers-offset,0px)); }
+.garden-ride { position:absolute; display:block; height:auto; overflow:visible; }
+.garden-ground { z-index:1; }
+.garden-ride:not(.ride-coaster) { z-index:2; }
+.ride-carousel { left:8%; width:13.5%; bottom:23%; }
+.ride-coaster { left:34%; width:36%; bottom:35%; }
+.ride-wheel { left:70%; width:14.5%; bottom:27%; }
+.ride-boat { right:5%; width:9.8%; bottom:29%; }
+@media(max-width:650px) {
+ :is(dialog.matie-viewer,.personal-world,.personal-playground):has(.matie-viewer__stage .flower-garden) { --matie-park-height:clamp(120px,22dvh,200px); }
+ .flower-garden { height:clamp(245px,49vw,310px); }
+ .garden-ground,.garden-hills { object-fit:cover; }
+ .garden-ground { object-position:75% center; }
+ .flower-garden .garden-flowers { height:43%; }
+ .ride-carousel { left:5%; width:21%; bottom:16%; }
+ .ride-coaster { left:20%; width:46%; bottom:32%; }
+ .ride-wheel { left:62%; width:25%; bottom:33%; }
+ .ride-boat { right:4%; width:21%; bottom:15%; }
+}

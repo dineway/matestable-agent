@@ -1,0 +1,20 @@
+---
+import StandalonePlayground from "@matestable/matie-client-sdk/components/StandalonePlayground.astro";
+import { createOfficialPlayground, officialPlaygroundHeaders } from "@matestable/matie-server-sdk/official/playground";
+import { ApiError } from "@matestable/matie-contracts/errors";
+import config from "../../playground.config.json";
+import "../../theme.css";
+
+for (const [name, value] of Object.entries(officialPlaygroundHeaders)) Astro.response.headers.set(name, value);
+const reader = createOfficialPlayground(Astro.request, config);
+let snapshot;
+let error = "";
+try { snapshot = await reader.snapshot(); }
+catch (reason) {
+ if (Astro.request.headers.has("Authorization")) return Response.json({ message: reason instanceof Error ? reason.message : "Your Playground could not connect." }, { status: reason instanceof ApiError ? reason.status : 503, headers: officialPlaygroundHeaders });
+ error = reason instanceof Error ? reason.message : "Your Playground could not connect.";
+}
+---
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>{snapshot?.identity.name ?? "Your Matie"} Playground</title><meta name="description" content="Your personal Matie Playground, connected to your official journeys and shared finds." /></head>
+<body><StandalonePlayground {config} {snapshot} {error} client={reader.client} /></body></html>

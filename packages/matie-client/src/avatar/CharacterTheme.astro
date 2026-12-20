@@ -1,0 +1,11 @@
+---
+interface Props { theme: string; generating?: boolean; failed?: boolean; message?: string | null; illustrated?: boolean; disabled?: boolean }
+const { theme, generating = false, failed = false, message, illustrated, disabled = false } = Astro.props;
+---
+<div data-character-theme>
+ <label>Character theme<textarea name="theme" maxlength="500" disabled={disabled || generating}>{theme}</textarea></label>
+ <p>Describe an animal, object or character. Preview the illustration before choosing it.</p>
+ <p role="status" data-character-status>{failed ? "The illustration was interrupted. Your current character is kept. You can retry below." : generating ? message || "Your illustration is being generated. You can return here later." : illustrated ? "Your previous illustration is saved in the avatar list." : "Your current avatar is ready to use."}</p>
+ <button type="button" hidden={!generating} data-stop-illustration disabled={disabled}>Stop illustration</button>
+ <button type="button" hidden={generating} data-generate-illustration disabled={disabled}>{failed ? "Retry illustration" : "Generate illustration"}</button>
+</div>

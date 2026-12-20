@@ -1,0 +1,4 @@
+interface:
+  display_name: "Create your Matie"
+  short_description: "Choose your Matie’s city, name and look in chat"
+  default_prompt: "Use $matie-create to help me create my Matie. Use native choices in this chat, including Intelligent UI when available. Let me fill in and edit the details, keeping answers I already gave."

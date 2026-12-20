@@ -1,0 +1,350 @@
+{
+  "name": "@matestable/matie-server-sdk",
+  "version": "0.2.0",
+  "description": "Matie independent Taste Agent runtime",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "migrations",
+    "scripts",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE",
+    "docs",
+    "examples"
+  ],
+  "exports": {
+    "./taste/fields": {
+      "types": "./dist/taste/fields.d.ts",
+      "import": "./dist/taste/fields.js"
+    },
+    "./social/frameworks": {
+      "types": "./dist/personal/taste-frameworks.d.ts",
+      "import": "./dist/personal/taste-frameworks.js"
+    },
+    "./recommendations": {
+      "types": "./dist/personal/meal-decision.d.ts",
+      "import": "./dist/personal/meal-decision.js"
+    },
+    "./chat/store": {
+      "types": "./dist/personal/chat-store.d.ts",
+      "import": "./dist/personal/chat-store.js"
+    },
+    "./types": {
+      "types": "./dist/personal/contracts.d.ts",
+      "import": "./dist/personal/contracts.js"
+    },
+    "./settings": {
+      "types": "./dist/personal/settings.d.ts",
+      "import": "./dist/personal/settings.js"
+    },
+    "./http": {
+      "types": "./dist/personal/http.d.ts",
+      "import": "./dist/personal/http.js"
+    },
+    "./mcp": {
+      "types": "./dist/personal/mcp.d.ts",
+      "import": "./dist/personal/mcp.js"
+    },
+    "./chat": {
+      "types": "./dist/personal/chat.d.ts",
+      "import": "./dist/personal/chat.js"
+    },
+    "./chat/jobs": {
+      "types": "./dist/personal/chat-jobs.d.ts",
+      "import": "./dist/personal/chat-jobs.js"
+    },
+    "./chat/reading": {
+      "types": "./dist/chat/reading.d.ts",
+      "import": "./dist/chat/reading.js"
+    },
+    "./model": {
+      "types": "./dist/personal/model.d.ts",
+      "import": "./dist/personal/model.js"
+    },
+    "./taste": {
+      "types": "./dist/personal/taste-store.d.ts",
+      "import": "./dist/personal/taste-store.js"
+    },
+    "./storage": {
+      "types": "./dist/personal/database.d.ts",
+      "import": "./dist/personal/database.js"
+    },
+    "./maintenance/keys": {
+      "types": "./dist/personal/maintenance-keys.d.ts",
+      "import": "./dist/personal/maintenance-keys.js"
+    },
+    "./maintenance": {
+      "types": "./dist/personal/maintenance.d.ts",
+      "import": "./dist/personal/maintenance.js"
+    },
+    "./archive": {
+      "types": "./dist/personal/taste-archive.d.ts",
+      "import": "./dist/personal/taste-archive.js"
+    },
+    "./transfer": {
+      "types": "./dist/personal/taste-transfer.d.ts",
+      "import": "./dist/personal/taste-transfer.js"
+    },
+    "./social/x": {
+      "types": "./dist/personal/x-learning.d.ts",
+      "import": "./dist/personal/x-learning.js"
+    },
+    "./model/context": {
+      "types": "./dist/personal/model-context.d.ts",
+      "import": "./dist/personal/model-context.js"
+    },
+    "./taste/evidence": {
+      "types": "./dist/taste/evidence.d.ts",
+      "import": "./dist/taste/evidence.js"
+    },
+    "./taste/projection": {
+      "types": "./dist/taste/projection.d.ts",
+      "import": "./dist/taste/projection.js"
+    },
+    "./content": {
+      "types": "./dist/content/client.d.ts",
+      "import": "./dist/content/client.js"
+    },
+    "./http/mcp": {
+      "types": "./dist/http/mcp.d.ts",
+      "import": "./dist/http/mcp.js"
+    },
+    "./http/body": {
+      "types": "./dist/http/body.d.ts",
+      "import": "./dist/http/body.js"
+    },
+    "./recommendations/evidence": {
+      "types": "./dist/recommendations/evidence.d.ts",
+      "import": "./dist/recommendations/evidence.js"
+    },
+    "./migrations/*.sql": "./migrations/*.sql",
+    "./package.json": "./package.json",
+    "./travel/journey": {
+      "types": "./dist/travel/journey.d.ts",
+      "import": "./dist/travel/journey.js"
+    },
+    "./travel/outcomes": {
+      "types": "./dist/travel/outcomes.d.ts",
+      "import": "./dist/travel/outcomes.js"
+    },
+    "./travel/settlement": {
+      "types": "./dist/travel/settlement.d.ts",
+      "import": "./dist/travel/settlement.js"
+    },
+    "./game": {
+      "types": "./dist/personal/game.d.ts",
+      "import": "./dist/personal/game.js"
+    },
+    "./travel/takeaway-game": {
+      "types": "./dist/travel/takeaway-game.d.ts",
+      "import": "./dist/travel/takeaway-game.js"
+    },
+    "./travel/takeaway": {
+      "types": "./dist/travel/takeaway.d.ts",
+      "import": "./dist/travel/takeaway.js"
+    },
+    "./travel/geography": {
+      "types": "./dist/travel/geography.d.ts",
+      "import": "./dist/travel/geography.js"
+    },
+    "./game/sources": {
+      "types": "./dist/personal/game-sources.d.ts",
+      "import": "./dist/personal/game-sources.js"
+    },
+    "./game/media": {
+      "types": "./dist/personal/game-media.d.ts",
+      "import": "./dist/personal/game-media.js"
+    },
+    "./game/media/storage": {
+      "types": "./dist/personal/game-media-storage.d.ts",
+      "import": "./dist/personal/game-media-storage.js"
+    },
+    "./game/media/images": {
+      "types": "./dist/personal/game-images.d.ts",
+      "import": "./dist/personal/game-images.js"
+    },
+    "./travel/media-prompts": {
+      "types": "./dist/travel/media-prompts.d.ts",
+      "import": "./dist/travel/media-prompts.js"
+    },
+    "./codex/local": {
+      "types": "./dist/codex/local-plan.d.ts",
+      "import": "./dist/codex/local-plan.js"
+    },
+    "./model/runner": {
+      "types": "./dist/personal/model-runner.d.ts",
+      "import": "./dist/personal/model-runner.js"
+    },
+    "./codex/runner": {
+      "types": "./dist/codex/runner.d.ts",
+      "import": "./dist/codex/runner.js"
+    },
+    "./codex/runner/storage": {
+      "types": "./dist/codex/runner-storage.d.ts",
+      "import": "./dist/codex/runner-storage.js"
+    },
+    "./taste/documents": {
+      "types": "./dist/taste/documents.d.ts",
+      "import": "./dist/taste/documents.js"
+    },
+    "./http/contracts": {
+      "types": "./dist/personal/api-contracts.d.ts",
+      "import": "./dist/personal/api-contracts.js"
+    },
+    "./examples/raw-client": "./examples/raw-client.mjs",
+    "./examples/node-host": "./examples/node-host.mjs",
+    "./examples/conformance": "./examples/conformance.mjs",
+    "./taste/conversation": {
+      "types": "./dist/taste/conversation.d.ts",
+      "import": "./dist/taste/conversation.js"
+    },
+    "./model/json-reply": {
+      "types": "./dist/model/json-reply.d.ts",
+      "import": "./dist/model/json-reply.js"
+    },
+    "./astro": {
+      "types": "./dist/astro.d.ts",
+      "import": "./dist/astro.js"
+    },
+    "./official/playground": {
+      "types": "./dist/official/playground.d.ts",
+      "import": "./dist/official/playground.js"
+    },
+    "./sites/astro": {
+      "types": "./dist/sites/astro.d.ts",
+      "import": "./dist/sites/astro.js"
+    },
+    "./transfer/source": {
+      "types": "./dist/taste/transfer-source.d.ts",
+      "import": "./dist/taste/transfer-source.js"
+    },
+    "./avatar": {
+      "types": "./dist/avatar/personal.d.ts",
+      "import": "./dist/avatar/personal.js"
+    },
+    "./avatar/validation": {
+      "types": "./dist/avatar/validation.d.ts",
+      "import": "./dist/avatar/validation.js"
+    },
+    "./avatar/illustration": {
+      "types": "./dist/avatar/illustration.d.ts",
+      "import": "./dist/avatar/illustration.js"
+    },
+    "./taste/recall": {
+      "types": "./dist/taste/recall.d.ts",
+      "import": "./dist/taste/recall.js"
+    },
+    "./chat/context": {
+      "types": "./dist/chat/context.d.ts",
+      "import": "./dist/chat/context.js"
+    },
+    "./chat/continuity": {
+      "types": "./dist/personal/chat-context.d.ts",
+      "import": "./dist/personal/chat-context.js"
+    },
+    "./chat/search": {
+      "types": "./dist/personal/chat-search.d.ts",
+      "import": "./dist/personal/chat-search.js"
+    },
+    "./taste/consolidation": {
+      "types": "./dist/taste/consolidation.d.ts",
+      "import": "./dist/taste/consolidation.js"
+    },
+    "./taste/consolidation/personal": {
+      "types": "./dist/personal/consolidation.d.ts",
+      "import": "./dist/personal/consolidation.js"
+    },
+    "./avatar/archive": {
+      "types": "./dist/avatar/archive.d.ts",
+      "import": "./dist/avatar/archive.js"
+    },
+    "./chat/transcripts": {
+      "types": "./dist/chat/transcripts.d.ts",
+      "import": "./dist/chat/transcripts.js"
+    },
+    "./chat/originals": {
+      "types": "./dist/personal/transcripts.d.ts",
+      "import": "./dist/personal/transcripts.js"
+    },
+    "./avatar/pet": {
+      "types": "./dist/avatar/pet.d.ts",
+      "import": "./dist/avatar/pet.js"
+    },
+    "./pet/install": {
+      "types": "./scripts/pet-install.d.mts",
+      "import": "./scripts/pet-install.mjs"
+    },
+    "./taste/context": {
+      "types": "./dist/taste/context.d.ts",
+      "import": "./dist/taste/context.js"
+    },
+    "./taste/framework": {
+      "types": "./dist/taste/framework.d.ts",
+      "import": "./dist/taste/framework.js"
+    },
+    "./onboarding/local": {
+      "types": "./dist/onboarding/local.d.ts",
+      "import": "./dist/onboarding/local.js"
+    },
+    "./onboarding/remote": {
+      "types": "./dist/onboarding/remote.d.ts",
+      "import": "./dist/onboarding/remote.js"
+    },
+    "./onboarding/client-keys": {
+      "types": "./dist/personal/client-keys.d.ts",
+      "import": "./dist/personal/client-keys.js"
+    },
+    "./game/schedule": {
+      "types": "./dist/personal/travel-schedule.d.ts",
+      "import": "./dist/personal/travel-schedule.js"
+    },
+    "./chat/branches": {
+      "types": "./dist/chat/branches.d.ts",
+      "import": "./dist/chat/branches.js"
+    }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@cf-wasm/photon": "0.4.0",
+    "@matestable/matie-contracts": "workspace:*",
+    "canonicalize": "5.1.0",
+    "image-size": "2.0.4",
+    "jose": "6.2.9",
+    "openai": "7.50.0",
+    "partial-json": "0.1.7",
+    "proper-lockfile": "4.1.2",
+    "zod": "4.6.6"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "@types/proper-lockfile": "4.1.4",
+    "typescript": "6.0.3"
+  },
+  "bin": {
+    "matie-plan": "scripts/matie-plan.mjs",
+    "matie-pet": "./scripts/install-pet.mjs",
+    "matie-onboard": "./scripts/matie-onboard.mjs"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://matestable.com/matie/onboard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dineway/matestable-agent.git",
+    "directory": "packages/matie-server"
+  },
+  "bugs": {
+    "url": "https://github.com/dineway/matestable-agent/issues"
+  }
+}

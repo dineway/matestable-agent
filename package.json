@@ -1,0 +1,31 @@
+{
+  "name": "matestable-agent",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@10.29.3",
+  "engines": { "node": ">=22.23.2" },
+  "scripts": {
+    "build": "pnpm build:matie-sdk",
+    "build:matie-sdk": "pnpm --filter @matestable/matie-contracts build && pnpm --filter @matestable/matie-server-sdk build && pnpm --filter @matestable/matie-client-sdk build",
+    "package:matie-sdk": "pnpm build:matie-sdk && node scripts/package-matie-sdk.mjs",
+    "package:matie-playground": "node scripts/package-matie-playground-skill.mjs",
+    "check:matie-personal": "node scripts/check-matie-starters.mjs matie-create",
+    "check:matie-playground": "node scripts/check-matie-starters.mjs matie-playground-build",
+    "check:api": "node scripts/document-matie-sdk.mjs --check && node scripts/check-matie-api-contracts.mjs",
+    "test:matie-sdk": "pnpm build:matie-sdk && pnpm check:api && pnpm check:matie-personal && pnpm check:matie-playground && pnpm package:matie-playground && node --experimental-transform-types --test --test-concurrency=2 test/*.test.mjs test/*.test.ts && node scripts/verify-matie-sdk.mjs",
+    "test": "pnpm test:matie-sdk",
+    "verify:registry": "node scripts/verify-matie-registry.mjs"
+  },
+  "devDependencies": {
+    "@matestable/matie-client-sdk": "workspace:*",
+    "@matestable/matie-contracts": "workspace:*",
+    "@matestable/matie-server-sdk": "workspace:*",
+    "astro": "7.4.7",
+    "better-sqlite3": "12.11.1",
+    "happy-dom": "20.14.6",
+    "sharp": "0.35.4",
+    "typescript": "6.0.3",
+    "zod": "4.6.6"
+  }
+}

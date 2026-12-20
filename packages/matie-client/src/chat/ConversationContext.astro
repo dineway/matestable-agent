@@ -1,0 +1,28 @@
+---
+import type { ChatContext, HandoffEntry } from "@matestable/matie-contracts/chat-history";
+interface Props { context: ChatContext; sourceHref: (source: HandoffEntry["sources"][number]) => string; unit?: "exchanges" | "messages" }
+const { context, sourceHref, unit = "exchanges" } = Astro.props;
+---
+{(context.state !== "recent" || context.retiredTurns > 0) && <details class="matie-conversation-context-summary">
+ <summary>{context.state === "failed" ? "Earlier conversation needs attention" : "How Matie uses this conversation"}</summary>
+ <div class="matie-conversation-context-body">
+ <p>Recent messages are used directly. Older messages can be summarized using your selected model. Your original messages stay here.</p>
+ {context.error && <p role="status">{context.error.message}</p>}
+ {context.remainingTurns > 0 && <p>{context.remainingTurns} older {unit} are not fully summarized yet. Matie has a partial view of this conversation.</p>}
+ {context.retiredTurns > 0 && <p>{context.retiredTurns} saved {unit} are outside current model context because their evidence changed or they were imported. You can still read them.</p>}
+ {context.state === "outdated" && <p>The previous summary is no longer current. Matie will use supported messages when you continue.</p>}
+ {context.entries.length > 0 && <div><strong>Current conversation summary</strong><p>This summary is conversation context, not new Taste.</p><ul>
+  {context.entries.map(entry => <li><p>{entry.text}</p>{entry.sources.map(source => <a href={sourceHref(source)}>{source.sourceId.split("/")[1] === "user" ? "Your original message" : "Matie’s original reply"}: “{source.quote}”</a>)}</li>)}
+ </ul></div>}
+ </div>
+</details>}
+<style>
+ .matie-conversation-context-summary { margin-block:.5rem; padding:.5rem 1.25rem; font-size:.875rem; line-height:1.5; overflow-wrap:anywhere; }
+ .matie-conversation-context-summary > summary { cursor:pointer; font-weight:600; display:flex; align-items:center; gap:.5rem; min-height:2rem; }
+ .matie-conversation-context-summary > summary::before { content:"›"; font-size:1.25rem; }
+ .matie-conversation-context-summary[open] > summary::before { transform:rotate(90deg); }
+ .matie-conversation-context-body { max-height:30dvh; overflow:auto; overscroll-behavior:contain; }
+ .matie-conversation-context-body p { margin-block:.5rem; }
+ .matie-conversation-context-body li { margin-block:.75rem; }
+ .matie-conversation-context-body a { display:block; margin-block:.5rem; text-decoration:underline; text-underline-offset:.2em; }
+</style>

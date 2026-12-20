@@ -1,0 +1,96 @@
+---
+import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { PersonalGameShowcase } from "@matestable/matie-contracts/travel/personal-game";
+import { MatieClientError, type MatieClient } from "@matestable/matie-client-sdk";
+import { errorMessage, jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import MatiePlayground from "../playground/MatiePlayground.astro";
+import PersonalGamePanel from "./PersonalGamePanel.astro";
+import PersonalPlayground from "./PersonalPlayground.astro";
+import PersonalPublicPlayground from "./PersonalPublicPlayground.astro";
+import PersonalTaste from "./PersonalTaste.astro";
+import PersonalChat from "./PersonalChat.astro";
+import PersonalSettings from "./PersonalSettings.astro";
+import PersonalData from "./PersonalData.astro";
+interface Props { client: MatieClient; environment?: Partial<PersonalEnvironment> }
+const { client } = Astro.props;
+const environment: PersonalEnvironment = { apiBase: "/api/personal", homeHref: "/", signInHref: "/signin-with-chatgpt?return_to=/", signInLabel: "Sign in with ChatGPT", signOutHref: "/signout-with-chatgpt?return_to=/", writable: false, draftScope: "", ...Astro.props.environment };
+type Status = { initialized: boolean; owner: boolean; signedIn: boolean; setupAvailable: boolean };
+let status: Status | undefined, state: PersonalState | undefined, showcase: PersonalGameShowcase | undefined, error = "";
+try {
+ status = await client.request<Status>("status");
+ if (status.owner) state = await client.request<PersonalState>("state");
+ else if (status.initialized) {
+  try { showcase = await client.request<PersonalGameShowcase>("travel/showcase"); }
+  catch (reason) { if (!(reason instanceof MatieClientError) || reason.status !== 404) throw reason; }
+ }
+} catch (reason) { error = errorMessage(reason); state = undefined; showcase = undefined; }
+environment.draftScope = state?.draftScope ?? ""; environment.writable = state?.writable ?? false;
+const views = ["playground", "chat", "taste", "character", "connections", "data"] as const;
+const requested = Astro.url.searchParams.get("view");
+const view = requested === "public-taste" ? "taste" : views.includes(requested as typeof views[number]) ? requested as typeof views[number] : "playground";
+const cabinet = requested === "public-taste" ? "public" : Astro.url.searchParams.get("cabinet") ?? undefined;
+const chatFragment = view === "chat" && ["personal-chat", "personal-chat-messages"].includes(Astro.request.headers.get("X-Matie-Region") ?? "");
+const labels = { playground: "Playground", chat: "Chat", taste: "Taste", character: "Character", connections: "Connections & models", data: "Data & portability" };
+const returnHref = personalHref(environment, "playground") + (view === "taste" ? "#matie-game-taste" : view === "chat" ? "#matie-game-chat" : "#matie-game-settings");
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<matie-personal-workspace class="personal-matie matie-viewer" data-matie-environment data-matie-region="personal-workspace">
+ <script type="application/json" data-matie-config set:html={jsonScript(environment)} />
+ <a class="personal-skip" href="#personal-main">Skip to content</a>
+ <main id="personal-main" class="personal-main">
+  <div class="personal-error personal-game-error" role="alert" data-workspace-error hidden={!error}><p>{error}</p><a href={Astro.url.pathname + Astro.url.search}>Try again</a></div>
+  {status && !state && !showcase && !error && <div class="personal-welcome-scene">
+   <section class="personal-welcome"><MatieMascot size={160} decorative={false} /><h1>{status.initialized ? "A personal Matie" : "A home for your Taste"}</h1>
+    <p>{status.initialized ? "Its owner can sign in to open private Taste and conversations." : "Build your culinary understanding, keep your own judgments, and find new things to explore."}</p>
+    {!status.signedIn ? <a class="personal-primary-link" href={environment.signInHref} target="_top">{environment.signInLabel}</a> : !status.initialized && status.setupAvailable ? <button type="button" data-create-personal>Create my Matie</button> : <p>{status.initialized ? "This Matie belongs to another account." : "Ask the creation skill in Codex to finish this Site’s setup."}</p>}
+   </section><MatiePlayground />
+  </div>}
+  {showcase && <><slot name="showcase"><PersonalPublicPlayground state={showcase} {client} {environment} /></slot><a class="personal-owner-entry" href={environment.signInHref} target="_top">Owner sign in</a></>}
+  {state && <>
+   {!chatFragment && <slot name="playground"><PersonalPlayground {state} {client} {environment} showSetup={view === "playground"} /></slot>}
+   {view !== "playground" && <PersonalGamePanel title={labels[view]} {returnHref} kind={view}>
+    {!state.writable && <div class="personal-readonly" role="status">Taste memory is read-only in this copy. Your local world can keep travelling. <a href={personalHref(environment, "data")}>Review its home</a></div>}
+    {view === "taste" && <slot name="taste"><PersonalTaste {state} {client} {environment} {cabinet} /></slot>}
+    {view === "chat" && <slot name="chat"><PersonalChat {state} {client} {environment} /></slot>}
+    {(view === "character" || view === "connections") && <slot name="settings"><PersonalSettings {state} {client} {environment} mode={view} tab={Astro.url.searchParams.get("tab") ?? undefined} /></slot>}
+    {view === "data" && <slot name="data"><PersonalData {state} {client} /></slot>}
+   </PersonalGamePanel>}
+  </>}
+ </main>
+</matie-personal-workspace>
+<script>
+ import { browserClient, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+ import { updateCharacterName } from "../playground/character-name.ts";
+ import { createMatieAvatar } from "@matestable/matie-client-sdk/avatar/dom";
+ import type { PersonalSettings } from "@matestable/matie-contracts/personal";
+ class MatiePersonalWorkspace extends HTMLElement {
+  private lifecycle?: AbortController;
+  connectedCallback() {
+   this.lifecycle?.abort(); this.lifecycle = new AbortController(); const { signal } = this.lifecycle;
+   this.addEventListener("matie:character-saved", event => {
+    const character = (event as CustomEvent<PersonalSettings["character"]>).detail;
+    for (const name of this.querySelectorAll<HTMLElement>("[data-character-name]")) updateCharacterName(name, character.name);
+    for (const avatar of this.querySelectorAll("[data-personal-character-image] [data-matie-avatar]")) {
+     const fresh = createMatieAvatar(character.avatar);
+     fresh.style.removeProperty("width"); fresh.style.removeProperty("height");
+     fresh.removeAttribute("aria-hidden"); fresh.setAttribute("role", "img"); fresh.setAttribute("aria-label", `${character.name}, Taste Agent`);
+     avatar.replaceWith(fresh);
+    }
+   }, { signal });
+   const menu = this.querySelector<HTMLDetailsElement>(".personal-game-menu");
+   document.addEventListener("pointerdown", event => { if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) menu.open = false; }, { signal });
+   menu?.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); menu.open = false; menu.querySelector("summary")?.focus(); } }, { signal });
+   this.querySelector("[data-create-personal]")?.addEventListener("click", async event => {
+    const button = event.currentTarget as HTMLButtonElement; if (button.disabled) return;
+    button.disabled = true; button.textContent = "Creating your Matie…";
+    try { await browserClient(this).request("setup", {}); location.reload(); }
+    catch (reason) { const error = this.querySelector<HTMLElement>("[data-workspace-error]")!; error.hidden = false; error.querySelector("p")!.textContent = errorMessage(reason); button.disabled = false; button.textContent = "Create my Matie"; }
+   }, { signal });
+  }
+  disconnectedCallback() { this.lifecycle?.abort(); }
+ }
+ if (!customElements.get("matie-personal-workspace")) customElements.define("matie-personal-workspace", MatiePersonalWorkspace);
+</script>
+<style>matie-personal-workspace { display: block; } [hidden] { display: none !important; }</style>

@@ -1,0 +1,95 @@
+---
+import type { TravelReward, TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import { luckyItem } from "@matestable/matie-contracts/travel/catalog";
+import { questionHref, travelHref, type TravelEnvironment } from "./native-environment.ts";
+import TravelIcon from "./TravelIcon.astro";
+import TravelArt from "./TravelArt.astro";
+import TravelImage from "./TravelImage.astro";
+import TravelPin from "./TravelPin.astro";
+import KeepsakeArt from "./KeepsakeArt.astro";
+import PostcardFace from "./PostcardFace.astro";
+import { travelDay } from "./presentation.ts";
+interface Props {
+ selected: TravelReward; items: TravelReward[]; state: TravelState; environment: TravelEnvironment;
+ href: (params?: Record<string, string | null>) => string; category: string; image?: MatieAvatar | null;
+}
+const { selected, items, state, environment, href, category, image } = Astro.props;
+const chat = state.owner && selected.kind === "postcard" && selected.tripId && selected.tripId !== state.activeTrip?.id
+ ? questionHref(environment, selected.tripId, Astro.url) : undefined;
+const index = items.indexOf(selected), next = items[index+1], previous = items[index-1];
+const gear = selected.kind === "lucky-item" && selected.itemId ? luckyItem(selected.itemId) : undefined;
+const canPack = gear && state.owner && !state.activeTrip && !state.unavailableReason && state.ownedItems?.includes(gear.id) && (!gear.expeditionOnly || state.expeditionUnlocked);
+const date = travelDay(selected.createdAt);
+const earlier = selected.kind === "photo" && selected.image && selected.venueId && state.owner
+ ? items.slice(index + 1).find(r => r.kind === "photo" && r.venueId === selected.venueId && r.image && r.status === "ready") : undefined;
+---
+<div class="travel-reward-detail" data-reader>
+ <nav class="travel-object-nav" aria-label="Browse finds">
+  <a class="travel-reward-back" data-return-gallery href={href()}><TravelIcon name="previous" size={18} /><span>Back to {category.toLowerCase()}</span></a>
+  {selected.kind === "postcard" && <button type="button" data-flip-postcard><TravelIcon name="flip" size={20} /><span>Turn over</span></button>}
+  {items.length > 1 && <div>
+   {previous ? <a href={href({ reward: previous.id })} aria-label="Previous find" data-previous><TravelIcon name="previous" size={20} /></a> : <span aria-hidden="true"></span>}
+   <span>{index+1} / {items.length}</span>
+   {next ? <a href={href({ reward: next.id })} aria-label="Next find" data-next><TravelIcon name="next" size={20} /></a> : <span aria-hidden="true"></span>}
+  </div>}
+ </nav>
+ <article class={`travel-keepsake travel-keepsake--${selected.kind}`}>
+  {selected.kind === "postcard" ? <div class="travel-mail">
+    <div data-postcard-picture><PostcardFace reward={selected} name={state.name} {image} opened /></div>
+    <div class="travel-mail__message" data-message hidden>
+     <div class="travel-address">
+      <div class="travel-postcard-venue">
+       <TravelPin reward={selected} stamp />
+       {selected.diaryPreview?.venueImage && <TravelImage image={selected.diaryPreview.venueImage} interactive={false} />}
+      </div>
+      <div>
+       <strong>{selected.venueName ?? selected.diaryPreview?.cityName ?? "On the road"}</strong>
+       <time datetime={selected.createdAt}>{date}</time>
+      </div>
+     </div>
+     <div class="travel-mail__letter">
+      <span>To you, from {state.name}</span>
+      <h3>{selected.title}</h3>
+      <p>{selected.text}</p>
+     </div>
+    </div>
+   </div> : selected.kind === "photo" ? <figure class="travel-light-table">
+    <div class="travel-full-frame">
+     {selected.image ? <TravelImage image={selected.image} label={`Enlarge photo: ${selected.title}`} /> : <TravelArt name="pocket-camera" size={124} />}
+    </div>
+    <figcaption class="travel-keepsake__text">
+     <h3>{selected.title}</h3>
+     <small>{date} · Matie’s imagined travel photo</small>
+    </figcaption>
+    {earlier?.image && <details class="travel-compare">
+     <summary>See my previous visit</summary>
+     <TravelImage image={earlier.image} label={`Open earlier photo: ${earlier.title}`} />
+     <time data-trip-local datetime={earlier.createdAt}>{travelDay(earlier.createdAt)}</time>
+    </details>}
+   </figure> : <>
+    <div class="travel-find-scene"><KeepsakeArt reward={selected} {image} size={260} /></div>
+    <div class="travel-keepsake__text">
+     {selected.rarity === "rare" && <span class="travel-rarity">Rare find</span>}
+     <h3>{selected.title}</h3>
+     <small>{gear ? "Lucky item · Reusable" : selected.id.startsWith("takeaway:") ? "Takeaway" : selected.kind === "specialty" ? "Local specialty" : "Collectible"} · <time data-trip-local datetime={selected.createdAt}>{date}</time></small>
+     {selected.venueName && <strong class="travel-origin"><TravelIcon name="status" size={18} />{selected.venueName}</strong>}
+     {(selected.diaryPreview?.visit ?? 0) > 1 && <small>Visit {selected.diaryPreview?.visit} · A new colour for a familiar place</small>}
+     {gear ? <><p>{gear.effect}</p><small>{gear.detail}</small></> : <p>{selected.text}</p>}
+     {canPack && gear && <button type="button" class="travel-action" data-open-packing data-pack-item={gear.id}><TravelIcon name="bag" size={18} />Pack this item</button>}
+    </div>
+   </>}
+  {selected.status === "pending" && <p role="status">{selected.processing?.state === "pending" ? "Saved and waiting to finish." : selected.kind === "photo" ? "Your photo is developing." : "The message is being written."}</p>}
+  {selected.status === "failed" && state.owner && <p>{selected.processing?.error?.message ?? "Saved, but not finished."} <button type="button" data-region-action={`travel/rewards/${encodeURIComponent(selected.id)}/retry/`}>Try again</button> {environment.connectionsHref && <a href={environment.connectionsHref}>Connections &amp; models</a>}</p>}
+ </article>
+ {state.owner && selected.tripId && <nav class="travel-keepsake-actions" aria-label="Keepsake actions">
+  {chat ? <a href={chat}>Ask {state.name} about it</a> :
+   <a href={travelHref(environment, "diary", selected.tripId)}><TravelIcon name="diary" size={16} />Read diary</a>}
+  <details><summary>More</summary>
+  {chat && <a href={travelHref(environment, "diary", selected.tripId)}>Read diary</a>}
+  <a href={travelHref(environment, "status", selected.tripId)}>View journey</a>
+  {selected.venueHref && <a href={selected.venueHref}>See the restaurant</a>}
+  {selected.venueId && environment.recommendationBase && <a href={`${environment.recommendationBase}?${new URLSearchParams({ venue: selected.venueId, next: href({ reward: selected.id }) })}`}>Write about your own visit</a>}
+  </details>
+ </nav>}
+</div>

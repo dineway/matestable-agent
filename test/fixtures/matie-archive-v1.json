@@ -1,0 +1,240 @@
+{
+  "description": "Synthetic pre-upgrade fixture produced by server 0.1.0-preview.19. Includes a disposable test signing key, never a user credential.",
+  "serverVersion": "0.1.0-preview.19",
+  "backup": {
+    "format": "matie-taste",
+    "version": 1,
+    "exportedAt": "2026-11-06T19:17:06.968Z",
+    "source": {
+      "origin": "https://legacy-source.example",
+      "revision": 2
+    },
+    "handoff": null,
+    "character": {
+      "name": "Matie",
+      "personality": "direct",
+      "instructions": "",
+      "avatar": {
+        "src": "/images/matie/shadebird/spritesheet.webp",
+        "alt": "Shadebird",
+        "width": 1536,
+        "height": 1872,
+        "spriteVersionNumber": 1
+      }
+    },
+    "sources": [
+      {
+        "id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+        "reference": "owner:legacy",
+        "kind": "owner",
+        "title": "Legacy test note",
+        "text": "喜欢清鲜的汤 🍜 — café / café",
+        "url": null,
+        "direct": true,
+        "occurred_at": "2026-11-06T19:17:06.968Z",
+        "created_at": "2026-11-06T19:17:06.968Z"
+      }
+    ],
+    "memories": [
+      {
+        "id": "d9a7f576-d859-4dca-a37e-68104e32d13c",
+        "source_id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+        "category": "Food & flavour",
+        "text": "喜欢清鲜的汤 🍜 — café / café",
+        "basis": "statement",
+        "cabinet_id": null,
+        "field_key": "flavour:judgments",
+        "tags": [],
+        "version": 1,
+        "corrected": false,
+        "created_at": "2026-11-06T19:17:06.968Z",
+        "updated_at": "2026-11-06T19:17:06.968Z",
+        "deleted_at": null
+      }
+    ],
+    "revisions": [],
+    "cabinets": [],
+    "fields": [],
+    "publicTaste": {
+      "entries": [],
+      "edits": {},
+      "updated_at": "2026-11-06T19:17:06.963Z"
+    }
+  },
+  "prepared": {
+    "transferId": "f4414fb0-de87-4dbd-b1eb-e57b017369b4",
+    "digest": "c31a691ae72ac7072a86e3e2a680603827b0a0fdec4e082fd1dc4800171e46cf",
+    "archive": {
+      "format": "matie-taste",
+      "version": 1,
+      "exportedAt": "2026-11-06T19:17:06.971Z",
+      "source": {
+        "origin": "https://legacy-source.example",
+        "revision": 3
+      },
+      "handoff": {
+        "id": "f4414fb0-de87-4dbd-b1eb-e57b017369b4",
+        "destination": "https://legacy-destination.example",
+        "publicKey": {
+          "kty": "EC",
+          "crv": "P-256",
+          "x": "LF_57STeID9SmeirVlrjRuVpNFEmukycv5lMi3Kz7uw",
+          "y": "FTZWp8Hvgx6TMlXI63S1rFH0aY5ubFs89a227mRRGlA",
+          "ext": true,
+          "key_ops": [
+            "verify"
+          ]
+        }
+      },
+      "character": {
+        "name": "Matie",
+        "personality": "direct",
+        "instructions": "",
+        "avatar": {
+          "src": "/images/matie/shadebird/spritesheet.webp",
+          "alt": "Shadebird",
+          "width": 1536,
+          "height": 1872,
+          "spriteVersionNumber": 1
+        }
+      },
+      "sources": [
+        {
+          "id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+          "reference": "owner:legacy",
+          "kind": "owner",
+          "title": "Legacy test note",
+          "text": "喜欢清鲜的汤 🍜 — café / café",
+          "url": null,
+          "direct": true,
+          "occurred_at": "2026-11-06T19:17:06.968Z",
+          "created_at": "2026-11-06T19:17:06.968Z"
+        }
+      ],
+      "memories": [
+        {
+          "id": "d9a7f576-d859-4dca-a37e-68104e32d13c",
+          "source_id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+          "category": "Food & flavour",
+          "text": "喜欢清鲜的汤 🍜 — café / café",
+          "basis": "statement",
+          "cabinet_id": null,
+          "field_key": "flavour:judgments",
+          "tags": [],
+          "version": 1,
+          "corrected": false,
+          "created_at": "2026-11-06T19:17:06.968Z",
+          "updated_at": "2026-11-06T19:17:06.968Z",
+          "deleted_at": null
+        }
+      ],
+      "revisions": [],
+      "cabinets": [],
+      "fields": [],
+      "publicTaste": {
+        "entries": [],
+        "edits": {},
+        "updated_at": "2026-11-06T19:17:06.963Z"
+      }
+    }
+  },
+  "tables": {
+    "matie_game_account": [],
+    "matie_game_events": [],
+    "matie_game_media_objects": [],
+    "matie_game_media_settings": [],
+    "matie_game_rewards": [],
+    "matie_game_source_cache": [],
+    "matie_game_trips": [],
+    "matie_model_jobs": [],
+    "matie_model_pairs": [],
+    "matie_model_runners": [],
+    "matie_personal_cabinets": [],
+    "matie_personal_chats": [],
+    "matie_personal_fields": [],
+    "matie_personal_instance": [
+      {
+        "id": "personal",
+        "owner_id": "legacy-test-owner",
+        "revision": 3,
+        "writable": 0,
+        "last_mutation": "d74b0d66-3fcc-4446-8295-46338411e860",
+        "created_at": "2026-11-06T19:17:06.963Z",
+        "updated_at": "2026-11-06T19:17:06.971Z"
+      }
+    ],
+    "matie_personal_maintenance": [],
+    "matie_personal_maintenance_keys": [],
+    "matie_personal_memories": [
+      {
+        "id": "d9a7f576-d859-4dca-a37e-68104e32d13c",
+        "source_id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+        "category": "Food & flavour",
+        "text": "喜欢清鲜的汤 🍜 — café / café",
+        "basis": "statement",
+        "cabinet_id": null,
+        "field_key": "flavour:judgments",
+        "tags_json": "[]",
+        "version": 1,
+        "corrected": 0,
+        "created_at": "2026-11-06T19:17:06.968Z",
+        "updated_at": "2026-11-06T19:17:06.968Z",
+        "deleted_at": null
+      }
+    ],
+    "matie_personal_memory_revisions": [],
+    "matie_personal_public_taste": [
+      {
+        "id": "personal",
+        "entries_json": "[]",
+        "edits_json": "{}",
+        "updated_at": "2026-11-06T19:17:06.963Z"
+      }
+    ],
+    "matie_personal_settings": [],
+    "matie_personal_sources": [
+      {
+        "id": "f4efb9ed-8e21-4d1d-a0d0-0f15ceeda767",
+        "reference": "owner:legacy",
+        "kind": "owner",
+        "title": "Legacy test note",
+        "text": "喜欢清鲜的汤 🍜 — café / café",
+        "url": null,
+        "direct": 1,
+        "occurred_at": "2026-11-06T19:17:06.968Z",
+        "created_at": "2026-11-06T19:17:06.968Z"
+      }
+    ],
+    "matie_personal_transfers": [
+      {
+        "id": "f4414fb0-de87-4dbd-b1eb-e57b017369b4",
+        "direction": "outbound",
+        "state": "prepared",
+        "digest": "c31a691ae72ac7072a86e3e2a680603827b0a0fdec4e082fd1dc4800171e46cf",
+        "origin": "https://legacy-source.example",
+        "destination": "https://legacy-destination.example",
+        "retention": "retain",
+        "revision": 3,
+        "public_key_json": "{\"key_ops\":[\"verify\"],\"ext\":true,\"kty\":\"EC\",\"x\":\"LF_57STeID9SmeirVlrjRuVpNFEmukycv5lMi3Kz7uw\",\"y\":\"FTZWp8Hvgx6TMlXI63S1rFH0aY5ubFs89a227mRRGlA\",\"crv\":\"P-256\"}",
+        "private_key_json": "{\"key_ops\":[\"sign\"],\"ext\":true,\"kty\":\"EC\",\"x\":\"LF_57STeID9SmeirVlrjRuVpNFEmukycv5lMi3Kz7uw\",\"y\":\"FTZWp8Hvgx6TMlXI63S1rFH0aY5ubFs89a227mRRGlA\",\"crv\":\"P-256\",\"d\":\"JdaEZgPzAaM5QHXFSVid3i9HzeYncrHxWQq1cz4J3BY\"}",
+        "release_json": null,
+        "created_at": "2026-11-06T19:17:06.971Z",
+        "updated_at": "2026-11-06T19:17:06.971Z"
+      }
+    ],
+    "matie_personal_turns": []
+  },
+  "receipt": {
+    "transferId": "f4414fb0-de87-4dbd-b1eb-e57b017369b4",
+    "digest": "c31a691ae72ac7072a86e3e2a680603827b0a0fdec4e082fd1dc4800171e46cf",
+    "destination": "https://legacy-destination.example",
+    "state": "restored"
+  },
+  "release": {
+    "transferId": "f4414fb0-de87-4dbd-b1eb-e57b017369b4",
+    "digest": "c31a691ae72ac7072a86e3e2a680603827b0a0fdec4e082fd1dc4800171e46cf",
+    "destination": "https://legacy-destination.example",
+    "issuedAt": "2026-11-06T19:17:06.978Z",
+    "signature": "aKrhRKkJS34nEOSXRD0eBUYENs6ZYnLaME7EmLc-jNGVJwGRP-K3u4lhfnviDhZDc1Oma9I-DO15aU_9hmpE4g"
+  }
+}

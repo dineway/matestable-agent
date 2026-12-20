@@ -1,0 +1,46 @@
+---
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+import TravelImage from "./TravelImage.astro";
+import TravelPin from "./TravelPin.astro";
+interface Props { reward: TravelReward; seed: number }
+const { reward, seed } = Astro.props;
+// An older or offline letter still gets its own drawing. Never start a model from a read.
+let random = seed;
+const roll = (range: number) => {
+ random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+ return Math.floor(random / 4294967296 * range);
+};
+const hue = roll(360);
+const leaves = 120 + roll(72);
+const petals = 5 + roll(4);
+const flowers = [-1, 1].map(side => ({
+ side, tilt: roll(18) - 9, height: 12 + roll(22), colour: (hue + roll(51)) % 360,
+ leaf: Array.from({ length: 5 }, (_, i) => ({ x: 26 + (4-i)**2 * 4, y: 142 - i * 22, angle: i * 18 - 38 + roll(22), shade: 32 + roll(27) })),
+}));
+const stars = Array.from({ length: 4 }, (_, index) => ({ x: 52 + index * 30 + roll(14), y: 19 + roll(29), size: 5 + roll(6) }));
+---
+<div class="travel-postcard-art" data-illustrated={Boolean(reward.image) || undefined}>
+ {reward.image && <TravelImage image={reward.image} interactive={false} />}
+ <div class="travel-postcard-sketch" role="img" aria-label={`A food sketch from ${reward.venueName ?? reward.diaryPreview?.cityName ?? "this stop"}`}>
+  <svg viewBox="0 0 200 174" aria-hidden="true" fill="none">
+   <ellipse cx="100" cy="144" rx="59" ry="7" fill={`hsl(${hue} 43% 57% / 18%)`} />
+   {flowers.map(({side, tilt, height, colour, leaf}) => (
+    <g transform={`translate(100 141) scale(${side} 1) rotate(${tilt}) translate(-100 -141)`}>
+     <path d={`M106 145Q10 144 29 ${height+17}`} stroke="#436b59" stroke-width="2.1" stroke-linecap="round"/>
+     {leaf.map(({x,y,angle,shade}) => (
+      <g transform={`translate(${x} ${y}) rotate(${angle})`}>
+       <path d="M0 0Q-14 6-29-10Q-8-15 0 0ZM1 0Q-13-12-4-25Q8-12 1 0Z" fill={`hsl(${leaves} 34% ${shade}%)`} />
+       <path d="M-21-7L0 0-3-15" stroke="#fffce3" stroke-width="1.3"/>
+      </g>
+     ))}
+     <g transform={`translate(29 ${height+18}) rotate(${tilt})`}>
+      {Array.from({length:petals},(_,i) => <ellipse cx="0" cy="-10" rx="6.5" ry="10" transform={`rotate(${360*i/petals})`} fill={`hsl(${colour} 68% ${i%2 ? 66 : 59}%)`} />)}
+      <circle r="6" fill="#ffd77a" stroke="#ab5932" stroke-width="1.3"/>
+     </g>
+    </g>
+   ))}
+   {stars.map(star => <path d="M0-1Q0 0 1 0Q0 0 0 1Q0 0-1 0Q0 0 0-1Z" transform={`translate(${star.x} ${star.y}) scale(${star.size})`} fill="#d89132"/>)}
+  </svg>
+  <TravelPin {reward} stamp />
+ </div>
+</div>

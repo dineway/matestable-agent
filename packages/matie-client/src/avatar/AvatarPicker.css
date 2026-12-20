@@ -1,0 +1,47 @@
+.matie-avatar-picker { display: grid; gap: 12px; min-width: 0; }
+.matie-avatar-picker h3,
+.matie-avatar-picker p { margin: 0; }
+.matie-avatar-picker__options {
+ display: grid;
+ grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+ gap: 12px;
+}
+.matie-avatar-picker__options > button {
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ gap: 6px;
+ min-height: 132px;
+ min-width: 0;
+ padding: 10px;
+ overflow-wrap: anywhere;
+ border: 1px solid var(--line);
+ border-radius: 12px;
+ background: var(--surface);
+ color: var(--ink);
+ font: inherit;
+ cursor: pointer;
+}
+.matie-avatar-picker__options > button[aria-pressed=true] {
+ border: 2px solid var(--purple-ink);
+ background: var(--surface-lavender);
+}
+.matie-avatar-picker__options small { color: var(--ink-soft); font-size: 12px; }
+.matie-avatar-picker__upload input { max-width: 100%; padding: 10px 0; }
+.matie-avatar-picker__hint { font-size: 13px; color: var(--ink-soft); line-height: 1.6; }
+.matie-avatar-picker__preview {
+ display: flex;
+ align-items: center;
+ gap: 16px;
+ padding: 16px;
+ background: var(--surface-lavender);
+ border-radius: 12px;
+}
+.matie-avatar-picker__preview > div { min-width: 0; overflow-wrap: anywhere; }
+.matie-avatar-picker__preview button { margin: 8px 8px 0 0; min-height: 44px; }
+.matie-avatar-picker button:focus-visible { outline: 2px solid var(--teal); outline-offset: -2px; }
+@media (max-width: 420px) {
+ .matie-avatar-picker__preview { flex-direction: column; align-items: flex-start; }
+}
+.matie-avatar-picker .matie-avatar-upload-zone { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; min-height:180px; margin-top:20px; padding:24px; border:1px dashed var(--line); border-radius:16px; background:var(--surface-soft); cursor:pointer; }.matie-avatar-upload-zone svg { width:32px; height:32px; color:var(--purple-ink); }.matie-avatar-upload-zone small { font-weight:400; color:var(--ink-soft); }.matie-avatar-upload-zone input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }.matie-avatar-upload-zone:focus-within { outline:2px solid var(--purple-ink); outline-offset:3px; }

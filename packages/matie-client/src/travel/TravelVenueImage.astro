@@ -1,0 +1,12 @@
+---
+import "./elements.css";
+import TravelArt from "./TravelArt.astro";
+interface Props { image: { src: string; alt: string } }
+const { image } = Astro.props;
+---
+<matie-venue-photo>
+ <TravelArt name="pocket-camera" size={72} />
+ <img class="travel-venue-image" src={image.src} alt={image.alt} decoding="async" />
+ <span class="travel-note" hidden>Photo unavailable</span>
+</matie-venue-photo>
+<script>import "./venue-image-controller.ts";</script>

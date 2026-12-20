@@ -1,0 +1,65 @@
+---
+import TravelArt from "../travel/TravelArt.astro";
+
+const pages = [
+ { label: "Travel", art: "pocket-compass", title: "Pack for the river", text: "Choose food and a lucky item in your Playground, then send Matie out to explore.", keepsake: "collectors-satchel" },
+ { label: "Restaurants", art: "local-flavour-pin", title: "A stop at Yoko Dining", text: "Matie follows the wharf to a Japanese restaurant. Today’s discovery: sashimi with a squeeze of citrus.", photo: "yoko-sashimi", alt: "Sashimi and citrus at Yoko Dining" },
+ { label: "Encounters", art: "friendship-bell", title: "A familiar bell", text: "Matie meets Pip by the water. The two travel companions swap stories before heading on." },
+ { label: "Diary", art: "diary", title: "A page from the wharf", text: "“Stopped for lunch at Yoko. I meant to keep walking, but Pip had one more story.”" },
+ { label: "Photos", art: "pocket-camera", title: "The view from lunch", text: "A little square of Brisbane to keep in the album: the river, the railing and the table by the window.", photo: "yoko-wharf", alt: "View of the water from the dining terrace" },
+ { label: "Postcards", art: "postmark-stamp", title: "Wish you were here", text: "“Found us a window seat. Next time I’ll save it for you. Love, Matie.”" },
+ { label: "Specialties", art: "specialty", title: "A taste of Brisbane", text: "A little parcel inspired by a dish on this stop. Local specialties are virtual souvenirs for Matie’s collection." },
+ { label: "Collectibles", art: "collectible", title: "A little place token", text: "A wooden token to remember this stop. On a lucky trip, Matie might find a golden one." },
+ { label: "Lucky items", art: "four-leaf-charm", title: "The four-leaf charm", text: "Tuck this reusable charm into Matie’s bag for a better chance of a special event on the next trip." },
+];
+---
+<aside class="trip-preview" aria-labelledby="first-trip-title">
+ <h2 id="first-trip-title">Send Matie on a trip</h2>
+ <p class="invitation">Pick a stamp to follow a sample trip along the Brisbane River.</p>
+ <fieldset class="field-guide">
+  <legend class="sr-only">Explore Matie’s travel activities</legend>
+  <div class="stamp-sheet">
+   {pages.map((page, i) => <>
+    <label class="stamp" title={page.label}>
+     <input type="radio" data-guide-stamp name="matie-guide-stamp" checked={i === 0} aria-controls={`trip-note-${page.art}`} aria-describedby={`trip-text-${page.art}`} />
+     <TravelArt name={page.art} size={25} />
+     <span class="sr-only">{page.label}</span>
+    </label>
+    <article class="field-note" id={`trip-note-${page.art}`}>
+     <div class:list={["specimen", { snapshot: page.photo }]}>
+      {page.photo ? <img src={`/images/matie/onboarding/${page.photo}.webp`} width="64" height="64" alt={page.alt} /> : <TravelArt name={page.keepsake ?? page.art} size={54} />}
+     </div>
+     <div class="entry">
+      <div class="folio"><span>Brisbane · {page.label}</span><span>{String(i + 1).padStart(2, "0")} / 09</span></div>
+      <h3>{page.title}</h3><p id={`trip-text-${page.art}`}>{page.text}</p>
+     </div>
+    </article>
+   </>)}
+  </div>
+ </fieldset>
+</aside>
+<style>
+ .trip-preview {--paper:#fffbf2;--ink:#304d3e;--rule:#dccfb8;grid-area:mail;align-self:start;justify-self:center;width:min(100%,360px);min-width:0;padding:10px 0 30px;color:var(--ink);}
+ h2 {margin:0;font:500 1.65rem/1.1 Georgia,serif;text-align:center;}
+ .invitation {max-width:34ch;margin:7px auto 13px;font-size:.87rem;line-height:1.45;text-align:center;color:#585b50;}
+ .field-guide {position:relative;min-inline-size:0;margin:0;padding:8px 8px 0;border:1px solid var(--rule);border-radius:5px;background:var(--paper);box-shadow:0 3px 0 #e9decd,0 7px 16px #6f532313;}
+ .field-guide::before {content:"";position:absolute;inset:0 0 auto;height:3px;background:repeating-linear-gradient(120deg,#b65b40 0 9px,transparent 9px 17px,#517465 17px 26px,transparent 26px 34px);opacity:.75;}
+ .stamp-sheet {display:grid;grid-template-columns:repeat(9,minmax(0,1fr));column-gap:1px;}
+ .stamp {position:relative;display:grid;place-items:center;min-height:38px;min-width:0;padding:0;border:1px dashed transparent;border-radius:4px;cursor:pointer;}
+ .stamp input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+ .stamp :global(.travel-art) {max-width:100%;object-fit:contain;}
+ .stamp:hover {background:#f3eddf;}
+ .stamp:has(:checked) {color:#234a38;background:#eaf0e3;border-color:#819a78;}
+ .stamp:has(:focus-visible) {outline:2px solid #365b45;outline-offset:1px;}
+ /* All notes share one grid cell so turning a page never shifts the Playground. */
+ .field-note {grid-area:2 / 1 / 3 / -1;visibility:hidden;display:grid;grid-template-columns:60px minmax(0,1fr);align-items:center;gap:11px;min-width:0;margin:6px 0 0;padding:11px 4px;border-top:1px dashed #cbb991;}
+ .stamp:has(:checked) + .field-note {visibility:visible;}
+ .specimen {display:grid;place-items:center;width:60px;height:64px;color:#845f40;}
+ .specimen :global(.travel-art) {object-fit:contain;}
+ .snapshot {height:58px;padding:3px 3px 6px;background:#fff;box-shadow:0 1px 4px #553d2033;transform:rotate(-4deg);}
+ .snapshot img {width:100%;height:100%;min-height:0;object-fit:cover;}
+ .folio {display:flex;align-items:center;justify-content:space-between;gap:4px;color:#765a40;font-family:inherit;font-size:.62rem;font-weight:650;line-height:1.3;letter-spacing:.075em;text-transform:uppercase;font-variant-numeric:tabular-nums;}
+ .entry h3 {margin:3px 0;font:600 1.04rem/1.15 Georgia,serif;}
+ .entry p {margin:0;color:#505448;font-size:.79rem;line-height:1.4;}
+ @media(prefers-reduced-motion:no-preference) {.stamp:has(:checked) + .field-note .specimen {animation:stamp-in .22s ease-out;}@keyframes stamp-in {from {opacity:.3;translate:0 3px;}}}
+</style>

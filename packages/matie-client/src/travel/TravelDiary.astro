@@ -1,0 +1,86 @@
+---
+import "./elements.css";
+import type { TravelDiaryEntry, TravelState } from "@matestable/matie-contracts/travel/types";
+import { diaryNotes } from "@matestable/matie-contracts/travel/diary";
+import type { MatieClient } from "../http.ts";
+import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import { findHref, storyPages, travelDay } from "./presentation.ts";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import TravelPin from "./TravelPin.astro";
+import TravelArt from "./TravelArt.astro";
+import TravelIcon from "./TravelIcon.astro";
+import TravelScene from "./TravelScene.astro";
+import JourneyPicker from "./JourneyPicker.astro";
+import TravelPlans from "./TravelPlans.astro";
+import DiaryFigure from "./DiaryFigure.astro";
+interface Props { state: TravelState; environment: TravelEnvironment; client: Pick<MatieClient, "request">; selectedTripId?: string }
+const { state, environment, client, selectedTripId } = Astro.props;
+const id = selectedTripId ?? state.activeTrip?.id ?? state.history?.[0]?.id;
+let entry: TravelDiaryEntry | undefined, error = "";
+if (state.owner && id) {
+ try { entry = await client.request<TravelDiaryEntry>(`travel/trips/${encodeURIComponent(id)}/diary/`); } catch (reason) { error = errorMessage(reason); }
+}
+const trip = entry?.trip, visited = trip?.plan.stops.slice(0, trip.visitedStops) ?? [];
+const rewards = entry?.rewards ?? [];
+const diaries = rewards.filter(reward => reward.kind === "diary" && reward.status === "ready").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+const photos = rewards.filter(reward => reward.kind === "photo" && reward.status === "ready" && reward.image);
+const failed = rewards.filter(reward => reward.status === "failed");
+const finds = rewards.filter(reward => reward.kind !== "diary" && reward.kind !== "photo");
+const chapters = diaries.length ? diaries.flatMap(diary => {
+ const photo = photos.find(photo => photo.createdAt === diary.createdAt) ?? photos.find(photo => photo.venueId === diary.venueId);
+ const venue = visited.find(stop => stop.venue.id === (photo?.venueId ?? diary.venueId))?.venue;
+ const pages = trip?.kind === "ordinary" && diary.text.length <= 630 ? [diary.text.split(/\n+/).filter(Boolean)] : storyPages(diary.text);
+ return pages.map((paragraphs, part) => ({ id: diary.id, title: diary.title, paragraphs, photo, venue, part }));
+}) : storyPages(entry ? diaryNotes(entry).join("\n") : "").map((paragraphs, part) => ({ part,
+ id: "", title: visited.at(-1)?.venue.name ?? "The adventure begins", paragraphs, photo: photos[0], venue: visited.at(-1)?.venue,
+}));
+const params = Astro.url.searchParams;
+const requested = params.has("diaryPage") ? Number(params.get("diaryPage")) : chapters.findIndex(chapter => chapter.id === params.get("diaryEntry"));
+const page = Number.isInteger(requested) && requested >= 0 ? Math.min(requested, chapters.length - 1) : 0;
+const cursor = params.get("diaryCursor");
+const back = travelHref(environment, "rewards") + "&rewardCategory=diary" + (cursor ? `&rewardCursor=${encodeURIComponent(cursor)}` : "");
+const pending = entry && (!trip?.completedAt || rewards.some(reward => reward.status === "pending"));
+---
+{!state.owner ? <p>Travel diaries are private. Shared finds are in View rewards.</p> : !id ? <div class="travel-empty"><TravelArt name="diary" size={130} /><h3>Waiting for the first adventure</h3></div> :
+ <matie-region class="travel-diary" data-matie-region="travel-diary" data-poll={pending ? 15000 : undefined} data-reader>
+  <p role="alert" class="travel-error" data-region-error hidden={!error}>{error}</p>
+  <div class="travel-strip">
+   <a class="travel-diary-back" data-return-gallery href={back}><TravelIcon name="previous" size={17} />All diaries</a>
+   {(state.history?.length ?? 0) + Number(!!state.activeTrip) > 1 && <div><JourneyPicker {state} {environment} panel="diary" selected={id} label="Journal entries" /></div>}
+  </div>
+  {error && <button type="button" data-refresh-region>Try again</button>}
+  {entry && trip && <>
+   <section class="travel-journal" data-pages={chapters.length} data-page={page}>
+    {chapters.map((chapter, index) => <article class="travel-book" data-story-page={index} data-continuation={chapter.part > 0 || undefined} hidden={page !== index}>
+     {chapter.part === 0 && <div class="travel-book__picture">
+      {chapter.photo || chapter.venue?.image ? <DiaryFigure photo={chapter.photo} venue={chapter.venue} character={trip.plan.character} name={trip.plan.name} /> :
+       <TravelScene image={trip.plan.character} name={trip.plan.name} travelling={!trip.completedAt} art="diary" />}
+      {finds.length > 0 && <nav class="travel-diary__finds" aria-label="In my bag">{finds.map(reward =>
+       <a href={findHref(environment, reward)} title={reward.title}>{reward.kind === "specialty" || reward.kind === "collectible" ? <TravelPin {reward}/> : <TravelArt name={reward.itemId ?? reward.kind} size={40} />}<span>{reward.kind === "postcard" ? "Postcard" : reward.title}</span></a>)}</nav>}
+     </div>}
+     <div class="travel-book__page">
+      <div class="travel-diary__byline"><MatieMascot image={trip.plan.character} name={trip.plan.name} size={48} state="waving" />
+       <div><strong>{trip.plan.name}{!chapter.id && " · Trip notes"}</strong><span><time data-trip-local datetime={trip.plan.departedAt}>{travelDay(trip.plan.departedAt)}</time> · {chapter.venue?.cityName ?? trip.plan.home.cityName}</span></div>
+      </div>
+      <h3 class:list={{ "sr-only": chapter.part > 0 }}>{chapter.title}</h3>
+      {chapter.paragraphs.map(paragraph => <p>{paragraph}</p>)}
+      {!trip.completedAt && <small>Still unfolding…</small>}
+     </div>
+    </article>)}
+    <nav class="travel-page-turns" aria-label="Diary pages">
+     {chapters.length > 1 && <>
+      <button type="button" aria-label="Previous page" data-previous disabled={page === 0}><TravelIcon name="previous" size={18} />Previous</button>
+      <output data-page-number aria-live="polite">{page + 1} / {chapters.length}</output>
+      <button type="button" aria-label="Next page" data-next disabled={page === chapters.length - 1}>Next<TravelIcon name="next" size={18} /></button>
+     </>}
+    </nav>
+   </section>
+   {trip.completedAt && <TravelPlans {state} {trip} {environment} />}
+   <div class="travel-diary-bottom"><small>From {trip.plan.name}’s virtual travels.</small><a class="travel-small-action" href={travelHref(environment, "status", trip.id)}><TravelIcon name="status" size={16} />View journey</a></div>
+   {rewards.some(reward => reward.status === "pending") && <p class="travel-note" role="status">{environment.mediaAvailable ? <><button type="button" data-region-action="travel/media/run" data-payload={JSON.stringify({ steps: 3 })}>Finish saved keepsakes</button> Uses your selected model connections.</> : "More memories are being developed."}</p>}
+   {failed.map(reward => <p class="travel-note">{reward.processing?.error?.message ?? (reward.kind === "diary" ? "These are my saved trip notes. The full story couldn’t be written." : `Your ${reward.kind} couldn’t be finished.`)} <button type="button" data-region-action={`travel/rewards/${encodeURIComponent(reward.id)}/retry/`}>Retry {reward.kind}</button></p>)}
+   {failed.length > 0 && environment.connectionsHref && <p class="travel-note"><a href={environment.connectionsHref}>Connections &amp; models</a></p>}
+  </>}
+ </matie-region>}
+<script>import "../browser/region-controller.ts";</script>

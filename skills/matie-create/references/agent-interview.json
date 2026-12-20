@@ -1,0 +1,34 @@
+{
+  "title": "Set up your Matie",
+  "batches": [
+    {
+      "id": "matie",
+      "replyBatch": "identity",
+      "lookup": "/api/matie/agent/first-choices",
+      "questions": [
+        {
+          "id": "city",
+          "title": "Which city should your Matie start in?",
+          "type": "text",
+          "lookup": "/api/matie/agent/cities",
+          "maxLength": 100,
+          "help": "Prefill the Agent's network city when available. Let the owner type or edit it. An issued official number keeps its original city."
+        },
+        {
+          "id": "name",
+          "title": "What should we call your Matie?",
+          "type": "text",
+          "value": "Matie",
+          "maxLength": 60
+        },
+        {
+          "id": "avatar",
+          "title": "What should your Matie look like?",
+          "type": "radio",
+          "lookup": "/api/matie/agent/avatars",
+          "help": "Show the five returned portraits and labels, one per collection. Keep the selected value as the preset ID."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+---
+import "./elements.css";
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import TravelImage from "./TravelImage.astro";
+import TravelArt from "./TravelArt.astro";
+import TravelIcon from "./TravelIcon.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import KeepsakeArt from "./KeepsakeArt.astro";
+import PostcardFace from "./PostcardFace.astro";
+import { rewardProgress, travelDay, travelTime } from "./presentation.ts";
+interface Props { reward: TravelReward; name: string; href: string; image?: MatieAvatar | null }
+const { reward, name, href, image } = Astro.props;
+const date = travelDay(reward.createdAt);
+const preview = reward.diaryPreview;
+const state = rewardProgress(reward);
+const notes = reward.kind === "diary" && reward.status !== "ready";
+const title = notes && reward.venueName ? reward.venueName : reward.title;
+---
+<article class={`travel-reward travel-reward--${reward.kind}`}>
+ <a class="travel-reward-open" data-reward-id={reward.id} {href} aria-label={`Open ${reward.kind}: ${title}${reward.venueName && reward.venueName !== title ? ` · ${reward.venueName}` : ""}${state ? ` · ${state}` : ""}`}>
+  {reward.kind === "photo" ? <figure class="travel-photo-print">
+    <div class="travel-photo-frame">{reward.image ? <TravelImage image={reward.image} interactive={false} /> : <TravelArt name="pocket-camera" size={104} />}</div>
+    <figcaption><strong>{reward.venueName ?? reward.title}</strong><time data-trip-local datetime={reward.createdAt}>{date}</time></figcaption>
+   </figure> :
+   reward.kind === "diary" ? <div class="travel-notebook-preview">
+    <div class="travel-notebook-preview__picture">
+     {preview?.venueImage ? <div class="travel-notebook-snapshot"><TravelImage image={preview.venueImage} interactive={false} /><span>Venue photo</span></div> : <TravelArt name="diary" size={96} />}
+     {!preview?.venueImage && <MatieMascot {name} image={preview?.character ?? image} size={68} state="waving" />}
+    </div>
+    <div class="travel-notebook-preview__page">
+     <time data-trip-local datetime={reward.createdAt}>{date} · {travelTime(reward.createdAt)}</time><h3>{title}</h3>
+     {notes ? <span class="travel-reward-state">{state}</span> : <p>{reward.text}</p>}
+     <span class="travel-notebook-open">{notes ? "Read trip notes" : "Read diary"}<TravelIcon name="next" size={15} /></span>
+    </div>
+   </div> : reward.kind === "postcard" ? <PostcardFace {reward} {name} {image} /> :
+    <div class="travel-collection-slot">
+     <KeepsakeArt {reward} {image} />
+     {reward.rarity === "rare" && <span class="travel-rarity">Rare</span>}
+     <div class="travel-reward-caption"><h3>{reward.title}</h3><span>{reward.kind === "lucky-item" ? "Lucky item" : reward.id.startsWith("takeaway:") ? "Takeaway" + (reward.venueName ? " · " + reward.venueName : "") : reward.venueName ?? (reward.kind === "specialty" ? "Specialty" : "Collectible")}</span></div>
+    </div>}
+  {state && !notes && <span class="travel-reward-state">{state}</span>}
+ </a>
+</article>

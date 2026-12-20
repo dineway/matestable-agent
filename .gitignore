@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env*
+.dev.vars*
+.DS_Store
+*.tsbuildinfo
+*.log
+*.sqlite*
+*.db
+*.pem
+*.key
+/public/
+/reports/
+/coverage/
+\n/.npmrc\n

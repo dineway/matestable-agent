@@ -1,0 +1,1 @@
+export function installMatiePet(options: { bundle: unknown; petsDirectory: string; update?: boolean }): Promise<{ directory: string; id: string; displayName: string; spriteVersionNumber: 1 | 2; source: { origin: string; mcpUrl: string }; memoryConnected: false; selected: false }>;

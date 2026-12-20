@@ -1,0 +1,7 @@
+---
+const items = ["food-1", "food-2", "food-3", "coin", "pocket-compass", "four-leaf-charm", "pocket-camera", "collectors-satchel", "warm-thermos", "postmark-stamp", "local-flavour-pin", "friendship-bell", "leaf-umbrella", "courage-badge", "collectible", "specialty", "diary"];
+interface Props { name: string; size?: number }
+const { name, size = 72 } = Astro.props;
+const item = name === "photo" ? "pocket-camera" : name === "postcard" ? "postmark-stamp" : items.includes(name) ? name : "collectible";
+---
+<img class="travel-art" src={`/images/matie/travel/${item}.webp`} width={size} height={size} alt="" aria-hidden="true" style={{ width: `${size}px`, height: `${size}px` }} />

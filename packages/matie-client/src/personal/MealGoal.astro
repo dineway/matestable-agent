@@ -1,0 +1,16 @@
+---
+import { DINING_JOBS } from "@matestable/matie-contracts/dining/jobs";
+import { mealDimensions, type MealRequest } from "@matestable/matie-contracts/meal";
+import { dimensionLabels } from "./meal-form.ts";
+interface Props { goal: MealRequest["goals"][number] }
+const { goal } = Astro.props;
+const primary = goal.level === "primary";
+---
+<div class="personal-meal-goal" data-goal data-id={goal.id} data-primary={primary || undefined}>
+ <label>{primary ? "Main meal goal" : "Another meal goal"}<select name="jobId">{Object.entries(DINING_JOBS).map(([id, job]) => <option value={id} selected={id === goal.jobId}>{id === "LOCAL_CULTURE" ? "Local food culture" : job[0]}</option>)}<option value="OTHER_SPECIFIED" selected={goal.jobId === "OTHER_SPECIFIED"}>My own goal</option></select></label>
+ <label>What would make it work?<textarea name="successCriterion" rows="2" maxlength="300">{goal.successCriterion}</textarea></label>
+ <div class="personal-meal-grid"><label>Kind of progress<select name="dimension">{mealDimensions.map(dimension => <option value={dimension} selected={goal.dimension === dimension}>{dimensionLabels[dimension]}</option>)}</select></label>
+  {!primary && <label>Priority<select name="level"><option value="secondary" selected={goal.level === "secondary"}>Secondary</option><option value="tertiary" selected={goal.level === "tertiary"}>Nice to have</option></select></label>}
+ </div>
+ {!primary && <button type="button" data-remove-goal>Remove this goal</button>}
+</div>

@@ -1,0 +1,152 @@
+---
+import { onboardStages, onboardLabels, onboardPendingCityNumber } from "@matestable/matie-contracts/onboarding";
+import PlaygroundCharacter from "../playground/PlaygroundCharacter.astro";
+import MatiePlayground from "../playground/MatiePlayground.astro";
+import TravelFieldGuide from "./TravelFieldGuide.astro";
+import IdentityIcon from "../IdentityIcon.astro";
+import AgentPreview from "./AgentPreview.astro";
+interface Props { skillUrl: string }
+const { skillUrl } = Astro.props;
+const prompt = "Read " + skillUrl + " and help me create my Matie. Show interactive choices in this chat. Use native controls such as Intelligent UI when available.";
+---
+<matie-onboard class="matie-onboard matie-viewer">
+ <div class="matie-onboard__body">
+ <div class="matie-viewer__stage matie-onboard__stage"><PlaygroundCharacter name="Matie" cityNumber={onboardPendingCityNumber} />
+  <div class="onboard-looks" data-look-picker>
+   <button type="button" data-look-back aria-label="Previous look" title="Previous look" disabled><IdentityIcon name="chevronLeft" /></button>
+   <span data-look-label aria-live="polite">Shadebird</span>
+   <button type="button" data-look-random aria-label="Random look" title="Random look"><IdentityIcon name="shuffle" /><span>Random</span></button>
+   <small role="status" data-look-note></small>
+  </div></div>
+ <section class="matie-onboard__intro matie-onboard__progress" data-onboard-preview aria-labelledby="onboard-intro">
+  <header>
+   <div class="onboard-signature"><slot name="brand" /><span class="onboard-byline" aria-hidden="true">Create your</span></div>
+   <h1 id="onboard-intro"><span class="sr-only">Create your </span><span class="onboard-masthead">Taste Memory</span> <span class="onboard-imprint">Agent</span></h1>
+  </header>
+  <p class="matie-onboard__description">Matie remembers what you like and why, then helps you decide where to eat and what to order.</p>
+  <div class="matie-onboard__actions">
+   <button class="matie-onboard__destination" type="button" data-onboard-copy>Copy instruction</button>
+   <a class="matie-onboard__skill" href={skillUrl}>Read the Skill</a>
+  </div>
+  <label class="matie-onboard__prompt">
+   <span><span class="matie-onboard__copy-status" role="status" data-onboard-copy-status></span> Paste this into your Agent chat</span>
+   <textarea data-onboard-prompt readonly rows="4">{prompt}</textarea>
+  </label>
+  <slot name="return" />
+  <AgentPreview />
+ </section>
+ <section class="matie-onboard__progress" data-onboard-tracker hidden aria-labelledby="onboard-title">
+  {Astro.slots.has("brand") && <div class="onboard-signature"><slot name="brand" /><span class="onboard-byline">Your progress</span></div>}
+  <h1 id="onboard-title" data-onboard-title>Meet your Matie</h1>
+  <p class="matie-onboard__note" data-onboard-note role="status" aria-live="polite">Your Agent will update this page as it works.</p>
+  <slot name="account" />
+  <p data-storage-warning hidden>This browser cannot save progress. Keep this tab open, or request a fresh progress link from your Agent.</p>
+  <p data-onboard-connection role="status" hidden></p>
+  <nav class="onboard-next" data-onboard-next hidden aria-label="Open your Matie">
+   <a class="matie-onboard__destination" data-onboard-chat>Chat with my Matie</a>
+   <a class="matie-onboard__destination onboard-play" data-onboard-destination rel="noopener">Open my Playground</a>
+  </nav>
+  <details class="onboard-storage"><summary>Where are my preferences saved?</summary>
+   <p data-taste-storage>Your food preferences stay with your Agent while you set up. This browser saves your progress.</p>
+   <a data-onboard-privacy href="/privacy-policy/#taste-memory" hidden>Privacy policy</a>
+  </details>
+  <ol class="matie-onboard__steps" aria-label="Onboarding progress">{onboardStages.map(id => <li data-onboard-stage={id} data-status="pending"><span class="matie-onboard__dot" aria-hidden="true"></span><span>{onboardLabels[id]}</span><span class="sr-only" data-stage-status>Not started</span></li>)}</ol>
+  <div class="onboard-restart" data-onboard-restart hidden>
+   <span aria-hidden="true">⚠</span> <button type="button" data-onboard-clear aria-describedby="restart-note">Clear and restart again</button>
+   <small id="restart-note">Only to start setup again on this device. Your Matie and food preferences are safe.</small>
+  </div>
+ </section>
+ <TravelFieldGuide />
+ </div>
+ <div class="matie-onboard__park" aria-hidden="true"><MatiePlayground /></div>
+ <noscript><p>Enable JavaScript to see progress and play with your Matie.</p></noscript>
+</matie-onboard>
+<script>import "./controller.ts";</script>
+<style is:global>
+ matie-onboard.matie-onboard { --onboard-paper:var(--travel-paper,#fff8f2); --onboard-leaf:var(--travel-leaf,#406756); --onboard-line:#d9ccba; display:block; min-height:100svh; background:var(--onboard-paper); color:var(--ink,#232324); overflow:hidden; }
+ .matie-onboard__body { --pet-size:min(68vw,270px); --plate-gap:clamp(32px,5svh,52px); display:grid; grid-template-areas:"stage" "panel" "mail"; width:min(100% - 24px,1230px); margin:0 auto; }
+ .matie-onboard .matie-onboard__stage { grid-area:stage; z-index:1; pointer-events:none; position:relative; height:auto; min-width:0; align-self:start; display:flex; align-items:center; flex-direction:column; gap:20px; padding:14px 12px 12px; }
+ .matie-onboard__stage::before { content:""; position:absolute; z-index:-1; inset:3% 0 0; pointer-events:none; background:radial-gradient(ellipse at 50% 47%,#f4dfb9 0%,#f6e8cf9c 27%,transparent 69%); }
+ .matie-onboard .matie-onboard__stage > matie-pendant.matie-viewer__portrait { position:relative; inset:auto; translate:none; width:var(--pet-size); height:var(--pet-size); flex:none; }
+ .matie-onboard .matie-onboard__stage .pendant-pet { inset:0; width:100%; height:100%; }
+ .matie-onboard.matie-viewer .matie-nameplate { position:relative; inset:auto; transform:none; margin:0 0 calc(var(--plate-gap) - 20px); max-width:100%; }
+ .matie-viewer.matie-onboard .matie-onboard__stage > .matie-viewer__name.pendant-name { font-size:min(clamp(2.4rem,6vh,4rem),max(1rem,calc(var(--pet-size) * 2.83 / var(--name-length)))); margin:0; z-index:1; }
+ .matie-onboard__progress { grid-area:panel; z-index:0; align-self:center; justify-self:center; width:min(100%,560px); min-width:0; padding:18px 0 28px; }
+ .matie-onboard__progress h1 { margin:0; font-size:clamp(2rem,3.5vw,3.15rem); letter-spacing:-.035em; line-height:1.08; text-wrap:balance; }
+ .matie-onboard__intro {max-width:440px;}
+ .matie-onboard__intro #onboard-intro {line-height:1.04;text-wrap:wrap;color:#244737;}
+ .onboard-signature {display:flex;align-items:center;gap:12px;margin-bottom:7px;}
+ .onboard-byline {display:inline-flex;align-items:center;gap:12px;color:#7a503a;font:650 .7rem/1.2 var(--sans, sans-serif);letter-spacing:.16em;text-transform:uppercase;}
+ .onboard-signature > :not(:first-child).onboard-byline::before {content:"";width:clamp(16px,2.5vw,32px);height:1px;background:#bba089;}
+ .onboard-masthead {font:500 clamp(2.35rem,4.1vw,3.55rem)/1.04 Georgia,serif;letter-spacing:-.04em;white-space:nowrap;}
+ .onboard-imprint {display:inline-block;vertical-align:.5em;transform:rotate(-6deg);border:1.5px solid currentColor;border-radius:3px;padding:.24em .37em .17em;color:#a54f33;font:700 .78rem/1.05 ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase;}
+ .matie-onboard__intro .matie-onboard__prompt {width:420px;max-width:100%;}
+ @media(max-width:959px){.matie-onboard__intro {max-width:420px;}}
+ .matie-onboard__description { margin:12px 0 20px; max-width:47ch; color:var(--ink-soft,#565452); line-height:1.55; }
+ .matie-onboard [data-onboard-edit] button { border:1px solid #c9c3b8; border-radius:999px; background:#fff9; color:inherit; padding:8px 14px; cursor:pointer; font:inherit; }
+ .matie-onboard__prompt { display:grid; gap:6px; margin-top:12px; font-size:.83rem; font-weight:650; }
+ .matie-onboard :is(input,select,textarea) { color:inherit; background:#fffaf3; width:100%; max-width:100%; padding:9px 11px; border:1px solid var(--onboard-line); border-radius:9px; font:inherit; }
+ .matie-onboard__prompt textarea { field-sizing:content; height:auto; resize:vertical; min-height:56px; font-weight:400; font-size:.86rem; line-height:1.45; overflow-wrap:anywhere; }
+ .matie-onboard__actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 20px; margin-top:12px; }
+ .matie-onboard__actions .matie-onboard__destination { margin-top:0; }
+ .matie-onboard__skill { color:var(--onboard-leaf); display:inline-flex; align-items:center; min-height:44px; font-weight:650; text-underline-offset:3px; }
+ .matie-onboard__copy-status { color:var(--onboard-leaf); }
+ .matie-onboard__copy-status:empty { margin:0; }
+ .matie-onboard__park { position:relative; }
+ .matie-onboard__park .matie-playground { position:relative; top:auto; }
+ .onboard-storage {margin:8px 0 16px;font-size:.88rem;color:#46554b}
+ .onboard-storage summary {cursor:pointer}
+ .onboard-storage p {margin:.4em 0}
+ .onboard-storage a,.onboard-restart button {color:#405a49;text-decoration:underline;text-underline-offset:.18em}
+ .onboard-next {display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}
+ .onboard-next .matie-onboard__destination {margin:0;max-width:100%;text-align:center}
+ [data-onboard-tracker] {overflow-wrap:anywhere}
+ [data-onboard-tracker] [data-browser-account] {margin:8px 0 0;font-size:.9rem;color:var(--ink-soft,#565452)}
+ .onboard-next .onboard-play {background:#fffaf3;color:#305746;border-color:#bccdc1}
+ .onboard-next .onboard-play:hover {background:#e8efe9}
+ .onboard-restart {margin-top:16px;color:#716650;font-size:.85rem}
+ .onboard-restart button {background:none;border:0;padding:.45em 0;cursor:pointer;font:inherit}
+ .onboard-restart small {display:block;font-size:inherit}
+ .onboard-next[hidden],.onboard-restart[hidden] {display:none}
+ .matie-onboard__note { margin:12px 0 8px; max-width:440px; line-height:1.5; }
+ .matie-onboard__steps { padding:0; margin:0; list-style:none; display:grid; gap:12px; max-width:420px; }
+ .matie-onboard__steps li { display:flex; align-items:center; gap:12px; min-height:22px; font-size:15px; color:var(--ink-soft,#69655f); }
+ .matie-onboard [data-stage-status]:not(.sr-only) { margin-left:auto; font-size:12px; white-space:nowrap; }
+ .matie-onboard__dot { display:block; width:18px; height:18px; flex:none; border:1px solid #c9c3b8; border-radius:50%; }
+ .matie-onboard__steps [data-status=running], .matie-onboard__steps [data-status=waiting] { color:var(--ink,#232324); font-weight:600; }
+ .matie-onboard__steps [data-status=complete] .matie-onboard__dot { background:var(--onboard-leaf); border-color:var(--onboard-leaf); }
+ .matie-onboard__steps [data-status=complete] .matie-onboard__dot::after { content:""; display:block; width:7px; height:4px; border-left:2px solid white; border-bottom:2px solid white; transform:translate(4px,5px) rotate(-45deg); }
+ .matie-onboard__steps [data-status=running] .matie-onboard__dot, .matie-onboard__steps [data-status=waiting] .matie-onboard__dot { border:5px solid #e7dfc9; background:var(--onboard-leaf); }
+ .matie-onboard__steps [data-status=failed] { color:#a34032; }
+ .matie-onboard__steps [data-status=failed] .matie-onboard__dot { border-color:currentColor; background:#f3ddd7; }
+ .matie-onboard__steps [data-status=skipped] { opacity:.55; }
+ .matie-onboard__destination { display:inline-flex; align-items:center; justify-content:center; gap:16px; min-height:46px; margin-top:24px; padding:10px 20px; border:1px solid transparent; border-radius:999px; color:white; background:var(--onboard-leaf); text-decoration:none; font:inherit; font-weight:650; cursor:pointer; }
+ .matie-onboard__destination:hover { background:#315440; }
+ .matie-onboard [hidden] { display:none!important; }
+ .matie-onboard .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+ @media(max-width:959px) {
+  .matie-onboard__body { --pet-size:clamp(152px,25svh,220px); --plate-gap:24px; }
+  .onboard-next .matie-onboard__destination {flex:1 1 14rem}
+ }
+ @media(max-width:959px) and (max-height:720px) {
+  .matie-onboard__body { --pet-size:clamp(128px,22svh,160px); }
+  .matie-onboard .matie-onboard__stage {gap:12px;padding-bottom:4px}
+  .matie-onboard__progress {padding-top:12px}
+  .matie-onboard__description {margin-block:8px 12px}
+ }
+ @media(min-width:960px) {
+  .matie-onboard__body { --pet-size:clamp(210px,21.6vw,306px); --plate-gap:clamp(40px,7svh,72px);grid-template-areas:"panel stage" "panel mail";grid-template-rows:auto 1fr;row-gap:0; grid-template-columns:minmax(0,1.07fr) minmax(0,1fr); column-gap:clamp(32px,7vw,110px); width:min(100% - 104px,1230px); min-height:calc(100svh - 155px); }
+  .matie-onboard__progress { justify-self:start; padding:36px 0 26px; }
+  .matie-onboard .matie-onboard__stage { padding-top:clamp(52px,13svh,126px); }
+ }
+ .onboard-looks{position:relative;display:flex;align-items:center;gap:9px;pointer-events:auto;z-index:2;white-space:nowrap;color:var(--onboard-leaf)}
+ .onboard-looks button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid var(--onboard-line);border-radius:999px;background:#fffcf6;color:inherit;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer}
+ .onboard-looks [data-look-back]{width:40px;padding:0}
+ .onboard-looks button svg{display:block;width:17px;height:17px;flex:none}
+ .onboard-looks button:enabled:hover{background:#f5efe4;border-color:var(--onboard-leaf)}
+ .onboard-looks button:focus-visible{outline:2px solid var(--onboard-leaf);outline-offset:2px}
+ .onboard-looks button:disabled{opacity:.4;cursor:default}
+ .onboard-looks [data-look-label]{font:500 1rem Georgia,serif}
+ .onboard-looks small{position:absolute;top:100%;left:50%;transform:translateX(-50%);width:250px;text-align:center;white-space:normal}
+ @media(pointer:coarse){.onboard-looks button{min-height:44px}.onboard-looks [data-look-back]{width:44px}}
+</style>

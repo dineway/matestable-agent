@@ -1,0 +1,24 @@
+---
+import type { ChatSearchResult } from "@matestable/matie-contracts/chat-history";
+interface Props { result?: ChatSearchResult; sourceHref: (hit: ChatSearchResult["hits"][number]) => string; moreHref?: string; unit?: "messages" | "exchanges"; emptyMessage?: string }
+const { result, sourceHref, moreHref, unit = "exchanges", emptyMessage = "No matching messages on this page." } = Astro.props;
+---
+ {result && <div aria-label="Search results" class="matie-history-results">
+  <p>{result.hits.length ? `${result.hits.length} saved ${result.hits.length === 1 ? unit === "messages" ? "message" : "exchange" : unit} on this page.` : emptyMessage} Original messages may contain old preferences or suggestions. Current Taste remains separate.</p>
+  {result.hits.map(hit => <article>
+   <a href={sourceHref(hit)} data-chat-id={hit.chatId} data-history-id={hit.turnId}>{hit.title}</a>
+   <small><time datetime={hit.createdAt}>{new Date(hit.createdAt).toLocaleDateString("en", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}</time> · {hit.status}</small>
+   {hit.matches.map(match => <p><strong>{match.role === "user" ? "You" : "Matie"}: </strong>{match.before}<mark>{match.match}</mark>{match.after}</p>)}
+  </article>)}
+  {result.before && moreHref && <a data-history-search-more href={moreHref}>Search older messages</a>}
+ </div>}
+<style>
+ .matie-history-results { overflow-wrap:anywhere; font-size:.875rem; line-height:1.5; }
+ .matie-history-results article { border-top:1px solid var(--matie-border, var(--line, #ddd)); padding-block:.8rem; }
+ .matie-history-results small { display:block; margin-top:.3rem; }
+ .matie-history-results mark { background:#fae5ba; color:#332c23; }
+ .matie-history-results p { white-space:pre-wrap; margin-block:.5rem; }
+ .matie-history-results a { text-decoration:underline; text-underline-offset:.2em; }
+ .matie-history-results article > a { display:block; }
+ .matie-history-results strong { white-space:normal; }
+</style>

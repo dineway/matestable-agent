@@ -1,0 +1,12 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+interface Props { title: string; returnHref: string; kind?: string }
+const { title, returnHref, kind = "settings" } = Astro.props;
+---
+<matie-personal-game-panel data-return-href={returnHref}>
+ <dialog open class="personal-game-panel" aria-label={title} data-panel-kind={kind}>
+  <a class="personal-game-panel__close" href={returnHref} aria-label="Back to Playground" autofocus><IdentityIcon name="close" /></a>
+  <div class="personal-game-panel__body"><slot /></div>
+ </dialog>
+</matie-personal-game-panel>
+<script>import "./game-panel-controller.ts";</script>

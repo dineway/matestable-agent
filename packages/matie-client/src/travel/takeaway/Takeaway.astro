@@ -1,0 +1,269 @@
+---
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import MatieMascot from "../../avatar/MatieMascot.astro";
+import IdentityIcon from "../../IdentityIcon.astro";
+import TravelIcon from "../TravelIcon.astro";
+import TravelMap from "../TravelMap.astro";
+import Parcel from "./Parcel.astro";
+import DishArt from "./DishArt.astro";
+import TravelPin from "../TravelPin.astro";
+import { PIN_SERIES } from "@matestable/matie-contracts/travel/catalog";
+import { bucksPerCoin, tableLevels } from "@matestable/matie-contracts/travel/takeaway";
+interface Props { name: string; city: string | null; cityName: string | null; image?: MatieAvatar | null; open: boolean }
+const { name, city, cityName, image, open } = Astro.props;
+const rate = "$" + bucksPerCoin.toLocaleString("en");
+---
+<matie-takeaway data-city={city} data-name={name} data-character={JSON.stringify(image ?? null)} data-open={open || undefined}>
+ <dialog class="tk-dialog" aria-label="Takeaway" data-screen="market">
+  <header class="tk-bar">
+   <button type="button" data-action="back" class="tk-icon" aria-label="Back" hidden><TravelIcon name="previous" /></button>
+   <h2 tabindex="-1"><TravelIcon name="takeaway" size={26} /><span data-title>Takeaway</span></h2>
+   <label class="tk-city"><TravelIcon name="pin" size={17} />
+    <select data-city-picker aria-label="Browse a city" disabled><option value={city ?? ""}>{cityName || "Choose a city"}</option></select>
+   </label>
+   <button type="button" data-action="orders" class="tk-icon tk-orders" aria-label="Order history"><TravelIcon name="orders" size={21}/><span>Orders</span></button>
+   <button type="button" data-action="close" class="tk-icon" aria-label="Close Takeaway"><IdentityIcon name="close" /></button>
+  </header>
+  <div class="tk-body">
+   <section data-view="market">
+    <div class="tk-banner">
+     <div class="tk-shopkeeper"><MatieMascot {image} {name} state="waving" /><Parcel /></div>
+     <div><h3>What are we having?</h3><p>Real menus. Free virtual delivery in 3–5 minutes.</p></div>
+     <button type="button" class="tk-lucky" data-action="lucky" title="Add a surprise dish to your bag" disabled><TravelIcon name="dice" size={21} />Surprise me</button>
+    </div>
+    <div class="tk-journal">
+     <button data-action="book" type="button"><TravelIcon name="book" size={21} />Dish book <b data-book-count>0</b></button>
+     <button type="button" class="tk-cash" data-action="wallet"><span>Bucks</span><span data-earnings>…</span><TravelIcon name="next" size={16} /></button>
+    </div>
+    <div class="tk-remember" data-remember hidden>
+     <TravelIcon name="suitcase" size={18} /><strong>From my trips</strong><div data-revisit></div>
+    </div>
+    <form role="search" class="tk-search">
+     <TravelIcon name="search" size={22} />
+     <input type="search" aria-label="Search shops or dishes" placeholder="Search shops or dishes" maxlength="80" autocomplete="off" />
+     <button type="submit">Search</button>
+    </form>
+    <div class="tk-section"><h3 data-market-heading>Pick a place</h3><span data-market-count></span></div>
+    <div class="tk-grid" data-places></div>
+    <div class="tk-loading" role="status" hidden><i></i>Finding something good…</div>
+    <div class="tk-feedback" role="status" hidden>
+     <p data-feedback></p><button type="button" data-recovery class="tk-link"></button>
+    </div>
+    <button type="button" data-action="more" class="tk-more" hidden>More restaurants<TravelIcon name="next" size={18} /></button>
+   </section>
+   <section data-view="shop" hidden>
+    <div class="tk-venue">
+     <div class="tk-cover"><Parcel /><img alt="" data-venue-image hidden /></div>
+     <div>
+      <p data-venue-meta></p>
+      <h3 data-venue></h3>
+      <a data-source class="tk-link" target="_blank" rel="noopener noreferrer">See restaurant<TravelIcon name="open" size={16} /></a>
+     </div>
+    </div>
+    <div class="tk-section"><h3>Pick your dishes</h3><span>Free · Virtual only</span></div>
+    <div class="tk-menu" data-menu></div>
+   </section>
+   <section data-view="bag" hidden>
+    <div class="tk-ticket">
+     <div class="tk-ticket-top"><Parcel /><div><h3>For {name}</h3><p data-pickups></p></div></div>
+     <div data-bag-lines></div>
+     <div class="tk-total"><span>Virtual subtotal</span><strong data-bill></strong></div>
+     <div class="tk-total tk-discount"><span>Matie Card covers it</span><strong data-covered></strong></div>
+     <p>Just a game. No payment, no real order, no coins spent.</p>
+    </div>
+    <div class="tk-checkout">
+     <div class="tk-play-card" data-card>
+      <div class="tk-card-brand"><TravelIcon name="takeaway" size={23} />Matie Card<span>Virtual</span></div>
+      <div class="tk-chip"><i></i></div>
+      <span class="tk-card-mascot"><MatieMascot {image} {name} state="waving" /></span>
+      <span class="tk-card-number">•••• &nbsp; •••• &nbsp; •••• &nbsp; 0000</span>
+      <span class="tk-card-signature">{name}</span><strong data-card-theme>Picnic</strong>
+     </div>
+     <div class="tk-checkout-note">
+      <fieldset><legend>What are we craving?</legend>
+       <div>{["Cozy","Bold","Fresh"].map(option => <button type="button" data-action="mood" data-mood={option.toLowerCase()} aria-pressed="false">{option}</button>)}</div>
+      </fieldset>
+      <p data-order-hint></p>
+      <button class="tk-link" type="button" data-action="browse">Add more dishes</button>
+     </div>
+    </div>
+   </section>
+   <section data-view="ride" hidden>
+    <div class="tk-dispatch"><div><p data-tracking-meta></p><h3 data-stage aria-live="polite"></h3></div><strong data-time></strong></div>
+    <div class="tk-map-area">
+     <div class="tk-map-wait" data-map-wait>
+      <MatieMascot {image} {name} state="working" />
+      <p role="status" data-map-message></p>
+     </div>
+     <div data-delivery-map></div>
+     <template data-delivery-template>
+      <TravelMap courier={name}>
+       <div class="tk-itinerary" data-itinerary>
+        <div data-pickup-names></div>
+        <TravelIcon name="next" size={15} />
+        <span class="tk-end"><TravelIcon name="home" size={17} /><span data-end></span></span>
+       </div>
+      </TravelMap>
+     </template>
+    </div>
+    <div class="tk-track"><div></div></div>
+    <ol class="tk-stages">{["Accepted", "Cooking", "On the way", "Nearby", "Delivered"].map(label => <li>{label}</li>)}</ol>
+    <div class="tk-note">
+     <div class="tk-bubble"><strong>{name}</strong><p data-quips aria-live="polite"></p></div>
+     <div class="tk-boost"><button type="button" data-action="cheer" class="tk-lucky" aria-describedby="tk-boost-hint"><TravelIcon name="heart" size={20}/><span>Cheer {name} on</span></button><small id="tk-boost-hint"></small></div>
+    </div>
+    <div class="tk-call" hidden data-call role="dialog" aria-label="Virtual call">
+     <div class="tk-phone">
+      <span class="tk-call-label"><TravelIcon name="phone" size={17} />Virtual call</span>
+      <div class="tk-call-avatar"><MatieMascot {image} {name} state="waving" /></div>
+      <h3>{name}</h3>
+      <p data-call-text aria-live="polite"></p>
+      <div class="tk-call-controls">
+       <button type="button" data-action="decline"><i><TravelIcon name="phone" size={25} /></i><span>Decline</span></button>
+       <button type="button" data-action="answer"><i><TravelIcon name="phone" size={25} /></i>Answer</button>
+      </div>
+     </div>
+    </div>
+    <div class="tk-cargo"><div data-coming aria-hidden="true"></div><p data-contents></p></div>
+   </section>
+   <section data-view="arrived" hidden>
+    <div class="tk-reveal">
+     <h3>Food’s here!</h3>
+     <p>{name} is ready for a first bite.</p>
+     <button class="tk-package" type="button" data-action="unpack" aria-label="Open the takeaway bag">
+      <MatieMascot {image} {name} state="waiting" /><Parcel />
+     </button>
+     <button class="tk-primary" type="button" data-action="unpack">Unpack together</button>
+    </div>
+   </section>
+   <section data-view="receipt" hidden>
+    <div class="tk-celebration">
+     <div class="tk-table"><MatieMascot {image} {name} state="waving" /><span data-bite></span></div>
+     <div><span class="tk-mood" data-score></span><h3 data-cheers></h3><p data-reaction aria-live="polite"></p></div>
+    </div>
+    <div class="tk-spoils" data-spoils>
+     <button type="button" class="tk-earned" data-action="wallet"><i class="tk-buck" aria-hidden="true">$</i><span><strong data-credit></strong><small data-bank></small></span><TravelIcon name="next" size={17}/></button>
+     <a class="tk-find" data-gift hidden>
+      <span data-treasure></span>
+      <span><small data-gift-kind></small><strong data-gift-title></strong><small data-gift-text></small></span>
+      <TravelIcon name="next" size={16} />
+     </a>
+    </div>
+    <article class="tk-ticket">
+     <div class="tk-ticket-top"><div><strong data-receipt-title></strong><p data-receipt-date></p></div><span class="tk-stamp">Delivered</span></div>
+     <div data-meal></div>
+     <div class="tk-total tk-payment">
+      <span><TravelIcon name="card" size={20} />Matie Card</span>
+      <span><TravelIcon name="check" size={18} />Covered in full</span>
+     </div>
+     <div class="tk-total tk-discount" data-receipt-reward><span>Bucks earned</span><strong data-receipt-award></strong></div>
+    </article>
+    <button type="button" data-action="book" class="tk-link tk-book-link"><TravelIcon name="book" size={19} />Open dish book</button>
+    <button type="button" class="tk-primary" data-action="browse">Explore more places<TravelIcon name="next" size={20}/></button>
+   </section>
+   <section data-view="wallet" hidden>
+    <article class="tk-vault">
+     <div class="tk-funds"><span><i class="tk-buck" aria-hidden="true">$</i>Takeaway Bucks</span><strong data-balance></strong><p data-today></p></div>
+     <TravelIcon name="next" size={23}/>
+     <div class="tk-funds"><span><TravelIcon name="coin" size={24} />Travel coins</span><strong data-coins></strong><p>Available to spend</p></div>
+    </article>
+    <div class="tk-convert">
+     <h3>{rate} = 1 Travel coin</h3>
+     <div data-exchange-controls>
+      <label for="tk-bucks">Bucks to exchange</label>
+      <div class="tk-exchange-steps">
+       <button type="button" class="tk-step" data-action="less" aria-label={`Subtract ${rate}`}><TravelIcon name="minus" size={20} /></button>
+       <div class="tk-amount">
+        <span aria-hidden="true">$</span>
+        <input id="tk-bucks" data-exchange-amount type="text" inputmode="numeric" autocomplete="off" aria-describedby="tk-exchange-preview" />
+       </div>
+       <button type="button" class="tk-step" data-action="more-coins" aria-label={`Add ${rate}`}><TravelIcon name="plus" size={20} /></button>
+       <button type="button" data-action="maximum">Max</button>
+      </div>
+      <p id="tk-exchange-preview" data-rate role="status"></p>
+      <button type="button" class="tk-primary" data-action="exchange" disabled>Exchange</button>
+     </div>
+     <p data-transfer role="status"></p>
+     <button type="button" class="tk-link" data-action="again" hidden>Exchange more</button>
+    </div>
+    <div class="tk-faq">
+     <h3>FAQ</h3>
+     <details><summary>How do I exchange Bucks for Travel coins?</summary>
+      <p>Every {rate} in Takeaway Bucks buys 1 Travel coin. Enter the amount you want to use in multiples of {rate}, or tap − and + to adjust it. Max selects the largest amount you can exchange.</p>
+      <p>Check the preview, then tap Exchange. Any unused Bucks stay in your wallet. The $ symbol means virtual Bucks, with no real money involved.</p>
+     </details>
+     <details><summary>How do I earn Bucks?</summary>
+      <p>Open a delivery to earn Bucks. For your first three bags each UTC day, the reward depends on your order, streak and card design. Adding a food note gives you a bonus.</p>
+      <p>From the fourth bag, rewards halve with each order. You can still discover new dishes and find keepsakes.</p>
+     </details>
+    </div>
+    <div class="tk-past" hidden><h3>Exchange history</h3><div data-transfers></div></div>
+   </section>
+   <section data-view="book" hidden>
+    <div class="tk-book-top">
+     <div><small>My Matie Card</small><h3 data-level>Picnic</h3><p data-unlock></p></div>
+     <div class="tk-tier-track">{tableLevels.map(row => <span title={row.name} data-level-day={row.days}><TravelIcon name="star" size={17} />{row.days}d</span>)}</div>
+    </div>
+    <div class="tk-section"><h3 data-book-title>Our favourite bites</h3></div>
+    <p class="tk-book-hint">Earn stars after 3, 7 and 15 orders of a dish. Choose a place to plan a trip.</p>
+    <div class="tk-book-grid" data-book></div>
+    <p class="tk-empty" data-empty-book>Open your first bag to save a dish here.</p>
+    <button type="button" class="tk-link tk-book-link" data-action="browse">Browse restaurants</button>
+   </section>
+   <section data-view="orders" hidden>
+    <div class="tk-section"><h3>My takeaways</h3><span>Latest 12</span></div>
+    <div data-history></div>
+    <p class="tk-empty" data-no-orders hidden>Your first delivery will leave a receipt here.</p>
+    <button type="button" class="tk-link" data-action="browse">Browse restaurants</button>
+   </section>
+  </div>
+  <div role="alert" data-game-error hidden class="tk-game-error"><span></span><button data-action="sync" type="button">Retry</button></div>
+  <div data-toast role="status" class="tk-toast" hidden></div>
+  <footer class="tk-dock" hidden>
+   <button type="button" data-action="bag" class="tk-primary" hidden><TravelIcon name="takeaway" size={23} /><span data-bag-count></span><strong>View bag</strong><TravelIcon name="next" size={19} /></button>
+   <p class="tk-quote" role="status"><span data-quote></span></p>
+   <button type="button" data-action="place" class="tk-primary" hidden><TravelIcon name="card" size={24}/><span data-pay>Tap card · Free</span></button>
+  </footer>
+  <DishArt />
+  <template data-pin-art>
+   {PIN_SERIES.flatMap(row => [...row.members]).map(art => <TravelPin {art} />)}
+  </template>
+  <template data-portrait>
+   <span class="tk-snapshot"><MatieMascot {image} {name} state="waving" /><span data-plate></span></span>
+  </template>
+  <template data-discovery>
+   <article class="tk-discovery">
+    <div class="tk-memento"><span data-dish-art></span><span class="tk-stars" data-stars>{[1,2,3].map(() => <TravelIcon name="star" size={18} />)}</span></div>
+    <strong data-food></strong><small data-place></small><span data-progress></span>
+    <button type="button" data-action="visit" data-open-packing data-visit-mode="takeaway"><TravelIcon name="suitcase" size={18} />Plan a visit</button>
+   </article>
+  </template>
+  <template data-shop-card>
+   <article class="tk-card">
+    <button type="button" class="tk-visit" data-action="shop">
+     <span class="tk-cover"><img loading="lazy" decoding="async" alt="" hidden /></span>
+     <span class="tk-card-title"><strong></strong><TravelIcon name="next" size={20} /></span>
+     <span class="tk-caption"></span>
+    </button>
+    <div data-special></div>
+   </article>
+  </template>
+  <template data-dish-row>
+   <div class="tk-row">
+    <span class="tk-food" aria-hidden="true" hidden><img alt="" loading="lazy" hidden /></span>
+    <span class="tk-item"><span data-dish></span><small></small></span>
+    <div class="tk-stepper">
+     <button type="button" data-action="minus" hidden><TravelIcon name="minus" size={18}/></button>
+     <strong hidden></strong>
+     <button type="button" data-action="plus"><TravelIcon name="plus" size={20}/></button>
+    </div>
+    <button type="button" class="tk-taste" data-action="taste" hidden>Taste</button>
+   </div>
+  </template>
+  <template data-receipt-row>
+   <button type="button" data-action="receipt" class="tk-history-row">
+    <TravelIcon name="orders" /><span class="tk-item"><strong></strong><small></small></span><TravelIcon name="next" size={20} />
+   </button>
+  </template>
+ </dialog>
+</matie-takeaway>

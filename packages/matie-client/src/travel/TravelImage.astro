@@ -1,0 +1,12 @@
+---
+import "./elements.css";
+interface Props { image: { src: string; alt: string }; label?: string; interactive?: boolean }
+const { image, label, interactive = true } = Astro.props;
+const privateImage = /\/api\/[^?#]*\/travel\/(?:media\/|rewards\/)/.test(image.src);
+---
+<matie-travel-image data-src={image.src} data-private={privateImage || undefined}>
+ {interactive ? <a href={privateImage ? undefined : image.src} target="_blank" rel="noreferrer" aria-label={label} data-image-link><img src={privateImage ? undefined : image.src} alt={image.alt} loading="lazy" hidden={privateImage} /></a> : <img src={privateImage ? undefined : image.src} alt={image.alt} loading="lazy" hidden={privateImage} />}
+ <span role="status" data-image-loading hidden={!privateImage}>Opening your picture…</span>
+ <span class="travel-note" data-image-error hidden>{interactive ? <>This picture is temporarily unavailable. <button type="button" data-retry-image>Try again</button></> : "Picture unavailable. Open to retry."}</span>
+</matie-travel-image>
+<script>import "./image-controller.ts";</script>

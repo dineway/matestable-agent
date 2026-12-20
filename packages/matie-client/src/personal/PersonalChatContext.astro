@@ -1,0 +1,8 @@
+---
+import ConversationContext from "../chat/ConversationContext.astro";
+import type { ChatContext } from "@matestable/matie-contracts/chat-history";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+interface Props { context: ChatContext; chatId: string; environment: PersonalEnvironment }
+const { context, chatId, environment } = Astro.props;
+---
+<ConversationContext {context} sourceHref={source => personalHref(environment, "chat", { search: Array.from(source.quote).slice(0, 100).join(""), searchChat: chatId })} />

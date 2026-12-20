@@ -1,0 +1,51 @@
+---
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+import type { OriginalTranscriptPage } from "./original-transcripts.ts";
+import MessageActions from "../chat/MessageActions.astro";
+import ReplyMarkdown from "../chat/ReplyMarkdown.astro";
+interface Props { view: OriginalTranscriptPage; environment: PersonalEnvironment; name: string; initialOpen?: boolean }
+const { view, environment, name, initialOpen = false } = Astro.props;
+const { id, query, offset, available, error, list, detail } = view;
+const href = (values: Record<string, string> = {}) => personalHref(environment, "chat", values);
+---
+{error && <p role="alert" class="personal-error">Original conversations could not be loaded: {error}</p>}
+{available && Boolean(id || query || list?.conversations.length) && <section class="personal-originals" aria-label="Original imported conversations">
+ <details open={Boolean(id || query || initialOpen)}>
+  <summary>Original imported conversations</summary>
+  <p class="personal-caption">Saved originals from another instance. They do not run old requests or become new Taste evidence.</p>
+  {detail ? <>
+   <a href={href(query ? { originalSearch: query } : {})}>All original conversations</a>
+   <h2>{detail.conversation.title}</h2>
+   <p class="personal-caption">From {detail.conversation.sourceOrigin}{detail.conversation.archivedAt ? " · Archived at the source" : ""}{detail.conversation.pinned ? " · Pinned at the source" : ""}</p>
+   {detail.conversation.state === "failed" && <p class="personal-notice">The source recorded an unfinished reply. Its saved messages are kept.</p>}
+   {query && <p>Showing matching original messages. <a href={href({ transcript: id })}>Read the full conversation</a></p>}
+   {detail.conversation.messages.map(message => <article class="personal-original-message" id={`original-${message.id}`}>
+    <strong>{message.role === "user" ? "You" : name}</strong><time datetime={message.createdAt}>{new Date(message.createdAt).toLocaleString("en", { timeZone: "UTC" })} UTC</time>
+    {message.label && <p class="personal-caption">{message.label}</p>}
+    {message.role === "assistant" ? <ReplyMarkdown text={message.text} immediate /> : <p class="personal-original-text">{message.text}</p>}
+    {message.text && <MessageActions text={message.text} />}
+    {message.hiddenBy && <small>Saved alternate branch</small>}
+    {message.state === "partial" && <p class="personal-notice">This reply was interrupted at its source. Its saved text is kept.</p>}
+    {message.citations.length > 0 && <ul aria-label="Original citations">{message.citations.map(citation => <li><a href={citation.href} rel="noopener noreferrer">{citation.title}</a></li>)}</ul>}
+    {message.attachments.map(fileId => { const file = detail!.files.find(file => file.id === fileId); return file && <a class="personal-original-file" href={`${environment.apiBase.replace(/\/$/, "")}/chat/original-file/${encodeURIComponent(fileId)}`} download={file.name}>Download {file.name}</a>; })}
+    {message.evidence.length > 0 && <p class="personal-caption">This reply referred to {message.evidence.length} saved judgments at the time. They may have been changed or forgotten since then.</p>}
+   </article>)}
+   {!detail.conversation.messages.length && <p>No original messages match this search.</p>}
+   {offset > 0 && <a href={href({ transcript: id, originalSearch: query })}>First messages</a>}
+   {detail.nextOffset !== null && <a href={href({ transcript: id, originalSearch: query, originalOffset: String(detail.nextOffset) })}>More original messages</a>}
+   <p><a href={href()}>Start a new conversation with this Matie</a></p>
+  </> : <>
+   <ul>{list?.conversations.map(chat => <li><a href={href({ transcript: chat.id, ...(query ? { originalSearch: query } : {}) })}>{chat.title}</a>{chat.archived_at && <span> · Archived</span>}</li>)}</ul>
+   {!list?.conversations.length && <p>No original conversations match this search.</p>}
+   {offset > 0 && <a href={href({ originalSearch: query })}>Newest original conversations</a>}
+   {list?.nextOffset !== null && list?.nextOffset !== undefined && <a href={href({ originalSearch: query, originalOffset: String(list.nextOffset) })}>Older original conversations</a>}
+  </>}
+ </details>
+</section>}
+<style>
+ .personal-originals { border-block: 1px solid var(--matie-border, #ddd); padding-block: 1rem; margin-block: 1rem; overflow-wrap: anywhere; }
+ .personal-original-message { padding-block: 1rem; border-bottom: 1px solid var(--matie-border, #ddd); }
+ time { display: block; font-size: .8rem; }
+ .personal-original-text { white-space: pre-wrap; }
+ .personal-original-file { display: block; margin-block: .5rem; }
+</style>

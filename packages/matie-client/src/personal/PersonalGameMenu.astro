@@ -1,0 +1,16 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+interface Props { environment: PersonalEnvironment; worldAvailable?: boolean }
+const { environment, worldAvailable = true } = Astro.props;
+---
+<details class="personal-game-menu">
+ <summary id="matie-game-settings" aria-label="Matie settings" title="Matie settings"><IdentityIcon name="settings" /></summary>
+ <nav aria-label="Matie settings">
+  <a href={personalHref(environment, "character")}><IdentityIcon name="profile" />Character</a>
+  {worldAvailable && <a href={personalHref(environment, "playground", { worldSettings: "1" })}><IdentityIcon name="recommendation" />World settings</a>}
+  <a href={personalHref(environment, "connections")}><IdentityIcon name="network" />Connections & models</a>
+  <a href={personalHref(environment, "data")}><IdentityIcon name="download" />Data & portability</a>
+  <a class="personal-game-signout" href={environment.signOutHref} target="_top">Sign out</a>
+ </nav>
+</details>

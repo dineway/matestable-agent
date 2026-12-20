@@ -1,0 +1,23 @@
+---
+import PersonalMatie from "@matestable/matie-client-sdk/components/PersonalMatie.astro";
+import { createMatieClient } from "@matestable/matie-client-sdk";
+import { matie } from "../lib/matie";
+import "../styles.css";
+
+const client = createMatieClient({
+ baseUrl: new URL("/api/personal", Astro.url).href,
+ fetch: matie.serverFetch(Astro.request),
+});
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Matie — Your personal Taste Agent</title>
+  <meta name="description" content="A personal home for culinary knowledge, judgments and exploration." />
+  <link rel="icon" href="/favicon.svg" />
+ </head>
+ <body><PersonalMatie {client} /></body>
+</html>

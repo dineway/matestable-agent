@@ -1,0 +1,6 @@
+interface:
+  display_name: "Matie Taste Memory"
+  short_description: "Use your saved tastes for everyday dining decisions"
+  default_prompt: "Use my Matie Taste Memory to help me decide where or what to eat."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,25 @@
+---
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import DishArt from "./takeaway/DishArt.astro";
+import { dishArt } from "./takeaway/dish-art.ts";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import TravelImage from "./TravelImage.astro";
+import TravelPin from "./TravelPin.astro";
+import TravelArt from "./TravelArt.astro";
+interface Props { reward: TravelReward; image?: MatieAvatar | null; size?: number }
+const { reward, image, size = 128 } = Astro.props;
+const portrait = reward.diaryPreview?.portrait;
+const motif = reward.diaryPreview?.motif;
+const pin = reward.kind === "collectible" || reward.kind === "specialty";
+---
+<div class="travel-treasure" data-kind={reward.kind} data-rare={reward.rarity === "rare" || undefined} style={{ "--treasure-size": `${size}px` }}>
+ <div class="travel-treasure__base"></div>
+ {reward.image ? <TravelImage image={reward.image} interactive={false} /> :
+  portrait ? <div class="travel-table-portrait">
+   <MatieMascot image={reward.diaryPreview?.character ?? image} state="waving" />
+   <DishArt motif={portrait.dish ? dishArt(portrait.dish) : motif === "grill" ? "steak" : motif && motif !== "shop" ? motif : "plate"} />
+  </div> : pin ? <TravelPin {reward} /> :
+  <TravelArt name={reward.itemId ?? reward.kind} {size} />}
+ <svg viewBox="0 0 160 140" aria-hidden="true"><path d="M24 9q0 14 11 14-11 0-11 14 0-14-11-14 11 0 11-14Zm110 79q0 17 13 17-13 0-13 17 0-17-13-17 13 0 13-17Z"/><circle cx="145" cy="90" r="3"/><circle cx="13" cy="40" r="2.5"/></svg>
+</div>

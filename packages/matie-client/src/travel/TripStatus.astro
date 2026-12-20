@@ -1,0 +1,58 @@
+---
+import "./elements.css";
+import type { TravelState, TravelTrip } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import type { MatieClient } from "../http.ts";
+import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import Journey from "./Journey.astro";
+import TravelMap from "./TravelMap.astro";
+import JourneyPicker from "./JourneyPicker.astro";
+import TravelScene from "./TravelScene.astro";
+import TravelIcon from "./TravelIcon.astro";
+import TravelArt from "./TravelArt.astro";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import Homecoming from "./Homecoming.astro";
+interface Props { state: TravelState; image?: MatieAvatar | null; nearbyTrips?: TravelTrip[]; environment: TravelEnvironment; client: Pick<MatieClient, "request">; selectedTripId?: string }
+const { state, image, environment, client, selectedTripId, nearbyTrips = [] } = Astro.props;
+const trips = [...(state.activeTrip ? [state.activeTrip] : []), ...nearbyTrips];
+let trip = selectedTripId ? trips.find(item => item.id === selectedTripId) : state.activeTrip;
+let error = "";
+if (state.owner && selectedTripId && !trip) {
+ try { trip = await client.request<TravelTrip>(`travel/trips/${encodeURIComponent(selectedTripId)}/`); } catch (reason) { error = errorMessage(reason); }
+}
+const last = state.history?.[0];
+const finds = last ? state.rewards.filter(item => item.tripId === last.id) : [];
+---
+{!state.owner ? <div class="travel-empty">
+ <TravelScene {image} name={state.name} travelling={state.status !== "at-home"} />
+ <h3>{state.name} is {state.status === "at-home" ? "at home" : state.status === "returning" ? "coming home" : "out exploring"}</h3>
+ <a class="travel-action" href={travelHref(environment,"rewards")}>See shared finds <TravelIcon name="next" size={18} /></a>
+</div> :
+ <matie-trip-status class="travel-status" data-matie-region="travel-status" data-server-time={state.serverTime} data-running={trip && !trip.completedAt || undefined} data-trip-href={travelHref(environment, "status", trip?.id ?? selectedTripId)}>
+  <p class="travel-error" role="alert" data-status-error hidden></p>
+  <div class="travel-strip">
+   <div data-live="journeys"><JourneyPicker {state} {environment} panel="status" selected={selectedTripId} includeHome /></div>
+   <button type="button" class="travel-icon-button" aria-label="Check progress" title="Check progress" data-refresh-status><TravelIcon name="refresh" size={21} /></button>
+  </div>
+  {error && <p role="alert" class="travel-error" data-trip-error>{error} <a href={travelHref(environment, "status", selectedTripId)}>Try again</a></p>}
+  <div class="travel-journey" hidden={!trip}>
+   {trip && <Journey {trip} {state} {environment} returnHref={travelHref(environment, "status", trip.id)} />}
+   <TravelMap source={trip?.plan.returnRoute.source} />
+  </div>
+  {trips.filter(item => item.id !== trip?.id).map(item => <template data-trip-snapshot>
+   <Journey trip={item} {state} {environment} returnHref={travelHref(environment, "status", item.id)} />
+  </template>)}
+  {!state.activeTrip && <section class="travel-home-note" data-live="home" hidden={Boolean(selectedTripId)}>
+    {last ? <Homecoming items={finds} tripId={last.id} name={state.name} {image} {environment} /> : <>
+     <TravelScene {image} name={state.name} art="collectors-satchel" />
+     <h3>Home in {state.cityName ?? "your city"}</h3>
+    </>}
+    {state.unavailableReason && <p role="status">{state.unavailableReason} {environment.profileHref && <a href={environment.profileHref}>{environment.profileLabel ?? "Edit profile"}</a>}</p>}
+    {!last && !state.unavailableReason && <a class="travel-action" href={travelHref(environment, "prepare")} data-open-packing>Travel <TravelIcon name="suitcase" size={20} /></a>}
+   </section>}
+  {state.growth && <footer class="travel-growth" data-live="growth">{[
+   ["collectors-satchel", state.growth.trips === 1 ? "Trip" : "Trips", state.growth.trips], ["food-1", "Fitness", state.growth.fitness],
+   ["courage-badge", "Courage", state.growth.courage], ["pocket-compass", "Resourcefulness", state.growth.resourcefulness],
+  ].map(([art, text, value]) => <span><TravelArt name={String(art)} size={30} /><strong>{value}</strong> {text}</span>)}</footer>}
+ </matie-trip-status>}
+<script>import "./status-controller.ts";</script>

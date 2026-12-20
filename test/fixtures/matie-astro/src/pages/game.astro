@@ -1,0 +1,9 @@
+---
+import PersonalMatie from "@matestable/matie-client-sdk/components/PersonalMatie.astro";
+import { createMatieClient } from "@matestable/matie-client-sdk";
+const upstream = Astro.url.searchParams.get("upstream") ?? "";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(upstream)) return new Response("A local test API is required.", { status: 400 });
+const client = createMatieClient({ baseUrl: `${upstream}/api/personal` });
+const environment = { apiBase: "/api/personal", homeHref: `/game/?upstream=${encodeURIComponent(upstream)}`, signInHref: "/login", signOutHref: "/logout" };
+---
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Native game fixture</title></head><body><PersonalMatie {client} {environment} /></body></html>

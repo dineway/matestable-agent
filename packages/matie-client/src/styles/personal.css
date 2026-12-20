@@ -1,0 +1,11 @@
+@import "./fonts.css";
+@import "./tokens.css";
+@import "../avatar/MatieMascot.css";
+@import "../playground/MatiePlayground.css";
+@import "./taste.css";
+@import "../personal/personal.css";
+@import "./Character.css";
+@import "./travel.css";
+@import "../personal/world.css";
+
+:where(.personal-matie, matie-personal-settings, matie-personal-data, matie-region, matie-maintenance-connections, matie-runner-connections) [hidden] { display: none !important; }

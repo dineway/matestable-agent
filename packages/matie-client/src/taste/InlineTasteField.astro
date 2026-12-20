@@ -1,0 +1,42 @@
+---
+import type { TasteField } from "@matestable/matie-contracts/taste-ui";
+import { DINING_CURRENCIES, DINING_STYLES } from "@matestable/matie-contracts/dining-preferences";
+import IdentityIcon from "../IdentityIcon.astro";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import TasteEvidence from "./TasteEvidence.astro";
+import type { TasteEnvironment } from "./environment.ts";
+interface Props { field: TasteField; environment: TasteEnvironment }
+const { field, environment } = Astro.props;
+const placeholder = field.cabinet === "writing" ? "Add your writing notes…" : `Add ${field.label.toLowerCase()}…`;
+const tags = field.value.split(/[,\n]/).map(value => value.trim()).filter(Boolean);
+---
+<matie-taste-field class="taste-inline-field" id={`field-${field.id}`} data-matie-region={`taste-field:${field.cabinet}:${field.id}`}>
+ <script type="application/json" set:html={jsonScript(field)} />
+ <header>
+  <label for={`input-${field.id}`}>{field.label}</label><span role="status" data-field-status></span>
+  <button type="button" class="taste-icon-action" data-reset-field disabled={!environment.writable} hidden={!field.manual} aria-label={`Use automatic ${field.label}`} title="Use automatic Taste"><IdentityIcon name="history" /></button>
+  {field.custom && <button type="button" class="taste-icon-action" data-remove-field disabled={!environment.writable} aria-label={`Remove ${field.label}`}><IdentityIcon name="close" /></button>}
+ </header>
+ {field.kind === "tags" ? <>
+  <div class="taste-tags" data-tags>{tags.map(value => <button type="button" disabled={!environment.writable} data-remove-tag={value} aria-label={`Remove ${value}`}>{value}<IdentityIcon name="close" /></button>)}</div>
+  <input id={`input-${field.id}`} data-tag-input disabled={!environment.writable} placeholder={placeholder} />
+ </> : field.kind === "currency" || field.kind === "style" ?
+  <select id={`input-${field.id}`} data-field-input disabled={!environment.writable}>
+   <option value="" selected={!field.value}>Not set</option>
+   {field.kind === "currency" ? DINING_CURRENCIES.map(value => <option value={value} selected={field.value === value}>{value}</option>) : DINING_STYLES.map(value => <option value={value.id} selected={field.value === value.id}>{value.name}</option>)}
+  </select>
+ : field.kind === "number" ? <input id={`input-${field.id}`} data-field-input type="number" min={field.preference === "maxTravelMinutes" ? 1 : 0} step="any" disabled={!environment.writable} value={field.value} placeholder="Not set" />
+ : <textarea id={`input-${field.id}`} data-field-input disabled={!environment.writable} rows="1" maxlength={field.cabinet === "public" ? 1500 : 2000} placeholder={placeholder}>{field.value}</textarea>}
+ <div class="taste-field-error" role="status" data-field-error hidden>
+  <p data-error-message></p>
+  <div data-conflict hidden><p>Currently saved: <span data-conflict-value></span></p>
+   <button type="button" class="button button--light" data-keep-change>Keep my change</button><button type="button" class="button button--light" data-use-saved>Use saved version</button>
+  </div>
+  <div data-removed hidden><p>You can copy your unsaved text before closing this removed field.</p><button type="button" class="button button--light" data-close-removed>Close removed field</button></div>
+  <button type="button" class="button button--light" data-retry-field>Retry</button>
+ </div>
+ <div data-field-evidence><TasteEvidence {field} {environment} /></div>
+ <div role="status" data-evidence-error hidden><p data-evidence-message></p><button type="button" class="button button--light" data-retry-evidence>Refresh evidence</button></div>
+</matie-taste-field>
+<script>import "./field-controller.ts";</script>
+<style>matie-taste-field { display: block; }</style>

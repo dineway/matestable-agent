@@ -1,0 +1,12 @@
+---
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import MatieMascot from "../avatar/MatieMascot.astro";
+interface Props { name: string; image?: MatieAvatar | null }
+const { name, image } = Astro.props;
+---
+<div class="matie-reply-author"><div class="portrait"><MatieMascot {name} {image} size={32} /></div><strong>{name}</strong></div>
+<style>
+ .matie-reply-author { position:relative; font:inherit; line-height:1.5; color:var(--ink); margin-bottom:4px; }
+ .portrait { position:absolute; inset-inline-end:calc(100% + 10px); inset-block-start:-3px; width:32px; height:32px; }
+ strong { font-weight:650; }
+</style>

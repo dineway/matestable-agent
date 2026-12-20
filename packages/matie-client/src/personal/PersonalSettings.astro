@@ -1,0 +1,82 @@
+---
+import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
+import { personalities } from "@matestable/matie-contracts/personality";
+import { personalReasoningEfforts } from "@matestable/matie-contracts/personal-settings";
+import type { MatieClient } from "../http.ts";
+import { jsonScript, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import PersonalAvatarSettings from "./PersonalAvatarSettings.astro";
+import PersonalTaste from "./PersonalTaste.astro";
+import PersonalRunnerConnections from "./PersonalRunnerConnections.astro";
+import PersonalClientConnections from "./PersonalClientConnections.astro";
+import PersonalHostedChat from "./PersonalHostedChat.astro";
+import PersonalMaintenanceConnections from "./PersonalMaintenanceConnections.astro";
+import PersonalGameMediaSettings from "./PersonalGameMediaSettings.astro";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+interface Props { state: PersonalState; mode: "character" | "connections"; client: MatieClient; environment: PersonalEnvironment; tab?: string }
+const { state, mode, client, environment, tab = "identity" } = Astro.props;
+const settings = state.settings;
+let runners: RunnerStatus | undefined, supported = false, connectionError = "";
+let capabilities: string[] = [];
+if (mode === "connections") {
+ try {
+  capabilities = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities;
+  supported = capabilities.includes("codex-runner");
+  if (supported) runners = await client.request<RunnerStatus>("codex/status");
+ } catch (reason) { connectionError = errorMessage(reason); }
+}
+const selectedRunner = runners?.connections.find(connection => connection.id === settings.model.runnerId && !connection.revoked);
+const validRunnerModel = settings.model.mode !== "codex" || Boolean(selectedRunner?.models.some(model => model.id === settings.model.model));
+const canSave = state.writable || mode === "connections";
+---
+<matie-personal-settings class="personal-panel" data-matie-environment data-mode={mode} data-tab={tab}>
+ <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.writable, draftScope: state.draftScope })} />
+ <script type="application/json" data-settings set:html={jsonScript({ settings, runners })} />
+ <header class="personal-panel-heading"><div><h1>{mode === "character" ? "Character" : "Connections & models"}</h1><p>{mode === "character" ? "A familiar companion, with a voice of its own." : "Choose the model used by this Site."}</p></div></header>
+ {mode === "connections" && !state.writable && <p class="personal-notice">Taste remains read-only here. You can update model access for your local game.</p>}
+ {mode === "character" && <nav class="personal-subnav" aria-label="Character settings">{[{ id: "identity", label: "Name & avatar" }, { id: "personality", label: "Personality" }, { id: "writing", label: "Writing" }].map(item => <a href={personalHref(environment, "character", { tab: item.id })} aria-current={tab === item.id ? "page" : undefined}>{item.label}</a>)}</nav>}
+ {mode === "character" && tab === "writing" ? <PersonalTaste {state} {client} {environment} cabinet="writing" /> :
+ <form class="personal-form" data-settings-form>
+  <fieldset disabled={!canSave}>
+   {mode === "character" ? tab === "identity" ? <>
+    <div class="personal-avatar-preview"><MatieMascot image={settings.character.avatar} size={128} name={settings.character.name} decorative={false} /></div>
+    <label>Name<input name="character.name" value={settings.character.name} maxlength="60" required /></label>
+    <label>About Matie<textarea name="character.description" rows="2" maxlength="1000">{settings.character.description ?? ""}</textarea></label>
+   </> : <>
+    <div class="personal-choices">{personalities.map(personality => <label><input type="radio" name="character.personality" value={personality.value} checked={settings.character.personality === personality.value} /><strong>{personality.label}</strong><span>{personality.description}</span></label>)}</div>
+    <label><input type="radio" name="character.personality" value="custom" checked={settings.character.personality === "custom"} />Use a custom personality</label>
+    <label data-personality-instructions hidden={settings.character.personality !== "custom"}>How Matie speaks<textarea name="character.instructions" rows="5" maxlength="4000">{settings.character.instructions}</textarea></label>
+   </> : <>
+    <div class="personal-notice" data-api-mode hidden={settings.model.mode !== "openai-compatible"}><strong>{state.modelKeyAvailable ? "A model key is configured" : state.writable ? "Connect a model to start chatting" : "Connect a model for your local game"}</strong><p>Ask Codex to connect your model to this Site. Enter the key only in the secure setup step.</p></div>
+    <label>Model access<select name="model.mode"><option value="openai-compatible" selected={settings.model.mode === "openai-compatible"}>My OpenAI-compatible endpoint</option><option value="codex" selected={settings.model.mode === "codex"}>My Codex / ChatGPT plan</option></select></label>
+    <div data-api-mode hidden={settings.model.mode !== "openai-compatible"}>
+     <label>API base address<input name="model.baseUrl" type="url" value={settings.model.baseUrl} /></label>
+     <label>Model<input name="model.model" data-api-model value={settings.model.model} maxlength="200" /></label>
+     <label>Maximum reply tokens<input name="model.maxOutputTokens" type="number" min="256" max="16000" value={settings.model.maxOutputTokens} /></label>
+     {capabilities.includes("model-reasoning") && <>
+      <label>Reasoning effort<select name="model.reasoningEffort"><option value="" selected={!settings.model.reasoningEffort}>Provider default</option>{personalReasoningEfforts.map(effort => <option value={effort} selected={settings.model.reasoningEffort === effort}>{effort === "none" ? "Off" : effort.charAt(0).toUpperCase() + effort.slice(1)}</option>)}</select></label>
+      <p class="personal-caption">Reasoning shares the reply token limit. Lower effort leaves more room for the answer. Choose a level supported by your model, or Provider default.</p>
+     </>}
+    </div>
+    <div data-codex-mode hidden={settings.model.mode !== "codex"}>
+     <label>Local computer<select name="model.runnerId"><option value="">Choose a connected computer</option>{runners?.connections.filter(connection => !connection.revoked).map(connection => <option value={connection.id} selected={settings.model.runnerId === connection.id}>{connection.label}{connection.online && connection.available ? "" : " (offline)"}</option>)}</select></label>
+     <label>Model<select name="model.model" data-runner-model>{!validRunnerModel && <option value={settings.model.model} selected disabled>Choose a model from this connection</option>}{selectedRunner?.models.map(model => <option value={model.id} selected={settings.model.model === model.id}>{model.name}</option>)}</select></label>
+     <p class="personal-caption">Connect your computer below, then choose its model. The local connection must stay running. Plan usage has its own limits; no API-key fallback is used.</p>
+    </div>
+    <p class="personal-caption">Matie uses the model you select. Connecting your Site and authorizing model usage are separate steps.</p>
+   </>}
+  </fieldset>
+  <div class="personal-actions"><button data-save-settings disabled={!canSave || mode === "connections" && !validRunnerModel}>Save changes</button><span role="status" data-settings-status></span></div>
+ </form>}
+ {mode === "character" && tab === "identity" && <PersonalAvatarSettings {state} {client} {environment} />}
+ {mode === "connections" && <>
+  <PersonalRunnerConnections status={runners} {supported} error={connectionError} />
+  {capabilities.includes("game-media") && <PersonalGameMediaSettings {client} />}
+  {capabilities.includes("agent-client-keys") && <PersonalClientConnections {client} writable={state.writable} />}
+  {capabilities.includes("hosted-chat-grants") && <PersonalHostedChat {client} writable={state.writable} />}
+  <PersonalMaintenanceConnections {client} writable={state.writable} />
+ </>}
+</matie-personal-settings>
+<script>import "./settings-controller.ts";</script>
+<style>matie-personal-settings { display: block; } [hidden] { display: none !important; }</style>

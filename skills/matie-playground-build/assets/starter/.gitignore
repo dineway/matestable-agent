@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.env*
+.openai/*.local*
+
+# Default assets are installed from the pinned SDK at build time.
+public/fonts/figtree/
+public/images/matie/avatar/bird/shadebird/spritesheet.webp
+public/images/matie/onboarding/
+public/images/matie/playground/flower-garden/
+public/images/matie/playground/garden-atlas.webp
+public/images/matie/shadebird/spritesheet.webp
+public/images/matie/travel/
+public/.matie-sdk-assets.json
+public/vendor/matie-maplibre/
+
+.astro/
+.wrangler/

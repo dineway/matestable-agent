@@ -1,0 +1,39 @@
+---
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import { findHref, homeFind, rewardProgress } from "./presentation.ts";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import KeepsakeArt from "./KeepsakeArt.astro";
+import TravelPin from "./TravelPin.astro";
+import TravelArt from "./TravelArt.astro";
+import TravelImage from "./TravelImage.astro";
+import TravelIcon from "./TravelIcon.astro";
+import PostcardFace from "./PostcardFace.astro";
+interface Props { items: TravelReward[]; tripId: string; name: string; image?: MatieAvatar | null; environment: TravelEnvironment }
+const { items, tripId, name, image, environment } = Astro.props;
+const find = homeFind(items);
+const diary = items.find(r => r.kind === "diary");
+const photo = items.find(r => r.kind === "photo");
+const place = find?.venueName ?? diary?.venueName;
+const open = find && find.status === "ready" ? findHref(environment, find) : travelHref(environment,"diary",tripId);
+---
+<div class="travel-unpacked">
+ <div class="travel-greeting">
+  <MatieMascot {image} {name} size={100} state="waving" />
+  <div><strong>{name} is back!</strong>
+   <h3>{find?.kind === "photo" ? "Look what I caught on camera!" : find?.kind === "lucky-item" ? "A little luck for next time" : find?.kind === "postcard" ? "I sent you a note" : find?.kind === "diary" ? "I’ve got a story for you" : "I brought you something"}</h3>
+   {place && <p>{place}</p>}
+  </div>
+ </div>
+ {find && <a class="travel-highlight" href={open} data-find={find.kind} aria-label={find.title}>
+  {find.kind === "photo" && find.image ? <TravelImage image={find.image} interactive={false} /> :
+   find.kind === "postcard" ? <PostcardFace reward={find} {name} {image} /> :
+   find.kind === "diary" ? <><TravelArt name="diary" size={92} /><span>{find.text}</span></> :
+   <><KeepsakeArt reward={find} size={142} /><strong>{find.title}</strong></>}
+ </a>}
+ {photo && photo.status !== "ready" && <small role="status">{rewardProgress(photo)}</small>}
+ {items.length > 1 && <nav class="travel-loot" aria-label="Brought home">{items.filter(item => item !== find).map(item =>
+  <a href={findHref(environment, item)} title={item.title}>{item.kind === "specialty" || item.kind === "collectible" ? <TravelPin reward={item}/> : <TravelArt name={item.itemId ?? item.kind} size={42} />}<span>{item.kind === "lucky-item" || item.kind === "specialty" ? item.title : item.kind}</span></a>)}</nav>}
+ <a class="travel-small-action" href={travelHref(environment, "status", tripId)}><TravelIcon name="status" size={17}/>See last trip</a>
+</div>

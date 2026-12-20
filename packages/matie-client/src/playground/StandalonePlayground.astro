@@ -1,0 +1,59 @@
+---
+import type { PlaygroundExtension, PlaygroundIdentity } from "@matestable/matie-contracts/official-playground";
+import type { TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatieClient } from "../http.ts";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import type { TravelEnvironment } from "../travel/native-environment.ts";
+import TravelPlayground from "../travel/TravelPlayground.astro";
+import PlaygroundCharacter from "./PlaygroundCharacter.astro";
+import IdentityShare from "../IdentityShare.astro";
+import IdentityIcon from "../IdentityIcon.astro";
+import MatiePlayground from "./MatiePlayground.astro";
+import "../styles/official-playground.css";
+interface Props {
+ config: { officialOrigin: string; namespace: string; appearance?: string };
+ snapshot?: { identity: PlaygroundIdentity; owner: boolean; extension: PlaygroundExtension; state: TravelState };
+ client: Pick<MatieClient, "request">;
+ error?: string;
+}
+const { config, snapshot, client, error = "" } = Astro.props;
+const identity = snapshot?.identity;
+const home = Astro.url.pathname;
+const environment: TravelEnvironment = {
+ apiBase: "/__matie-official", draftScope: `official:${config.officialOrigin}:${identity?.slug ?? "visitor"}`,
+ writable: Boolean(snapshot?.owner), homeHref: home + Astro.url.search,
+ profileHref: `${config.officialOrigin}/profile/edit/`, recommendationBase: `${config.officialOrigin}/profile/recommendations/new/`,
+ chatHref: snapshot?.owner && identity?.slug ? config.officialOrigin + "/matie/" + encodeURIComponent(identity.slug) + "/" : undefined,
+ preparePath: "travel/open/",
+};
+const publicState = async (query: string) => {
+ const page = await client.request<{ items: TravelState["rewards"]; cursor: string | null }>(`travel/rewards/?${query}`);
+ return { ...snapshot!.state, owner: false, rewards: page.items, rewardCursor: page.cursor };
+};
+---
+<matie-official-playground data-matie-environment data-matie-region="official-playground">
+ <script type="application/json" data-matie-config set:html={jsonScript(environment)} />
+ <script type="application/json" data-official-config set:html={jsonScript({ ...config, home, identity, owner: snapshot?.owner ?? false, extension: snapshot?.extension })} />
+ <section class="personal-playground-message" hidden={Boolean(identity) && !error} data-official-feedback>
+  <h1>Your Playground</h1><p role={error ? "alert" : "status"} data-official-status>{error || "Connecting to Matie…"}</p>
+  <button type="button" data-retry-official hidden={!error}>Retry</button>
+  <button type="button" data-sign-in-official>Sign in to Matestable</button>
+  <a href={`${config.officialOrigin}/profile/matie/settings/?playground=1&official=1`} target="_top">Open Official Playground</a>
+ </section>
+ <div data-official-view>
+  {identity && snapshot && <main class="matie-viewer personal-playground" data-scene={String(snapshot.extension.public.scene ?? "garden")}>
+   <div class="matie-viewer__stage matie-viewer__stage--travel">
+    <PlaygroundCharacter name={identity.name} owner={identity.owner} cityNumber={identity.cityNumber} image={config.appearance ? { src: config.appearance, alt: identity.name } : identity.image} />
+    <TravelPlayground state={snapshot.state} image={config.appearance ? { src: config.appearance, alt: identity.name } : identity.image} {environment} {client} {publicState}>
+     {identity.shareHref && <IdentityShare kind="matie" name={identity.name} owner={identity.owner} image={identity.image} href={identity.shareHref} downloadOperation="identity/image" />}
+     <button type="button" class="matie-viewer__close" aria-label="Close Playground" data-close-official><IdentityIcon name="close" /></button>
+    </TravelPlayground>
+    <slot name="scene"><MatiePlayground /></slot>
+   </div>
+   {!Astro.url.searchParams.has("travel") && <a class="personal-playground-host" href={Astro.url.origin + "/"} target="_blank" rel="noopener noreferrer" aria-label="Open the standalone visitor view in a new tab">Visitor view<IdentityIcon name="enlarge" /></a>}
+   {!snapshot.owner && <button class="personal-playground-connect" type="button" data-sign-in-official>Connect your Matie</button>}
+  </main>}
+ </div>
+</matie-official-playground>
+<script>import "../official/playground-controller.ts";</script>
+<style>matie-official-playground { display:contents; } [hidden] { display:none !important; }</style>

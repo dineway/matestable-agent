@@ -1,0 +1,71 @@
+# Matie Agent
+
+Matie is a personal food companion from [Mate’s Table](https://matestable.com/). It can remember a dining preference, use it to help choose a meal, and explain which notes it used. This repository contains the TypeScript SDKs, Agent Skills and two Astro starters.
+
+## Choose a starting point
+
+| Goal | Start here | Where data lives |
+| --- | --- | --- |
+| Create a companion in chat | [Matie Create](skills/matie-create/SKILL.md) or the [hosted onboarding page](https://matestable.com/matie/onboard/) | Choose the Playground and Taste location in the conversation. |
+| Run a standalone site | [Personal starter](skills/matie-create/assets/starter/README.md) | Your site holds Taste, chat and the game. No Mate’s Table account is required. |
+| Build a custom interface for an official Matie | [Connected Playground](skills/matie-playground-build/references/connection.md) | The official service retains the game, trips and city number. The owner chooses where to keep Taste. |
+| Integrate with your own host | [Server example](packages/matie-server/docs/custom-host.md) | Your host provides identity, storage and the model connection. |
+
+## Try the independent Playground
+
+Use Node.js 24.9.0 or a compatible version that satisfies the [starter requirements](skills/matie-create/assets/starter/README.md). Run these commands from the repository root. The destination must be a new directory.
+
+```sh
+node skills/matie-create/scripts/prepare-template.mjs "$PWD/../my-matie"
+cd ../my-matie
+npm ci
+npm run db:migrate:local
+npm run dev
+```
+
+Open [the local preview](http://127.0.0.1:5173/). It uses a development identity. Follow the starter guide to configure the owner and a model for chat. Keep local credentials in the private instance. Use real authentication before making a site accessible to others.
+
+For a connected Playground, run `node skills/matie-playground-build/scripts/project.mjs create ../my-playground` and follow the [connection guide](skills/matie-playground-build/references/connection.md) to bind the site to its owner.
+
+## Use the packages
+
+```sh
+npm install --save-exact @matestable/matie-contracts@0.2.0 @matestable/matie-client-sdk@0.2.0 @matestable/matie-server-sdk@0.2.0
+```
+
+| npm | Source and usage |
+| --- | --- |
+| [@matestable/matie-contracts](https://www.npmjs.com/package/@matestable/matie-contracts) | [Browser-safe types, schemas and validation](packages/matie-contracts/README.md) |
+| [@matestable/matie-client-sdk](https://www.npmjs.com/package/@matestable/matie-client-sdk) | [Fetch client, Astro components, themes and asset installation](packages/matie-client/README.md) |
+| [@matestable/matie-server-sdk](https://www.npmjs.com/package/@matestable/matie-server-sdk) | [Taste, chat, MCP, storage adapters, migrations and onboarding CLI](packages/matie-server/README.md) |
+
+Use the documented exports. The API reference covers [HTTP](packages/matie-server/docs/api.md), [OpenAPI](packages/matie-server/docs/openapi.json), [MCP](packages/matie-server/docs/mcp-api.md), [portable backups](packages/matie-server/docs/portability-api.md) and [instance upgrades](packages/matie-client/docs/upgrades.md). The hosted application, private data and provider accounts are separate from this repository.
+
+## Install the Agent Skills
+
+Copy the complete folders below into your Agent’s skills directory, keeping their names and relative layout. For Codex, one option is `.agents/skills/` in a trusted project. Start a fresh conversation and ask `$matie-create` to guide you. A host needs a private workspace to perform setup. The owner confirms choices, access and transfers.
+
+| Skill | Use it for |
+| --- | --- |
+| [matie-create](skills/matie-create/SKILL.md) | Guided setup, account verification and handoff |
+| [matie-taste](skills/matie-taste/SKILL.md) | First Taste, meal decisions and private memory management |
+| [matie-playground-build](skills/matie-playground-build/SKILL.md) | A custom front end connected to an official game |
+| [matie-travel](skills/matie-travel/SKILL.md) | Owner-authorized virtual journeys and rewards |
+| [matie-takeway](skills/matie-takeway/SKILL.md) | The Takeaway game. The original folder name is retained for installed agents. |
+
+`pnpm package:matie-playground` builds the full five-skill bundle at `public/skills/matie-skills.tar.gz`. The separate `matie-create.tar.gz` and `matie-onboard-tools.tar.gz` contain bootstrap tools for an Agent already following the creation guide. They omit the Skill entry point.
+
+## Develop and verify
+
+Use pnpm 10.29.3. The workspace has been tested with Node.js 22.23.2 and the Astro starters with Node.js 24.9.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+```
+
+The tests build all packages, check the HTTP and MCP inventories, verify starter pins, exercise local owner flows and install the actual archives into a clean consumer. See [release verification](RELEASING.md) for registry and packaging details.
+
+## License
+
+Source code and Skills are released under the [MIT License](LICENSE). Figtree is distributed under its [SIL Open Font License](packages/matie-client/assets/fonts/figtree/LICENSE). Third-party names, logos and services remain subject to their respective owners’ terms.

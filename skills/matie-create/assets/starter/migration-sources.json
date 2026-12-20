@@ -1,0 +1,76 @@
+{
+  "drizzle/0000_taste.sql": [
+    "0001_taste.sql",
+    "0002_transfers.sql",
+    "0003_settings.sql"
+  ],
+  "drizzle/0001_chat.sql": [
+    "0004_chat.sql"
+  ],
+  "drizzle/0002_meals.sql": [
+    "0005_meals.sql"
+  ],
+  "drizzle/0003_maintenance.sql": [
+    "0006_maintenance.sql"
+  ],
+  "drizzle/0004_game.sql": [
+    "0007_game.sql"
+  ],
+  "drizzle/0005_game_media.sql": [
+    "0008_game_media.sql"
+  ],
+  "drizzle/0006_model_runner.sql": [
+    "0009_model_runner.sql"
+  ],
+  "drizzle/0007_archive_version.sql": [
+    "0010_archive_version.sql"
+  ],
+  "drizzle/0008_chat_taste.sql": [
+    "0011_chat_taste.sql"
+  ],
+  "drizzle/0009_chat_memory_baseline.sql": [
+    "0012_chat_memory_baseline.sql"
+  ],
+  "drizzle/0010_conversation_archives.sql": [
+    "0013_conversation_archives.sql"
+  ],
+  "drizzle/0011_personal_avatars.sql": [
+    "0014_personal_avatars.sql"
+  ],
+  "drizzle/0012_chat_context.sql": [
+    "0015_chat_context.sql"
+  ],
+  "drizzle/0013_private_consolidation.sql": [
+    "0016_private_consolidation.sql"
+  ],
+  "drizzle/0014_avatar_archive.sql": [
+    "0017_avatar_archive.sql"
+  ],
+  "drizzle/0015_original_transcripts.sql": [
+    "0018_original_transcripts.sql"
+  ],
+  "drizzle/0016_agent_client_keys.sql": [
+    "0019_agent_client_keys.sql"
+  ],
+  "drizzle/0017_travel_schedule.sql": [
+    "0020_travel_schedule.sql"
+  ],
+  "drizzle/0018_chat_jobs.sql": [
+    "0021_chat_jobs.sql"
+  ],
+  "drizzle/0019_chat_reading.sql": [
+    "0022_chat_reading.sql"
+  ],
+  "drizzle/0020_chat_branches.sql": [
+    "0023_chat_branches.sql"
+  ],
+  "drizzle/0021_hosted_chat_grants.sql": [
+    "0024_hosted_chat_grants.sql"
+  ],
+  "drizzle/0022_takeaway.sql": [
+    "0025_takeaway.sql"
+  ],
+  "drizzle/0023_first_meal.sql": [
+    "0026_first_meal.sql"
+  ]
+}

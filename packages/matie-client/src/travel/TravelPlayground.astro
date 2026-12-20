@@ -1,0 +1,69 @@
+---
+import "./elements.css";
+import type { TravelState, TravelTrip } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import { recentTravelActivity } from "@matestable/matie-contracts/travel/activity";
+import TravelArt from "./TravelArt.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import { remainingTime, homeFind, findHref } from "./presentation.ts";
+import type { MatieClient } from "../http.ts";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import { readPlaygroundLocation } from "./location.ts";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import TravelIcon from "./TravelIcon.astro";
+import TravelActivity from "./TravelActivity.astro";
+import TravelPanel from "./TravelPanel.astro";
+import PrepareTrip from "./PrepareTrip.astro";
+import TripStatus from "./TripStatus.astro";
+import TravelRewards from "./TravelRewards.astro";
+import TravelDiary from "./TravelDiary.astro";
+import Takeaway from "./takeaway/Takeaway.astro";
+interface Props { state: TravelState; image?: MatieAvatar | null; nearbyTrips?: TravelTrip[]; environment: TravelEnvironment; client: Pick<MatieClient, "request">; publicState?: (query: string) => Promise<TravelState> }
+const { state, image, nearbyTrips, environment, client, publicState } = Astro.props;
+const view = readPlaygroundLocation(Astro.url, state.owner);
+const panel = view.panel === "takeaway" ? null : view.panel === "prepare" && state.activeTrip ? "status" : view.panel ?? (state.owner && !state.activeTrip && !state.unavailableReason && !environment.preparePath ? "prepare" : null);
+const status = state.status === "at-home" ? "At home" : state.status === "returning" ? "On the way home" : "Out exploring";
+const activity = recentTravelActivity(state);
+const away = state.status !== "at-home";
+const returned = state.owner && !away && state.history?.[0];
+const lastFind = returned && homeFind(state.rewards.filter(item => item.tripId === returned.id));
+const current = state.activeTrip;
+const visiting = current?.stage === "exploring";
+const returning = state.status === "returning";
+const remaining = state.owner && state.activeTrip ? Date.parse(state.activeTrip.plan.returnsAt) - Date.parse(state.serverTime) : null;
+---
+<matie-travel-playground data-matie-environment data-matie-region="travel-playground" data-owner={state.owner} data-travel-updating={away || state.rewards.some(item => item.status === "pending") || undefined}>
+ <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.owner })} />
+ {state.owner && <div class="travel-wallet" title={`Travel coins. Daily supplies: ${state.dailySupplies?.amount ?? 20} coins, once per UTC day. No missed-day accumulation.`}><TravelIcon name="coin" size={24} /><span data-wallet-coins>{state.coins ?? "—"}</span><span class="sr-only"> travel coins</span></div>}
+ <nav class="travel-utilities" aria-label="Travel controls"><a class="travel-icon-button" title="Trips status" aria-label="Trips status" href={travelHref(environment, "status")}><TravelIcon name="status" size={28} /></a><a class="travel-icon-button" title="View rewards" aria-label="View rewards" href={travelHref(environment, "rewards")}><TravelIcon name="rewards" size={28} /></a><slot name="utilities" /></nav>
+ {away && <a class="travel-roamer" aria-label={`Follow ${state.name}`} href={travelHref(environment,"status")} data-returning={returning || undefined} data-stopped={visiting || undefined}>
+  <MatieMascot image={current?.plan.character ?? image} name={state.name} state={visiting ? "working" : returning ? "running-left" : "running-right"} size={66} />
+  <TravelArt name={visiting && current ? current.bag.luckyItem : "collectors-satchel"} size={24} />
+ </a>}
+ {returned && <div class="travel-return" data-returned={returned.id} data-highlight={lastFind ? findHref(environment, lastFind) : undefined} hidden>
+  <a class="travel-return__open" data-unpack href={travelHref(environment,"status")}>
+   <span class="travel-return__bag"><TravelArt name="collectors-satchel" size={64} /></span>
+   <span><strong>I’m back!</strong><small>Open my bag <span aria-hidden="true">→</span></small></span>
+  </a>
+  <button data-unpack-later type="button">Later</button>
+ </div>}
+ {state.unavailableReason && !current ?
+  <p class="travel-note travel-home-setup" role="status">{state.unavailableReason} {environment.profileHref && <a href={environment.profileHref}>{environment.profileLabel ?? "Edit profile"}</a>}</p> :
+  <div class="travel-home-intro"><strong>{activity.length ? "Latest adventures" : "A little travel game"}</strong>{activity.length ? <TravelActivity items={activity} canReadDiary={state.owner} {environment} /> : <span>Pack a bag. Explore real places. Bring home stories and surprises.</span>}</div>}
+ <p class="travel-home-status" role="status"><span data-away={state.status !== "at-home"} />{status}{state.cityName && ` · ${state.cityName}`}{remaining !== null && <time aria-live="off" data-home-clock={remaining}>· {remainingTime(remaining)}</time>}</p>
+ <p role="alert" class="travel-error" data-travel-error hidden></p>
+ <div class="matie-viewer__controls">
+  {state.owner && current && <a class="travel-follow" href={travelHref(environment,"status",current.id)}><TravelIcon name="status" size={18} /><span>Follow {state.name}</span></a>}
+  {state.owner && !current && <button class="travel-primary" type="button" commandfor={panel === "prepare" && !environment.preparePath ? "travel-panel" : undefined} command={panel === "prepare" && !environment.preparePath ? "show-modal" : undefined} disabled={Boolean(state.activeTrip) || Boolean(state.unavailableReason)} data-open-packing><TravelIcon name="suitcase" size={22} />Travel</button>}
+  {state.owner && <button type="button" class="takeaway-open" data-open-takeaway aria-haspopup="dialog">
+   <TravelIcon name="takeaway" size={21} />Takeaway<span data-bag-badge hidden></span>
+  </button>}
+  <slot />
+ </div>
+ {panel && <TravelPanel id="travel-panel" name={panel === "prepare" ? state.name : undefined} title={panel === "prepare" ? "Travel" : panel === "status" ? current ? "Where’s " + state.name + "?" : "My travels" : panel === "diary" ? "Travel diary" : "What I brought back"} wide open={Boolean(view.panel)}>
+  {panel === "prepare" && state.owner ? <PrepareTrip {state} {image} {environment} /> : panel === "status" ? <TripStatus {state} {image} {nearbyTrips} {environment} {client} selectedTripId={view.tripId} /> : panel === "diary" && state.owner ? <TravelDiary {state} {environment} {client} selectedTripId={view.tripId} /> : <TravelRewards {state} {image} {environment} {client} {publicState} />}
+ </TravelPanel>}
+ {state.owner && <Takeaway name={state.name} city={state.city} cityName={state.cityName} {image} open={view.panel === "takeaway"} />}
+</matie-travel-playground>
+<script>import "./playground-controller.ts";</script>
+<style>matie-travel-playground { display: contents; } [hidden] { display: none !important; }</style>

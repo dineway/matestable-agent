@@ -1,0 +1,172 @@
+---
+import TasteResult from "./TasteResult.astro";
+import { scenes } from "./taste-scenes.ts";
+const agents = [
+ { id: "claude", name: "Claude", model: "Opus 5.5", url: "https://claude.ai/", start: "Paste the instruction into a Claude workspace that can run commands.",
+  scene: "place" as const },
+ { id: "chatgpt", name: "ChatGPT", model: "GPT-6.2 Sol", url: "https://chatgpt.com/", start: "Start in ChatGPT. You’ll need a private workspace to finish setup.",
+  scene: "plan" as const },
+ { id: "muse", name: "Muse", model: "Muse Wonder", url: "https://muse.ai/", start: "Sign in to Muse, then paste the instruction into your chat.",
+  scene: "photo" as const },
+ { id: "grok", name: "Grok Bot", model: "Grok 4.7", url: "https://x.ai/bot", start: "Link your account in Grok Bot, then paste the instruction into a chat.",
+  scene: "map" as const },
+ { id: "hermes", name: "Hermes", model: "Hy4 Flash", url: "https://hermes-agent.nousresearch.com/", start: "Paste the instruction into a Hermes Agent session with workspace access.",
+  scene: "recall" as const },
+];
+---
+<div class="matie-demo-slot">
+<matie-agent-preview class="matie-demo">
+ <div class="matie-demo__launch">
+  <div class="matie-demo__tabs" role="tablist" aria-label="Agent examples">
+   {agents.map(({ id, name }, i) => (
+    <button type="button" role="tab" id={`matie-tab-${id}`} aria-label={name} aria-controls={`matie-demo-${id}`} aria-selected={i === 0} tabindex={i === 0 ? 0 : -1} data-demo-tab={id}>
+     <img src={`/images/matie/onboarding/${id}.webp`} width="24" height="24" alt="" />
+     <span class="matie-demo__tab-name" aria-hidden="true">{name}</span>
+    </button>
+   ))}
+  </div>
+  {agents.map(({ name, url }, i) => (
+   <a href={url} data-demo-open hidden={i !== 0} target="_blank" rel="noopener noreferrer" aria-label={`Open ${name}`}>Open <span>{name}</span> <span aria-hidden="true">↗</span></a>
+  ))}
+ </div>
+ <div class="matie-demo__window" data-demo-window data-agent={agents[0].id}>
+  <header class="matie-demo__bar">
+   <span class="matie-demo__lights" aria-hidden="true"><i></i><i></i><i></i></span>
+   <strong class="matie-demo__title" data-demo-title>{agents[0].name}</strong>
+   <button class="matie-demo__replay" type="button" data-demo-replay hidden>Replay demo</button>
+  </header>
+  <div class="matie-demo__screens">
+  {agents.map(({ id, name, model, start, scene }, i) => {
+   const { prompt, memory, reply } = scenes[scene];
+   const placeholder = id === "chatgpt" ? "Ask anything…" : `Reply to ${name}…`;
+   return (
+   <div data-demo-panel={id} id={`matie-demo-${id}`} role="tabpanel" tabindex="-1" aria-labelledby={`matie-tab-${id}`} hidden={i !== 0}>
+    <div class="matie-demo__transcript" data-demo-transcript>
+     <ol class="matie-demo__lines" aria-hidden="true">
+      <li class="matie-demo__prompt" data-demo-line><img data-demo-photo hidden={scene !== "photo"} src="/images/matie/onboarding/yoko-sashimi.webp" alt="" width="64" height="44"/><span data-demo-command>{prompt}</span></li>
+      <li class="matie-demo__step" data-demo-line><span aria-hidden="true">✓</span><span data-demo-memory>{memory}</span></li>
+      <li class="matie-demo__reply" data-demo-line><span data-demo-type>{reply}</span></li>
+     </ol>
+     <p class="sr-only" data-demo-summary aria-live="polite" aria-atomic="true">{prompt} {memory}. {reply}</p>
+     <TasteResult {scene} />
+    </div>
+    <div class="matie-demo__composer" data-demo-composer data-has-photo={scene === "photo" || undefined}>
+     <div class="matie-demo__field" aria-hidden="true">
+      <img class="matie-demo__attachment" src="/images/matie/onboarding/yoko-sashimi.webp" width="25" height="24" alt=""/>
+      <span data-demo-input data-placeholder={placeholder}>{placeholder}</span>
+     </div>
+     <div class="matie-demo__toolbar">
+      <details class="matie-demo__tool">
+       <summary aria-label="Attach a sample photo" title="Attach a sample photo">+</summary>
+       <div class="tool-menu"><button type="button" class="sample-file" data-scene="photo"><img src="/images/matie/onboarding/yoko-sashimi.webp" alt="" width="38" height="38"/>Use sample sashimi photo</button></div>
+      </details>
+      <span class="matie-demo__model" title={`Model · ${model}`}>{model}<svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="m2 4 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+     <span class="matie-demo__send" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+     </span>
+     </div>
+    </div>
+    <p class="matie-demo__start">{start}</p>
+   </div>
+   );
+  })}
+  <canvas data-demo-sweep height="144" aria-hidden="true"></canvas>
+  </div>
+ </div>
+</matie-agent-preview>
+</div>
+<script>import "./agent-preview.ts";</script>
+<style>
+ .matie-demo-slot {width:min(100%,420px);container-type:inline-size;margin-top:18px;}
+ .matie-demo { display:grid;grid-template-columns:minmax(0,1fr);gap:13px;width:100%; }
+ @supports (zoom:calc(1px / 1px)) {
+  .matie-demo__window {width:420px;zoom:min(1,calc(100cqi / 420px));}
+ }
+ @container (max-width: 358px) {
+  .matie-demo__launch a span:first-child {display:none}
+  .matie-demo__launch .matie-demo__tabs {--tab-gap:0px}
+ }
+ .matie-demo__screens {display:grid;position:relative;isolation:isolate;overflow:hidden;}
+ .matie-demo__screens > [role="tabpanel"] {grid-area:1/1;min-width:0;background:#fff;}
+ [data-demo-sweep] {position:absolute;inset:0 0 auto;width:100%;height:144px;z-index:2;opacity:0;pointer-events:none;image-rendering:pixelated;}
+
+ .matie-demo__window {
+  --demo-accent:#a4462c;
+
+  --demo-ink:#262624;
+  --demo-bubble:#f2e8d9;
+  min-width:0;
+  border:1px solid #cfc7ba;
+  border-radius:15px;
+  overflow:hidden;
+  color:var(--demo-ink);
+  background:#fff;
+  box-shadow:0 2px 4px #34271612,0 18px 38px -13px #4e392839;
+ }
+ .matie-demo__window[data-agent="chatgpt"] {
+  --demo-accent:#356449;
+
+  --demo-bubble:#e7f0e8;
+ }
+ .matie-demo__window[data-agent="muse"] { --demo-accent:#225c75; --demo-bubble:#e2edf1; }
+ .matie-demo__window[data-agent="grok"] { --demo-accent:#564976; --demo-bubble:#ece7f3; }
+ .matie-demo__window[data-agent="hermes"] { --demo-accent:#87632f; --demo-bubble:#f4ecdb; }
+ .matie-demo__bar { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:6px; padding:0 10px 0 13px; min-height:44px; border-bottom:1px solid #cfc7ba; color:#292825; background:linear-gradient(#fffdf8,#ede8df); }
+ .matie-demo__title { grid-column:2; font-size:.84rem; white-space:nowrap; }
+ .matie-demo__lights { display:flex; gap:6px; }
+ .matie-demo__lights i { display:block; width:11px; height:11px; border-radius:50%; border:1px solid #21150022; background:#fa6057; }
+ .matie-demo__lights i:nth-child(2) { background:#ffbd2f; }
+ .matie-demo__lights i:nth-child(3) { background:#2cc74b; }
+ button { font:inherit; cursor:pointer; }
+ .matie-demo__replay { justify-self:end; min-height:38px; padding:4px 3px; border:0; border-radius:7px; color:#594c3e; background:transparent; font-size:.72rem; text-decoration:underline; text-underline-offset:3px; white-space:nowrap; }
+ .matie-demo__transcript { height:clamp(354px,43svh,426px); margin:0; padding:20px; list-style:none; overflow:auto; overscroll-behavior:contain; font-size:.9rem; line-height:1.55; }
+ .matie-demo__lines { margin:0; padding:0; list-style:none; }
+ .matie-demo__prompt img { display:block; width:64px;height:44px;border-radius:6px; object-fit:cover; margin:0 0 5px auto; }
+ .matie-demo__lines > li { width:fit-content; text-wrap:pretty; overflow-wrap:anywhere; }
+ .matie-demo__transcript [data-demo-line][hidden] { display:none; }
+ .matie-demo__prompt { margin:0 0 14px auto; padding:9px 12px; max-width:94%; background:var(--demo-bubble); border-radius:12px 12px 3px 12px; }
+ .matie-demo__step { display:flex; align-items:baseline; gap:8px; margin:0 0 7px; font-size:.8rem; color:var(--demo-accent); }
+ .matie-demo__step span { font-size:.78rem; }
+ .matie-demo__reply { margin-top:12px; }
+ .matie-demo__window [data-demo-caret]::after { content:""; display:inline-block; width:2px; height:1em; margin-inline-start:3px; vertical-align:-.14em; background:var(--demo-accent); }
+ .matie-demo__composer {
+  display:grid; box-sizing:border-box; height:88px; grid-template-rows:minmax(0,1fr) 30px; gap:4px;
+  margin:0 16px 15px; padding:8px 12px;
+  border:1px solid #dcd8d1; border-radius:20px; background:#fff;
+  box-shadow:0 2px 7px #3427160c; font-size:.91rem; line-height:1.4;
+ }
+ .matie-demo__field { display:flex; align-items:flex-start; min-height:0; min-width:0; overflow:hidden; gap:7px; padding:0 2px; color:#706b64; overflow-wrap:anywhere; }
+ .matie-demo__composer[data-draft] .matie-demo__field { color:var(--demo-ink); }
+ .matie-demo__field [data-demo-input] {display:block;min-width:0;max-height:100%;overflow:auto;scrollbar-width:none;line-height:18px;}
+ .matie-demo__attachment {display:none;flex:0 0 25px;width:25px;height:24px;object-fit:cover;border-radius:4px;}
+ .matie-demo__composer[data-draft][data-has-photo] .matie-demo__attachment {display:block;}
+ .matie-demo__toolbar {display:flex;align-items:center;gap:8px;min-width:0;position:relative;}
+ .matie-demo__tool summary,.matie-demo__send {box-sizing:border-box;display:grid;place-items:center;width:30px;height:30px;}
+ .matie-demo__tool summary {list-style:none;cursor:pointer;border:1px solid #dcd8d0;border-radius:50%;color:#655f55;font:400 1.2rem/1 system-ui;}
+ .matie-demo__tool summary::-webkit-details-marker {display:none;}
+ .matie-demo__tool[open] summary,.matie-demo__tool summary:hover {background:#f1f4ee;}
+ .tool-menu {position:absolute;z-index:3;bottom:calc(100% + 7px);left:0;background:#fff;border:1px solid #d9dacf;border-radius:10px;padding:9px;box-shadow:0 4px 15px #2e362226;}
+ .sample-file {display:flex;align-items:center;gap:8px;font:inherit;font-size:.8rem;}
+ .sample-file {border:0;background:white;color:inherit;} .sample-file img {width:38px;height:38px;flex:none;border-radius:5px;object-fit:cover;}
+ .matie-demo__model {display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:.8rem;line-height:1.25;color:#56564b;white-space:nowrap;}
+ .matie-demo__tool summary:focus-visible {outline:2px solid var(--demo-accent);outline-offset:2px;}
+ .matie-demo__send { justify-self:end; display:grid; place-items:center; width:30px; height:30px; border-radius:8px; background:#f0ede8; color:#706b64; }
+ .matie-demo__composer:is([data-draft="ready"], [data-draft="sending"]) .matie-demo__send { background:var(--demo-accent); color:white; }
+ .matie-demo__composer[data-draft="sending"] .matie-demo__send { box-shadow:inset 0 2px 4px #0003; }
+ .matie-demo__start { display:flex; align-items:center; min-height:56px; margin:0; padding:6px 14px; border-top:1px solid #decfbc; background:#f8f1e7; font-size:.83rem; line-height:1.45; color:var(--ink-soft,#565452); }
+ .matie-demo__launch { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+ .matie-demo__launch a { display:inline-flex; align-items:center; gap:4px; min-height:44px; font-size:.9rem; color:var(--onboard-leaf); font-weight:650; text-underline-offset:3px; }
+ .matie-demo__tabs { --tab-size:44px; --tab-gap:2px; --tab-padding:3px; position:relative; display:flex; gap:var(--tab-gap); padding:var(--tab-padding); border:1px solid var(--onboard-line); border-radius:14px; background:#fffdf9; box-shadow:0 4px 10px #523a2015; }
+ .matie-demo__tabs::before { content:""; position:absolute; top:var(--tab-padding); left:var(--tab-padding); box-sizing:border-box; width:var(--tab-size); height:var(--tab-size); border:1px solid #bccfbd; border-radius:10px; background:#e9f1e8; pointer-events:none; transform:translateX(calc(var(--selected-tab,0) * (var(--tab-size) + var(--tab-gap)))); }
+ .matie-demo__tabs button { position:relative; display:grid; place-items:center; width:var(--tab-size); height:var(--tab-size); padding:0; border:0; border-radius:10px; color:var(--ink,#232324); background:transparent; }
+ .matie-demo__tabs img { display:block; width:24px; height:24px; object-fit:contain; }
+ .matie-demo__tab-name { position:absolute; z-index:2; bottom:calc(100% + 8px); left:50%; translate:-50% 0; visibility:hidden; width:max-content; padding:5px 9px; border-radius:7px; background:#294737; color:white; font-size:.75rem; pointer-events:none; }
+ .matie-demo__tabs button:is(:hover,:focus-visible) .matie-demo__tab-name { visibility:visible; }
+ .matie-demo :is(button,a):focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+ @media(prefers-reduced-motion:no-preference) {
+  .matie-demo__tabs::before { transition:transform 260ms cubic-bezier(.22,.75,.25,1); }
+  .matie-demo__transcript[data-playing] { animation:matie-demo-enter 250ms ease-out both; }
+  @keyframes matie-demo-enter { from { opacity:.3; } to { opacity:1; } }
+ }
+ @media(max-width:540px) { .matie-demo__transcript { height:394px; } }
+</style>

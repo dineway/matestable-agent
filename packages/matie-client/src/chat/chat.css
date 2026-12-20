@@ -1,0 +1,43 @@
+matie-reply { display:block; }
+matie-reply [data-reply-content]:not([data-rendered]) { white-space:pre-wrap; }
+.matie-markdown { overflow-wrap:anywhere; line-height:1.7; }
+.matie-markdown > :first-child { margin-top:0; }
+.matie-markdown > :last-child { margin-bottom:0; }
+.matie-markdown p { white-space:normal; margin-block:0 12px; }
+.matie-markdown :is(h1,h2,h3,h4,h5,h6) { font-family:inherit; font-size:1.08em; font-weight:600; line-height:1.4; margin-block:20px 8px; }
+.matie-markdown ul,.matie-markdown ol { padding-inline-start:24px; margin-block:8px 16px; }
+.matie-markdown li+li { margin-top:6px; }
+.matie-markdown a { color:var(--teal); text-decoration:underline; text-underline-offset:3px; }
+.matie-markdown pre { max-width:100%; overflow-x:auto; white-space:pre; overflow-wrap:normal; padding:12px; border-radius:8px; background:var(--surface-lavender); margin-block:12px; }
+.matie-markdown code { font-size:.9em; }
+.matie-markdown blockquote { margin-inline:0; padding-inline:16px; color:var(--ink-soft); }
+.matie-markdown table { border-collapse:collapse; display:block; max-width:100%; overflow:auto; font-size:.9em; }
+.matie-markdown th,.matie-markdown td { border-bottom:1px solid var(--line); padding:8px; text-align:start; min-width:100px; }
+.matie-markdown img:not([src]) { display:none; }
+.matie-shell .matie-composer,.matie-composer { display:grid; gap:10px; }
+.matie-shell .matie-composer .matie-composer-actions,.matie-composer-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin:0; }
+.matie-shell .matie-composer .matie-attach,.matie-composer .matie-attach { display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:8px; border:0; background:transparent; color:var(--purple-ink); font-size:13px; }
+.matie-composer-note { display:block; color:var(--ink-soft); line-height:1.5; font-size:12px; }
+.matie-attachments { display:flex; flex-wrap:wrap; gap:8px; list-style:none; padding:0; margin:0; }
+.matie-attachments li { display:flex; align-items:center; gap:8px; min-width:0; max-width:100%; border:1px solid var(--line); border-radius:8px; padding:4px 4px 4px 10px; font-size:13px; }
+.matie-attachments li>span { min-width:0; overflow-wrap:anywhere; }
+.matie-attachments small { color:var(--ink-soft); display:block; font-size:11px; }
+.matie-shell .matie-attachments button,.matie-attachments button { min-height:44px; min-width:44px; padding:8px; border:0; background:transparent; color:var(--ink-soft); }
+.matie-message-attachments { display:flex; flex-wrap:wrap; gap:8px 16px; margin-block:8px; }
+.matie-message-attachments a { font-size:13px; color:var(--teal); overflow-wrap:anywhere; min-height:44px; display:inline-flex; align-items:center; }
+.matie-message-meal { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-bottom:8px; }
+.matie-message-meal a { display:inline-flex; align-items:center; min-height:44px; color:var(--teal); text-decoration:underline; text-underline-offset:3px; }
+.matie-partial-label { display:block; margin-top:10px; color:var(--ink-soft); font-size:12px; }
+.matie-messages { overflow-anchor:none; scroll-behavior:auto; }
+.matie-shell .matie-composer textarea:focus-visible,.matie-composer button:focus-visible,.matie-messages:focus-visible { outline:2px solid var(--purple-ink); outline-offset: -2px; }
+@media(prefers-reduced-motion:reduce) { .matie-interview * { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+@media(max-width:480px) { .matie-composer .matie-attach { font-size:12px; padding-inline:0; } .matie-attachments { flex-direction:column; } .matie-attachments li>span { flex:1; } }
+
+.matie-composer { position:relative; }
+.matie-taste-mentions { position:absolute; bottom:100%; left:0; right:0; z-index:5; max-height:260px; overflow:auto; background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:8px; margin-bottom:8px; box-shadow:0 8px 30px #22232a18; }
+.matie-composer .matie-taste-mentions button { display:flex; align-items:center; justify-content:flex-start; gap:12px; width:100%; border:0; border-radius:10px; padding:12px; text-align:left; color:var(--ink); background:transparent; font-size:14px; }
+.matie-composer .matie-taste-mentions button[aria-selected=true],.matie-composer .matie-taste-mentions button:hover { background:var(--surface-lavender); color:var(--purple-ink); }
+
+matie-reply[data-streaming] .matie-markdown > p:last-child:not(:empty)::after {
+ content:""; display:inline-block; height:1em; width:2px; margin-inline-start:3px; vertical-align:-.12em; background:var(--purple-ink);
+}

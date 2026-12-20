@@ -1,0 +1,251 @@
+{
+  "name": "@matestable/matie-client-sdk",
+  "version": "0.2.0",
+  "description": "Native Astro components and typed HTTP clients for Matie Taste Agents",
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "migrations",
+    "scripts",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE",
+    "docs",
+    "assets",
+    "asset-manifest.json"
+  ],
+  "exports": {
+    "./taste": {
+      "types": "./dist/taste/index.d.ts",
+      "import": "./dist/taste/index.js"
+    },
+    "./icons": {
+      "types": "./dist/icons.d.ts",
+      "import": "./dist/icons.js"
+    },
+    "./taste.css": "./dist/styles/taste.css",
+    "./tokens.css": "./dist/styles/tokens.css",
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/http.d.ts",
+      "import": "./dist/http.js"
+    },
+    "./personal/client": {
+      "types": "./dist/personal/client.d.ts",
+      "import": "./dist/personal/client.js"
+    },
+    "./personal.css": "./dist/styles/personal.css",
+    "./travel/TravelPlayground.css": "./dist/travel/TravelPlayground.css",
+    "./travel/TravelPanels.css": "./dist/travel/TravelPanels.css",
+    "./travel/location": {
+      "types": "./dist/travel/location.d.ts",
+      "import": "./dist/travel/location.js"
+    },
+    "./garden.css": "./dist/playground/MatiePlayground.css",
+    "./garden/scene": {
+      "types": "./dist/playground/park-scene.d.ts",
+      "import": "./dist/playground/park-scene.js"
+    },
+    "./official-playground.css": "./dist/styles/official-playground.css",
+    "./avatar.css": "./dist/avatar/MatieMascot.css",
+    "./markdown": {
+      "types": "./dist/chat/markdown.d.ts",
+      "import": "./dist/chat/markdown.js"
+    },
+    "./chat.css": "./dist/chat/chat.css",
+    "./browser/chat-reading": {
+      "types": "./dist/chat/reading.d.ts",
+      "import": "./dist/chat/reading.js"
+    },
+    "./character.css": "./dist/styles/Character.css",
+    "./identity-share.css": "./dist/IdentityShare.css",
+    "./avatar/dom": {
+      "types": "./dist/avatar/dom.d.ts",
+      "import": "./dist/avatar/dom.js"
+    },
+    "./official-client": {
+      "types": "./dist/official/client.d.ts",
+      "import": "./dist/official/client.js"
+    },
+    "./maps/vite": {
+      "types": "./dist/maps/vite.d.ts",
+      "import": "./dist/maps/vite.js"
+    },
+    "./maps": {
+      "types": "./dist/maps/index.d.ts",
+      "import": "./dist/maps/index.js"
+    },
+    "./maps.css": "./dist/maps/markers.css",
+    "./personal": {
+      "types": "./dist/personal/index.d.ts",
+      "import": "./dist/personal/index.js"
+    },
+    "./travel": {
+      "types": "./dist/travel/index.d.ts",
+      "import": "./dist/travel/index.js"
+    },
+    "./assets": {
+      "types": "./scripts/install-assets.d.mts",
+      "import": "./scripts/install-assets.mjs"
+    },
+    "./upgrade": {
+      "types": "./scripts/prepare-upgrade.d.mts",
+      "import": "./scripts/prepare-upgrade.mjs"
+    },
+    "./fonts.css": "./dist/styles/fonts.css",
+    "./travel.css": "./dist/styles/travel.css",
+    "./components/IdentityIcon.astro": "./src/IdentityIcon.astro",
+    "./components/MatieMascot.astro": "./src/avatar/MatieMascot.astro",
+    "./components/TasteCabinets.astro": "./src/taste/TasteCabinets.astro",
+    "./components/TasteDocumentEditor.astro": "./src/taste/TasteDocumentEditor.astro",
+    "./components/InlineTasteField.astro": "./src/taste/InlineTasteField.astro",
+    "./taste/environment": {
+      "types": "./dist/taste/environment.d.ts",
+      "import": "./dist/taste/environment.js"
+    },
+    "./browser/drafts": {
+      "types": "./dist/browser/drafts.d.ts",
+      "import": "./dist/browser/drafts.js"
+    },
+    "./components/PersonalMaintenanceConnections.astro": "./src/personal/PersonalMaintenanceConnections.astro",
+    "./components/PersonalData.astro": "./src/personal/PersonalData.astro",
+    "./components/PersonalMaintenanceStatus.astro": "./src/personal/PersonalMaintenanceStatus.astro",
+    "./components/PersonalChatTurn.astro": "./src/personal/PersonalChatTurn.astro",
+    "./components/PersonalSettings.astro": "./src/personal/PersonalSettings.astro",
+    "./components/MealEvidence.astro": "./src/personal/MealEvidence.astro",
+    "./components/PersonalX.astro": "./src/personal/PersonalX.astro",
+    "./components/PersonalTaste.astro": "./src/personal/PersonalTaste.astro",
+    "./components/PersonalRunnerConnections.astro": "./src/personal/PersonalRunnerConnections.astro",
+    "./components/PersonalMealResult.astro": "./src/personal/PersonalMealResult.astro",
+    "./components/PersonalGameMediaSettings.astro": "./src/personal/PersonalGameMediaSettings.astro",
+    "./components/TravelPanel.astro": "./src/travel/TravelPanel.astro",
+    "./components/TravelIcon.astro": "./src/travel/TravelIcon.astro",
+    "./components/TravelArt.astro": "./src/travel/TravelArt.astro",
+    "./components/MatiePlayground.astro": "./src/playground/MatiePlayground.astro",
+    "./components/ReplyAuthor.astro": "./src/chat/ReplyAuthor.astro",
+    "./components/ChatAction.astro": "./src/chat/ChatAction.astro",
+    "./components/ReplyMarkdown.astro": "./src/chat/ReplyMarkdown.astro",
+    "./components/PersonalChat.astro": "./src/personal/PersonalChat.astro",
+    "./components/MealConstraint.astro": "./src/personal/MealConstraint.astro",
+    "./components/PersonalMealForm.astro": "./src/personal/PersonalMealForm.astro",
+    "./components/MealGoal.astro": "./src/personal/MealGoal.astro",
+    "./components/PersonalPlayground.astro": "./src/personal/PersonalPlayground.astro",
+    "./components/PersonalPublicPlayground.astro": "./src/personal/PersonalPublicPlayground.astro",
+    "./components/PersonalMatie.astro": "./src/personal/PersonalMatie.astro",
+    "./components/TravelDiary.astro": "./src/travel/TravelDiary.astro",
+    "./components/TravelImage.astro": "./src/travel/TravelImage.astro",
+    "./components/TravelVenueImage.astro": "./src/travel/TravelVenueImage.astro",
+    "./components/DiaryFigure.astro": "./src/travel/DiaryFigure.astro",
+    "./components/TravelRewards.astro": "./src/travel/TravelRewards.astro",
+    "./components/TravelPlayground.astro": "./src/travel/TravelPlayground.astro",
+    "./components/TravelActivity.astro": "./src/travel/TravelActivity.astro",
+    "./components/Journey.astro": "./src/travel/Journey.astro",
+    "./components/JourneyPicker.astro": "./src/travel/JourneyPicker.astro",
+    "./components/PrepareTrip.astro": "./src/travel/PrepareTrip.astro",
+    "./components/TripStatus.astro": "./src/travel/TripStatus.astro",
+    "./components/TravelMap.astro": "./src/travel/TravelMap.astro",
+    "./components/RewardCard.astro": "./src/travel/RewardCard.astro",
+    "./components/IdentityShare.astro": "./src/IdentityShare.astro",
+    "./browser/reply": {
+      "types": "./dist/chat/reply-controller.d.ts",
+      "import": "./dist/chat/reply-controller.js"
+    },
+    "./browser/environment": {
+      "types": "./dist/browser/environment.d.ts",
+      "import": "./dist/browser/environment.js"
+    },
+    "./components/StandalonePlayground.astro": "./src/playground/StandalonePlayground.astro",
+    "./components/PersonalGamePanel.astro": "./src/personal/PersonalGamePanel.astro",
+    "./components/PersonalGameMenu.astro": "./src/personal/PersonalGameMenu.astro",
+    "./components/AvatarPicker.astro": "./src/avatar/AvatarPicker.astro",
+    "./avatar/picker": {
+      "types": "./dist/avatar/picker.d.ts",
+      "import": "./dist/avatar/picker.js"
+    },
+    "./avatar/controller": {
+      "types": "./dist/avatar/avatar-picker-controller.d.ts",
+      "import": "./dist/avatar/avatar-picker-controller.js"
+    },
+    "./components/CharacterTheme.astro": "./src/avatar/CharacterTheme.astro",
+    "./components/PersonalAvatarSettings.astro": "./src/personal/PersonalAvatarSettings.astro",
+    "./components/PersonalConsolidation.astro": "./src/personal/PersonalConsolidation.astro",
+    "./components/TasteConnections.astro": "./src/taste/TasteConnections.astro",
+    "./components/TasteMaintenanceStatus.astro": "./src/taste/TasteMaintenanceStatus.astro",
+    "./components/DataPortability.astro": "./src/personal/DataPortability.astro",
+    "./avatar/pet": {
+      "types": "./dist/avatar/pet.d.ts",
+      "import": "./dist/avatar/pet.js"
+    },
+    "./components/PersonalPet.astro": "./src/personal/PersonalPet.astro",
+    "./components/ConversationContext.astro": "./src/chat/ConversationContext.astro",
+    "./components/ChatSearchResults.astro": "./src/chat/ChatSearchResults.astro",
+    "./components/TasteStartingPoint.astro": "./src/taste/TasteStartingPoint.astro",
+    "./components/PlaygroundCharacter.astro": "./src/playground/PlaygroundCharacter.astro",
+    "./components/Onboard.astro": "./src/onboarding/Onboard.astro",
+    "./onboarding": {
+      "types": "./dist/onboarding/controller.d.ts",
+      "import": "./dist/onboarding/controller.js"
+    },
+    "./onboarding/checkpoint": {
+      "types": "./dist/onboarding/checkpoint.d.ts",
+      "import": "./dist/onboarding/checkpoint.js"
+    },
+    "./components/MessageActions.astro": "./src/chat/MessageActions.astro",
+    "./browser/message-actions": {
+      "types": "./dist/chat/message-actions-controller.d.ts",
+      "import": "./dist/chat/message-actions-controller.js"
+    }
+  },
+  "sideEffects": [
+    "**/*.css",
+    "**/*.astro",
+    "./src/**/*-controller.ts",
+    "./src/onboarding/controller.ts",
+    "./src/onboarding/agent-preview.ts",
+    "./src/playground/garden.ts",
+    "./src/playground/flower-garden.ts",
+    "./dist/**/*-controller.js",
+    "./dist/onboarding/controller.js",
+    "./dist/onboarding/agent-preview.js",
+    "./dist/playground/garden.js",
+    "./dist/playground/flower-garden.js"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@matestable/matie-contracts": "workspace:*",
+    "streaming-markdown": "0.2.15",
+    "maplibre-gl": "6.11.2"
+  },
+  "peerDependencies": {
+    "astro": "^7.0.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3"
+  },
+  "bin": {
+    "matie-assets": "./scripts/install-assets.mjs",
+    "matie-upgrade": "./scripts/prepare-upgrade.mjs"
+  },
+  "peerDependenciesMeta": {
+    "astro": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://matestable.com/matie/onboard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dineway/matestable-agent.git",
+    "directory": "packages/matie-client"
+  },
+  "bugs": {
+    "url": "https://github.com/dineway/matestable-agent/issues"
+  }
+}

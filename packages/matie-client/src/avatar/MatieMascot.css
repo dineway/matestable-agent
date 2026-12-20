@@ -1,0 +1,88 @@
+.matie-mascot {
+ display: inline-block;
+ position: relative;
+ width: 56px;
+ height: 56px;
+ flex-shrink: 0;
+ vertical-align: middle;
+ overflow: hidden;
+}
+.matie-mascot--small { width: 32px; height: 32px; }
+.matie-mascot > img {
+ display: block !important;
+ width: 100% !important;
+ height: 100% !important;
+ object-fit: contain !important;
+ border-radius: 0 !important;
+ background: none !important;
+}
+.matie-mascot[data-sprite] > img {
+ position: absolute !important;
+ opacity: 0 !important;
+ pointer-events: none;
+}
+.matie-mascot[data-sprite]::before {
+ content: "";
+ display: block;
+ width: 92.3077%;
+ height: 100%;
+ margin: auto;
+ background-image: var(--matie-sheet);
+ background-size: 800% var(--matie-rows);
+ background-position: 0 var(--matie-row);
+ background-repeat: no-repeat;
+ animation: matie-idle 1.1s step-end infinite;
+ image-rendering: auto;
+}
+.matie-mascot[data-paused]::before { animation-play-state: paused; }
+.matie-mascot[data-state^="running-"]::before {
+ animation-name: matie-run;
+ animation-duration: .72s;
+ animation-timing-function: steps(8);
+}
+@keyframes matie-run {
+ from { background-position-x: 0; }
+ to { background-position-x: 114.285714%; }
+}
+.matie-mascot[data-state=working]::before { animation-name: matie-six; animation-duration: .82s; }
+.matie-mascot[data-state=waiting]::before,
+.matie-mascot[data-state=review]::before { animation-name: matie-six; animation-duration: 1.03s; }
+.matie-mascot[data-state=waving]::before { animation-name: matie-wave; animation-duration: .7s; }
+.matie-mascot[data-state=failed]::before { animation-name: matie-eight; animation-duration: 1.22s; }
+@keyframes matie-idle {
+ 0%, 100% { background-position-x: 0; }
+ 25.455% { background-position-x: 14.285714%; }
+ 35.455% { background-position-x: 28.571429%; }
+ 45.455% { background-position-x: 42.857143%; }
+ 58.182% { background-position-x: 57.142857%; }
+ 70.909% { background-position-x: 71.428571%; }
+}
+@keyframes matie-six {
+ 0%, 100% { background-position-x: 0; }
+ 15% { background-position-x: 14.285714%; }
+ 30% { background-position-x: 28.571429%; }
+ 45% { background-position-x: 42.857143%; }
+ 60% { background-position-x: 57.142857%; }
+ 75% { background-position-x: 71.428571%; }
+}
+@keyframes matie-wave {
+ 0%, 100% { background-position-x: 0; }
+ 20% { background-position-x: 14.285714%; }
+ 40% { background-position-x: 28.571429%; }
+ 60% { background-position-x: 42.857143%; }
+}
+@keyframes matie-eight {
+ 0%, 100% { background-position-x: 0; }
+ 11.5% { background-position-x: 14.285714%; }
+ 23% { background-position-x: 28.571429%; }
+ 34.5% { background-position-x: 42.857143%; }
+ 46% { background-position-x: 57.142857%; }
+ 57.5% { background-position-x: 71.428571%; }
+ 69% { background-position-x: 85.714286%; }
+ 80.5% { background-position-x: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .matie-mascot[data-sprite]::before { animation: none; background-position: 0 0; }
+}
+.matie-assistant-heading { display: flex; align-items: center; gap: 12px; }
+.matie-assistant-heading h2 { margin: 0; }

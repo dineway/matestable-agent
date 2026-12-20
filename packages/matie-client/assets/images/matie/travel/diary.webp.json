@@ -1,0 +1,5 @@
+{
+  "prompt": "Make the matching TRAVEL DIARY inventory sprite for the same cozy illustrated game set as the supplied satchel (style reference only). Draw exactly one closed pocket journal, portrait proportions at a gentle three-quarter angle, visible thick cream page block on the right and bottom, a prominent warm sage-green cloth front cover and honey-brown leather binding along the left, one little russet ribbon bookmark at the bottom. Front cover should be clearly a book cover, undecorated except tiny blind-embossed leaf. No buckle, flap, bag handle, pencil, lettering, shadows outside the item, or accompanying objects. Match the supplied vintage hand-painted gouache illustration, restrained warm dark-brown outline, soft modelled highlights and fine paint grain. Readable as a BOOK at 25 pixels. One centered, uncropped sprite with even transparent margin in square image. Transparent background, no ground.",
+  "tool": "imagegen",
+  "styleReference": "collectors-satchel.webp"
+}

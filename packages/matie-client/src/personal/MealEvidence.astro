@@ -1,0 +1,12 @@
+---
+import type { MealDecision } from "@matestable/matie-contracts/meal";
+interface Props { items: Array<{ sourceId: string; quote: string }>; sources: MealDecision["sources"] }
+const { items, sources } = Astro.props;
+const sourceMap = new Map(sources.map(source => [source.id, source]));
+---
+<details class="personal-meal-sources"><summary>See the evidence</summary>{items.map(item => {
+ const source = sourceMap.get(item.sourceId);
+ return <blockquote><p>{item.quote}</p>{source?.url ? <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title || "Published source"}</a> : <span>{source?.title ?? "Source unavailable"}</span>}
+  <small>{source?.scope.includes("RECOMMENDATION") ? "A diner’s published account; current conditions may differ." : source?.scope.includes("HOURS") ? "Published hours, not a live availability check." : source?.scope.includes("MENU") ? "Published menu; prices and availability may have changed." : "Published restaurant information; not independently verified."}</small>
+ </blockquote>;
+})}</details>

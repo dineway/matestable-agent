@@ -1,0 +1,55 @@
+.mate-avatar-cluster {
+  width: var(--avatar-size); height: var(--avatar-size); min-width:44px; min-height:44px; padding: 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--ink, #232326); cursor: zoom-in;
+}
+.mate-avatar-cluster__main { position:absolute; inset:0; width:100%; height:100%; padding:0; border:0; border-radius:50%; background:transparent; cursor:zoom-in; }
+.mate-avatar-cluster__face { position:absolute; left:50%; top:50%; width:var(--avatar-size); height:var(--avatar-size); transform:translate(-50%,-50%); display:grid; place-items:center; border-radius:50%; overflow:hidden; background:var(--surface,white); pointer-events:none; }
+.mate-avatar-cluster__face--primary { z-index:10; border:2px solid var(--purple,#7661d2); box-shadow:0 2px 8px #23232630; }
+.mate-avatar-cluster__face--satellite { left:calc(50% + var(--avatar-size) * var(--satellite-x)); top:calc(50% + var(--avatar-size) * var(--satellite-y)); width:calc(var(--avatar-size) * var(--satellite-size)); height:calc(var(--avatar-size) * var(--satellite-size)); box-shadow:0 1px 4px #23232626; pointer-events:auto; }
+.mate-avatar-cluster__face--satellite > :is(a,button) { display:block; position:relative; width:100%; height:100%; }
+.mate-avatar-cluster__face[hidden] { display:none; }
+.mate-avatar-cluster__face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.mate-avatar-cluster__count { position:absolute; z-index:11; left:calc(50% + var(--avatar-size) * .23); top:calc(50% + var(--avatar-size) * .23); min-width:24px; padding:3px 5px; border-radius:99px; background:var(--ink,#232326); color:white; box-shadow:0 0 0 2px white; font:650 11px/1.2 var(--sans,sans-serif); pointer-events:none; }
+.mate-avatar-cluster__main:focus-visible { outline: 3px solid var(--teal, #267a89); outline-offset: -3px; }
+.maplibregl-marker.mate-avatar-dot { background: var(--purple, #7661d2); border: 0; box-shadow: none; }
+.mate-avatar-dot > * { display: none; }
+.map-mate-hover { position: absolute; z-index: 2100; max-width: min(390px, calc(100% - 16px)); padding: 12px 14px; background: var(--surface, white); border: 1px solid var(--line, #e4e4e7); border-radius: 12px; box-shadow: 0 4px 16px #23232620; pointer-events: none; font-family: var(--sans, sans-serif); }
+.map-mate-hover[hidden] { display: none; }
+.map-mate-identity { min-width: 0; }
+.map-mate-identity__name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; line-height: 1.5; color: var(--ink, #232326); }
+.map-mate-identity__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 3px; font-size: 12px; line-height: 1.6; color: var(--ink-soft, #626269); }
+.map-mate-hover__cluster { margin-top: 6px; font-size: 11px; color: var(--ink-soft, #626269); }
+
+
+/* Keep the human, assistant and selected marker in the same map view. */
+.map-mate-selection{position:absolute;z-index:2500;left:12px;top:12px;display:flex;flex-direction:column;width:min(320px,calc(100% - 76px));max-height:calc(100% - 24px);overflow:hidden;padding:16px;margin:0;border:1px solid var(--line);border-radius:var(--radius-card);background:var(--surface);color:var(--ink);font:14px/1.5 var(--sans)}
+@media(max-width:600px){
+ .map-mate-selection,.ask-city .city-mate-map-host .city-mate-card{left:8px;right:8px;bottom:8px;top:auto;width:auto;max-height:min(55dvh,calc(100% - 100px))}
+ .map-mate-selection,.ask-city .city-mate-map-host .city-mate-card{padding:12px}
+}
+.map-mate-selection[hidden]{display:none}
+.map-mate-selection__header{display:flex;flex-shrink:0;align-items:flex-start;gap:12px;padding-right:32px}
+.map-mate-selection__body{min-height:0;overflow:auto;overscroll-behavior:contain;margin-top:12px;scrollbar-width:thin}
+.map-mate-selection__body .map-mate-work{margin-top:0}
+.map-mate-selection__header>img{width:48px;height:48px;object-fit:cover;border-radius:50%;flex:none}
+.map-mate-selection__close{position:absolute;right:2px;top:2px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--ink-soft);font-size:24px;cursor:pointer}
+.map-mate-identity__name{display:block;font-size:16px;line-height:1.4;font-weight:650;overflow-wrap:anywhere}
+.map-mate-identity__meta{display:block;font-size:12px;line-height:1.5;margin-top:4px}
+.map-mate-work{display:grid;gap:6px;margin-top:14px;font-size:13px;line-height:1.55}.map-mate-work:empty{display:none}
+.map-mate-work small,.map-mate-work-loading{font-size:12px;color:var(--ink-soft)}
+.map-mate-work a{color:var(--teal);text-decoration:underline;text-underline-offset:3px}
+.map-mate-work blockquote{margin:0;color:var(--ink)}
+.map-mate-actions{display:grid;flex-shrink:0;gap:0;margin-top:8px}
+.map-mate-actions .map-mate-assistant-link{display:flex;align-items:center;gap:10px;padding:12px 0 0;border-top:1px solid var(--line);min-height:60px;text-decoration:none;color:var(--purple-ink)}
+.map-mate-assistant-link img{width:24px;height:24px;object-fit:contain;background:var(--surface-lavender);border-radius:50%;flex:none}
+.map-mate-assistant-link>span:not(.matie-mascot){display:grid;gap:4px;min-width:0}.map-mate-assistant-link strong{font-size:13px;font-weight:600;overflow-wrap:anywhere}.map-mate-assistant-link small{color:var(--ink-soft);font-size:12px}
+.map-mate-selection a:focus-visible,.map-mate-selection button:focus-visible{outline:2px solid var(--teal);outline-offset: -2px}
+
+.map-mate-identity__social { display:inline-flex; align-items:center; min-height:32px; color:var(--teal); font-size:12px; overflow-wrap:anywhere; }
+
+.map-mate-social{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin-top:8px}
+.map-mate-social a,.map-mate-social button{min-height:44px;display:inline-flex;align-items:center;padding:0;border:0;background:transparent;color:var(--teal);font:inherit;cursor:pointer}
+.map-mate-social button{font-weight:600}
+.map-mate-social [hidden]{display:none}
+.map-mate-follow-status{width:100%;font-size:12px;color:var(--ink-soft)}
+.map-mate-follow-status:empty,.profile-follow-status:empty{display:none}

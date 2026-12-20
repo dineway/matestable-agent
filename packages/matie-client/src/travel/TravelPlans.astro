@@ -1,0 +1,21 @@
+---
+import type { TravelTrip, TravelState } from "@matestable/matie-contracts/travel/types";
+import { questionHref, type TravelEnvironment } from "./native-environment.ts";
+import TravelIcon from "./TravelIcon.astro";
+interface Props { state: TravelState; trip: TravelTrip; environment: TravelEnvironment }
+const { trip, state, environment } = Astro.props;
+const visited = trip.plan.stops.slice(0, trip.visitedStops);
+const last = visited.at(-1)?.venue;
+const canPack = !state.activeTrip && !state.unavailableReason && last?.city === trip.plan.home.city;
+const chat = questionHref(environment, trip.id, Astro.url);
+---
+{state.owner && last && <div class="travel-plans">
+ {chat && <a class="travel-action" href={chat}><TravelIcon name="diary" size={18} />Ask {state.name} about it</a>}
+ {canPack && <details>
+  <summary>Plan another outing</summary>
+  <p>Back to {last.name}, or somewhere similar? Review your bag before leaving.</p>
+  <div>{(["again","similar"] as const).map(mode => <button type="button" data-open-packing data-visit-id={last.id} data-visit-name={last.name} data-visit-mode={mode}>
+   {mode === "again" ? "Visit again" : "Try a similar place"}
+  </button>)}</div>
+ </details>}
+</div>}

@@ -1,0 +1,19 @@
+---
+import type { PersonalGameShowcase } from "@matestable/matie-contracts/travel/personal-game";
+import type { TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatieClient } from "../http.ts";
+import type { PersonalEnvironment } from "./native-environment.ts";
+import PlaygroundCharacter from "../playground/PlaygroundCharacter.astro";
+import MatiePlayground from "../playground/MatiePlayground.astro";
+import TravelPlayground from "../travel/TravelPlayground.astro";
+interface Props { state: PersonalGameShowcase; client: MatieClient; environment: PersonalEnvironment }
+const { state, client, environment } = Astro.props;
+const publicState = (query: string) => client.request<TravelState>(`travel/showcase${query ? `?${query}` : ""}`);
+---
+<section class="personal-world matie-viewer" aria-label={`${state.name}'s Playground`}>
+ <div class="matie-viewer__stage matie-viewer__stage--travel">
+  <PlaygroundCharacter personal image={state.avatar} name={state.name} />
+  <TravelPlayground {state} image={state.avatar} {client} {publicState} environment={{ ...environment, writable: false }} />
+  <slot name="scene"><MatiePlayground /></slot>
+ </div>
+</section>

@@ -1,0 +1,37 @@
+---
+import PersonalPet from "./PersonalPet.astro";
+import AvatarPicker from "../avatar/AvatarPicker.astro";
+import CharacterTheme from "../avatar/CharacterTheme.astro";
+import { jsonScript } from "../browser/environment.ts";
+import type { AvatarChoice, PersonalAvatarView } from "../avatar/picker.ts";
+import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { MatieClient } from "../http.ts";
+import { errorMessage } from "../browser/environment.ts";
+import type { PersonalEnvironment } from "./native-environment.ts";
+interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment }
+const { state, client, environment } = Astro.props;
+let library: AvatarChoice[] = [], error = "", available = false, petAvailable = false, view: PersonalAvatarView | undefined;
+try {
+ const capabilities = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities;
+ available = capabilities.includes("avatars"); petAvailable = capabilities.includes("codex-pet");
+ if (available) { library = await client.request<AvatarChoice[]>("avatars"); view = await client.request<PersonalAvatarView>("avatar"); }
+} catch (reason) { error = errorMessage(reason); }
+const saved = view ?? { version: state.settings.version, character: state.settings.character.avatar };
+---
+<matie-personal-avatar class="personal-avatar-settings" aria-label="Avatar settings" data-writable={state.writable}>
+ <script type="application/json" data-avatar-view set:html={jsonScript(view ?? null)} />
+ <h2>Avatar</h2>
+ {available ? <>
+  <nav class="personal-subnav" aria-label="Avatar source"><button type="button" data-avatar-mode="library" aria-pressed="true">Library</button><button type="button" data-avatar-mode="upload" aria-pressed="false">Upload</button><button type="button" data-avatar-mode="create" aria-pressed="false">Create with AI</button></nav>
+  <div data-avatar-picker><AvatarPicker {saved} {library} {environment} statePath="avatar" disabled={!state.writable} libraryError={error} /></div>
+  <div data-avatar-create hidden><CharacterTheme theme={view?.creation?.theme ?? state.settings.character.creationTheme ?? "A curious bird with a notebook"} generating={view?.creation?.state === "running"} failed={view?.creation?.state === "failed"} message={view?.creation?.error} illustrated={Boolean(view?.illustration)} disabled={!state.writable} />
+   <p class="personal-caption">Create an illustration with your own image model. For an animated Codex Pet, ask your Matie skill to create a compatible sheet, then upload it here.</p>
+   <a href={environment.homeHref + (environment.homeHref.includes("?") ? "&" : "?") + "view=connections"}>Connections &amp; models</a>
+  </div>
+  <p role="alert" class="personal-error" data-personal-avatar-error hidden></p>
+  <button type="button" data-refresh-avatar>Refresh avatar library</button>
+ </> : <p role="status">{error || "Update this Site to use its own avatar library and uploads. Your current avatar is kept."}</p>}
+ <PersonalPet supported={petAvailable} />
+</matie-personal-avatar>
+<script>import "./avatar-settings-controller.ts";</script>
+<style>matie-personal-avatar { display:block; } .personal-avatar-settings { margin-top:32px; padding-top:28px; border-top:1px solid var(--line); }</style>

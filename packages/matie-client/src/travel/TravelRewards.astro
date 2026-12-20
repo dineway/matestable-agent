@@ -1,0 +1,49 @@
+---
+import "./elements.css";
+import type { TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import type { MatieClient } from "../http.ts";
+import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import TravelArt from "./TravelArt.astro";
+import RewardShelf from "./RewardShelf.astro";
+import { rewardTabs as tabs, rewardFilters as filters, rewardPage, type RewardPage } from "./reward-pages.ts";
+interface Props { state: TravelState; image?: MatieAvatar | null; environment: TravelEnvironment; client: Pick<MatieClient, "request">; publicState?: (query: string) => Promise<TravelState> }
+const { state, image, environment, client, publicState } = Astro.props;
+const params = Astro.url.searchParams;
+const category = (state.owner && tabs.find(item => item.id === params.get("rewardCategory"))) || tabs[3];
+const tab = category.id;
+const selectedFilter = filters.find(item => item.id === params.get("rewardFilter")) ?? filters[0];
+const filter = tab === "collection" ? selectedFilter.id : tab;
+const cursor = params.get("rewardCursor");
+const complete = !cursor && state.rewardCursor === null;
+const kinds = complete ? [...(state.owner ? tabs.slice(0, 3).map(item => item.id) : []), ...filters.map(item => item.id)] : [filter];
+let page: RewardPage = { items: [], cursor: null }, error = "";
+if (!complete) {
+ try {
+  const query = new URLSearchParams({ kind: filter, ...(cursor ? { cursor } : {}) }).toString();
+  if (state.owner) page = await client.request(`travel/rewards/?${query}`);
+  else {
+   const result = publicState && (cursor || filter !== "collection") ? await publicState(query) : state;
+   page = { ...rewardPage(result.rewards, filter), cursor: result.rewardCursor ?? null };
+  }
+ } catch (reason) { error = errorMessage(reason); }
+}
+const pending = (complete ? state.rewards : page.items).some(item => item.status === "pending");
+const href = (category: string) => {
+ const url = new URL(travelHref(environment, "rewards"), "https://matie.invalid");
+ for (const key of ["reward", "rewardFilter", "rewardCursor"]) url.searchParams.delete(key);
+ url.searchParams.set("rewardCategory", category);
+ return url.pathname + url.search;
+};
+---
+<matie-region class="travel-rewards" data-category={tab} data-matie-region="travel-rewards" data-poll={pending ? 15000 : undefined}>
+ <p role="alert" class="travel-error" data-region-error hidden={!error}>{error}</p>
+ {state.owner ? <nav class="travel-tabs" aria-label="Reward categories">{tabs.map(item =>
+  <a data-reward-tab={item.id} href={href(item.id)} aria-current={tab === item.id ? "page" : undefined}>
+   <TravelArt name={item.art} size={32} />{item.name}
+  </a>)}</nav> : <h3>{state.name}’s collection</h3>}
+ {kinds.map(kind => <RewardShelf {state} {image} {environment} {kind} {cursor} {error} active={kind === filter}
+  page={complete ? rewardPage(state.rewards, kind) : page} rewardId={params.get("reward")} />)}
+</matie-region>
+<script>import "../browser/region-controller.ts";</script>

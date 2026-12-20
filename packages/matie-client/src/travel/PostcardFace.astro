@@ -1,0 +1,47 @@
+---
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import PostcardArt from "./PostcardArt.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import { travelDay } from "./presentation.ts";
+interface Props { reward: TravelReward; name: string; image?: MatieAvatar | null; opened?: boolean }
+const { reward, name, image, opened = false } = Astro.props;
+const city = reward.diaryPreview?.cityName || "the road";
+const seed = Array.from([reward.diaryPreview?.city, reward.venueName, reward.id, reward.createdAt].join("|"))
+ .reduce((n, c) => Math.imul(n ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const date = travelDay(reward.createdAt);
+---
+<div class="travel-postcard-face" data-edition={seed % 4} data-opened={opened || undefined}>
+ <div class="travel-postcard-scene">
+  <div class="travel-postcard-lettering" data-long={city.length > 13 || undefined}>
+   <span>Greetings from</span>
+   <strong>{city}</strong>
+   <svg viewBox="0 0 180 12" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true">
+    <path d="M3 10Q64-3 177 6" stroke-width="2.4"/><path d="M35 10Q100 2 145 8" />
+   </svg>
+  </div>
+  <PostcardArt {reward} {seed} />
+  <div class="travel-postcard-mark" aria-hidden="true">
+   <div class="travel-postcard-stamp">
+    <MatieMascot image={reward.diaryPreview?.character ?? image} {name} state={seed % 2 ? "waving" : "idle"} />
+    <span>MATIE POST</span>
+   </div>
+   <svg viewBox="0 0 174 82" fill="none" stroke="currentColor" stroke-width="2">
+    <path d="M6 26q15-9 32 0t32 0 30 0M5 36q15-9 32 0t32 0 30 0M4 46q15-9 32 0t32 0 30 0M3 56q15-9 32 0t32 0 30 0"/>
+    <circle cx="134" cy="41" r="36" /><circle cx="134" cy="41" r="30" stroke-dasharray="2 2" />
+    <path d="M110 38l48-12-25 32-3-15-20-5Zm20 5 28-17" stroke-linejoin="round"/>
+   </svg>
+  </div>
+  <div class="travel-postcard-note">
+   {opened && reward.text ? <p>{reward.text}</p> : <h3>{reward.title}</h3>}
+  </div>
+  <div class="travel-postcard-sender">
+   <span>— {name}</span>
+   <time datetime={reward.createdAt}>{date}</time>
+  </div>
+  {reward.venueName && <div class="travel-postcard-origin">
+   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22Q4 13 4 9A8 8 0 0 1 20 9Q20 13 12 22Z"/><circle cx="12" cy="9" r="3"/></svg>
+   {reward.venueName}
+  </div>}
+ </div>
+</div>

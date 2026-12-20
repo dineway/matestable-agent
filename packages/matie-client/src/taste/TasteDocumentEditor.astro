@@ -1,0 +1,47 @@
+---
+import type { TasteDocument } from "@matestable/matie-contracts/taste-ui";
+import { tasteCabinets } from "@matestable/matie-contracts/taste-cabinets";
+import IdentityIcon from "../IdentityIcon.astro";
+import InlineTasteField from "./InlineTasteField.astro";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import type { TasteEnvironment } from "./environment.ts";
+interface Props { document: TasteDocument; environment: TasteEnvironment }
+const { document, environment } = Astro.props;
+const cabinet = document.id;
+const source = tasteCabinets.find(item => item.id === cabinet);
+// Keep navigation and editing in the same stable order throughout an edit.
+const fields = source ? [...document.fields].sort((a, b) => Number(!!b.value.trim()) - Number(!!a.value.trim())) : document.fields;
+---
+<matie-taste-document class="taste-document" data-matie-environment data-matie-region={`taste-${cabinet}`} data-cabinet={cabinet} data-pending={document.pending || undefined}>
+ <script type="application/json" data-matie-config set:html={jsonScript(environment)} />
+ <header class="taste-document-heading">
+  <div class="taste-document-title">
+   {cabinet !== "writing" && <a class="taste-icon-action" aria-label="Back to Taste" href={environment.overviewHref}><IdentityIcon name="arrow" /></a>}
+   <IdentityIcon name={source?.icon ?? (cabinet === "writing" ? "compose" : "taste")} /><h1>{document.name}</h1>
+  </div>
+  <slot name="assistant">{environment.assistantHref && <a class="button button--light" href={environment.assistantHref}><IdentityIcon name="answer" />Ask AI</a>}</slot>
+ </header>
+ {cabinet === "constraints" && <p class="taste-caption">These limits stay private and apply to your own meal searches.</p>}
+ {cabinet === "writing" && <p class="taste-caption">Your Guides, Recommendations and Answers use this writing style. Matie chat uses its own Personality.</p>}
+ <slot name="header" />
+ <div class="matie-error" role="alert" data-document-error hidden></div>
+ {document.pending && <p class="taste-caption" role="status">Updating Public Taste…</p>}
+ {document.error && <div class="taste-update" role="status"><p>{document.error}</p><button type="button" class="button button--light" data-retry-taste>Retry update</button></div>}
+ <nav class="taste-field-shortcuts" aria-label="Fields">{fields.map(field => <a href={`#field-${field.id}`}>{field.label}</a>)}</nav>
+ <div class="taste-document-fields">{fields.map(field => <InlineTasteField {field} {environment} />)}</div>
+ {environment.writable && cabinet !== "public" && <>
+  <button type="button" class="button button--light" data-add-note><IdentityIcon name="compose" />Add note</button>
+  <form class="taste-add-field" data-add-field hidden>
+   <label>Field name<input name="label" maxlength="80" required placeholder="What would you like to add?" /></label>
+   <button class="button">Add field</button><button type="button" class="button button--light" data-cancel-field>Cancel</button>
+  </form>
+ </>}
+ <dialog class="taste-remove-dialog" data-remove-dialog>
+  <h2>Remove <span data-remove-label></span>?</h2><p>This field and its Taste will be removed from this cabinet.</p>
+  <div><button type="button" class="button button--light" data-keep-field>Keep field</button><button type="button" class="button" data-confirm-remove>Remove field</button></div>
+  <p data-remove-error role="alert" hidden></p>
+ </dialog>
+ <slot />
+</matie-taste-document>
+<script>import "./document-controller.ts";</script>
+<style>matie-taste-document { display: block; }</style>

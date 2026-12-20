@@ -1,0 +1,218 @@
+{
+  "name": "@matestable/matie-contracts",
+  "version": "0.2.0",
+  "description": "Matie browser-safe domain contracts",
+  "type": "module",
+  "files": [
+    "dist",
+    "src",
+    "migrations",
+    "scripts",
+    "tsconfig.json",
+    "README.md",
+    "LICENSE",
+    "docs"
+  ],
+  "exports": {
+    "./errors": {
+      "types": "./dist/errors.d.ts",
+      "import": "./dist/errors.js"
+    },
+    "./media": {
+      "types": "./dist/media.d.ts",
+      "import": "./dist/media.js"
+    },
+    "./dining-preferences": {
+      "types": "./dist/dining-preferences.d.ts",
+      "import": "./dist/dining-preferences.js"
+    },
+    "./avatar": {
+      "types": "./dist/avatar.d.ts",
+      "import": "./dist/avatar.js"
+    },
+    "./personality": {
+      "types": "./dist/personality.d.ts",
+      "import": "./dist/personality.js"
+    },
+    "./stream": {
+      "types": "./dist/stream.d.ts",
+      "import": "./dist/stream.js"
+    },
+    "./taste-cabinets": {
+      "types": "./dist/taste-cabinets.d.ts",
+      "import": "./dist/taste-cabinets.js"
+    },
+    "./taste-fields": {
+      "types": "./dist/taste-fields.d.ts",
+      "import": "./dist/taste-fields.js"
+    },
+    "./content": {
+      "types": "./dist/content.d.ts",
+      "import": "./dist/content.js"
+    },
+    "./meal": {
+      "types": "./dist/meal.d.ts",
+      "import": "./dist/meal.js"
+    },
+    "./dining/jobs": {
+      "types": "./dist/dining/jobs.d.ts",
+      "import": "./dist/dining/jobs.js"
+    },
+    "./dining/context": {
+      "types": "./dist/dining/context.d.ts",
+      "import": "./dist/dining/context.js"
+    },
+    "./dining/venue": {
+      "types": "./dist/dining/venue.d.ts",
+      "import": "./dist/dining/venue.js"
+    },
+    "./text/unicode": {
+      "types": "./dist/text/unicode.d.ts",
+      "import": "./dist/text/unicode.js"
+    },
+    "./package.json": "./package.json",
+    "./taste-ui": {
+      "types": "./dist/taste-ui.d.ts",
+      "import": "./dist/taste-ui.js"
+    },
+    "./personal-settings": {
+      "types": "./dist/personal-settings.d.ts",
+      "import": "./dist/personal-settings.js"
+    },
+    "./personal": {
+      "types": "./dist/personal.d.ts",
+      "import": "./dist/personal.js"
+    },
+    "./taste-projection": {
+      "types": "./dist/taste-projection.d.ts",
+      "import": "./dist/taste-projection.js"
+    },
+    "./chat": {
+      "types": "./dist/chat.d.ts",
+      "import": "./dist/chat.js"
+    },
+    "./maintenance": {
+      "types": "./dist/maintenance.d.ts",
+      "import": "./dist/maintenance.js"
+    },
+    "./social": {
+      "types": "./dist/social.d.ts",
+      "import": "./dist/social.js"
+    },
+    "./travel/types": {
+      "types": "./dist/travel/types.d.ts",
+      "import": "./dist/travel/types.js"
+    },
+    "./travel/takeaway": {
+      "types": "./dist/travel/takeaway.d.ts",
+      "import": "./dist/travel/takeaway.js"
+    },
+    "./travel/catalog": {
+      "types": "./dist/travel/catalog.d.ts",
+      "import": "./dist/travel/catalog.js"
+    },
+    "./travel/activity": {
+      "types": "./dist/travel/activity.d.ts",
+      "import": "./dist/travel/activity.js"
+    },
+    "./travel/diary": {
+      "types": "./dist/travel/diary.d.ts",
+      "import": "./dist/travel/diary.js"
+    },
+    "./official-playground": {
+      "types": "./dist/official-playground.d.ts",
+      "import": "./dist/official-playground.js"
+    },
+    "./travel/personal-game": {
+      "types": "./dist/travel/personal-game.d.ts",
+      "import": "./dist/travel/personal-game.js"
+    },
+    "./travel/schemas": {
+      "types": "./dist/travel/schemas.d.ts",
+      "import": "./dist/travel/schemas.js"
+    },
+    "./travel/media": {
+      "types": "./dist/travel/media.d.ts",
+      "import": "./dist/travel/media.js"
+    },
+    "./model-runner": {
+      "types": "./dist/model-runner.d.ts",
+      "import": "./dist/model-runner.js"
+    },
+    "./conversation-taste": {
+      "types": "./dist/conversation-taste.d.ts",
+      "import": "./dist/conversation-taste.js"
+    },
+    "./timestamps": {
+      "types": "./dist/timestamps.d.ts",
+      "import": "./dist/timestamps.js"
+    },
+    "./avatar-settings": {
+      "types": "./dist/avatar-settings.d.ts",
+      "import": "./dist/avatar-settings.js"
+    },
+    "./chat-history": {
+      "types": "./dist/chat-history.d.ts",
+      "import": "./dist/chat-history.js"
+    },
+    "./taste-consolidation": {
+      "types": "./dist/taste-consolidation.d.ts",
+      "import": "./dist/taste-consolidation.js"
+    },
+    "./avatar-archive": {
+      "types": "./dist/avatar-archive.d.ts",
+      "import": "./dist/avatar-archive.js"
+    },
+    "./transcripts": {
+      "types": "./dist/transcripts.d.ts",
+      "import": "./dist/transcripts.js"
+    },
+    "./pet": {
+      "types": "./dist/pet.d.ts",
+      "import": "./dist/pet.js"
+    },
+    "./culinary-context": {
+      "types": "./dist/culinary-context.d.ts",
+      "import": "./dist/culinary-context.js"
+    },
+    "./taste-framework": {
+      "types": "./dist/taste-framework.d.ts",
+      "import": "./dist/taste-framework.js"
+    },
+    "./onboarding": {
+      "types": "./dist/onboarding.d.ts",
+      "import": "./dist/onboarding.js"
+    },
+    "./avatar-catalog": {
+      "types": "./dist/avatar-catalog.d.ts",
+      "import": "./dist/avatar-catalog.js"
+    }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "typescript": "6.0.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homepage": "https://matestable.com/matie/onboard/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dineway/matestable-agent.git",
+    "directory": "packages/matie-contracts"
+  },
+  "bugs": {
+    "url": "https://github.com/dineway/matestable-agent/issues"
+  }
+}

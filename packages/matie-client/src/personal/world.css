@@ -1,0 +1,65 @@
+.personal-matie {
+ --game-surface:var(--surface-warm); --game-sheet:var(--surface);
+ --game-sheet-radius:24px; --game-sheet-shadow:0 20px 70px rgb(49 37 15 / .2);
+ --matie-park-height:clamp(110px,20dvh,220px);
+}
+.personal-world { position:relative; width:100%; height:100dvh; overflow:hidden; background:var(--game-surface); }
+.personal-world .matie-viewer__stage { height:calc(100% - var(--matie-park-height)); min-height:0; padding:84px 24px 24px; }
+.personal-world .matie-viewer__portrait { position:relative; bottom:auto; left:auto; width:min(68vw,max(100px,calc(100dvh - var(--matie-park-height) - 380px)),620px); margin:auto 0 4px; flex-shrink:0; z-index:0; }
+.personal-world .matie-viewer__name { width:100%; margin:0 0 16px; color:var(--ink); overflow-wrap:anywhere; text-align:center; font-size:clamp(38px,7dvh,88px); font-weight:550; line-height:1.05; letter-spacing:-.025em; }
+.personal-world .matie-viewer__controls { flex-wrap:wrap; }
+.personal-world .matie-viewer__controls button { min-height:44px; }
+.personal-world .personal-game-action { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 20px; border:1px solid var(--line); border-radius:var(--radius-pill); background:var(--game-sheet); color:var(--ink); text-decoration:none; }
+.personal-world .personal-game-action:hover { border-color:var(--purple-ink); background:var(--surface-lavender); }
+.personal-game-action svg { width:20px; height:20px; }
+.personal-world .travel-error,.personal-game-unavailable { max-width:480px; }
+.personal-world .travel-wallet { top:max(30px,env(safe-area-inset-top)); left:max(32px,env(safe-area-inset-left)); }
+.personal-world .travel-utilities { top:max(20px,env(safe-area-inset-top)); right:max(28px,env(safe-area-inset-right)); z-index:4; }
+.personal-game-menu { position:relative; }
+.personal-matie .personal-game-menu > summary { display:grid; place-items:center; width:44px; height:44px; padding:10px; border-radius:50%; color:var(--ink); list-style:none; }
+.personal-game-menu > summary::-webkit-details-marker { display:none; }
+.personal-game-menu > summary:hover,.personal-game-menu[open] > summary { background:var(--surface-lavender); }
+.personal-game-menu svg { width:22px; height:22px; flex-shrink:0; }
+.personal-game-menu nav { position:absolute; top:calc(100% + 12px); right:0; width:260px; padding:8px; border-radius:16px; background:var(--game-sheet); box-shadow:var(--game-sheet-shadow); }
+.personal-game-menu nav a { display:flex; align-items:center; gap:12px; min-height:48px; padding:10px 14px; border-radius:10px; color:var(--ink); text-decoration:none; }
+.personal-game-menu nav a:hover { background:var(--surface-lavender); }
+.personal-game-menu .personal-game-signout { border-top:1px solid var(--line); border-radius:0; margin-top:6px; }
+.personal-game-panel { position:fixed; inset:0; width:min(980px,calc(100% - 64px)); height:min(880px,calc(100dvh - 64px)); max-width:none; max-height:none; margin:auto; padding:0; border:0; border-radius:var(--game-sheet-radius); color:var(--ink); background:var(--game-sheet); box-shadow:var(--game-sheet-shadow); overflow:hidden; }
+.personal-game-panel:not([open]) { display:none; }
+.personal-game-panel::backdrop { background:rgb(49 37 15 / .24); }
+.personal-game-panel[data-panel-kind=chat] { width:min(860px,calc(100% - 64px)); }
+.personal-game-panel:is([data-panel-kind=character],[data-panel-kind=data]) { width:min(780px,calc(100% - 64px)); }
+.personal-game-panel__body { height:100%; padding:64px 36px 36px; overflow:auto; overscroll-behavior:contain; scrollbar-color:var(--line-strong) var(--game-sheet); scrollbar-width:thin; }
+.personal-game-panel__body ::selection { background:var(--surface-lavender); color:var(--purple-ink); }
+.personal-game-panel__body :is(input,textarea) { caret-color:var(--purple-ink); }
+.personal-game-panel__close { position:absolute; top:14px; right:16px; z-index:3; display:grid; place-items:center; width:44px; height:44px; border-radius:50%; color:var(--ink); background:var(--game-sheet); }
+.personal-game-panel__close:hover { background:var(--surface-lavender); }
+.personal-game-panel__close svg { width:22px; height:22px; }
+.personal-game-panel .personal-panel { max-width:none; }
+.personal-game-panel .taste-public-scroll { height:auto; max-height:230px; }
+.personal-game-panel .personal-form { max-width:none; padding:0; border:0; border-radius:0; background:transparent; }
+.personal-world-settings { display:grid; gap:20px; }
+.personal-world-settings label:has(input[type=checkbox]) { grid-template-columns:24px 1fr; align-items:start; }
+.personal-world-settings button { justify-self:start; }
+.personal-welcome-scene { position:relative; min-height:100dvh; padding:48px 24px calc(var(--matie-park-height) + 40px); background:var(--game-surface); }
+.personal-welcome-scene .personal-welcome { margin:0 auto; padding-top:10dvh; }
+.personal-welcome-scene .matie-playground { top:auto; bottom:0; }
+.personal-owner-entry { position:absolute; left:20px; bottom:16px; z-index:4; min-height:44px; padding:10px 16px; border-radius:var(--radius-pill); background:var(--game-sheet); text-decoration:none; }
+.personal-game-error { position:fixed; top:24px; left:50%; transform:translateX(-50%); z-index:10; width:min(560px,calc(100% - 32px)); }
+@media(max-width:600px) {
+ .personal-world .matie-viewer__stage { padding:80px 16px 20px; }
+ .personal-world .matie-viewer__portrait { width:min(70vw,max(100px,calc(100dvh - var(--matie-park-height) - 360px))); }
+ .personal-world .travel-wallet { top:max(28px,env(safe-area-inset-top)); left:max(20px,env(safe-area-inset-left)); }
+ .personal-world .travel-utilities { top:max(18px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); }
+ .personal-world .personal-game-action { min-height:44px; padding:10px 14px; font-size:14px; }
+ .personal-world .matie-viewer__name { margin-bottom:14px; }
+ .personal-game-panel,.personal-game-panel:is([data-panel-kind=chat],[data-panel-kind=character],[data-panel-kind=data]) { width:calc(100% - 24px); height:calc(100dvh - 24px); }
+ .personal-game-panel__body { padding:64px 20px 28px; }
+}
+@media(min-width:601px) and (max-height:500px) {
+ .personal-matie { --matie-park-height:90px; }
+ .personal-world .matie-viewer__stage { padding:70px 24px 16px 40%; }
+ .personal-world .matie-viewer__portrait { position:absolute; left:5%; bottom:10px; width:min(30vw,calc(100dvh - var(--matie-park-height) - 100px)); margin:0; }
+ .personal-world .matie-viewer__name { margin-bottom:10px; }
+}
+@media(prefers-color-scheme:dark) { .personal-matie { --game-surface:var(--surface); } }

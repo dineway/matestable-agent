@@ -1,0 +1,24 @@
+---
+import "./elements.css";
+import type { TravelState } from "@matestable/matie-contracts/travel/types";
+import type { TravelPanelName } from "./location.ts";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import { travelDay, travelTime } from "./presentation.ts";
+import TravelArt from "./TravelArt.astro";
+interface Props { state: TravelState; environment: TravelEnvironment; panel: TravelPanelName; selected?: string; label?: string; includeHome?: boolean }
+const { state, environment, panel, selected, label = "Choose a journey", includeHome = false } = Astro.props;
+const active = state.activeTrip;
+const trips = [...(active ? [{ id: active.id, place: undefined, thumbnail: undefined, departedAt: active.plan.departedAt, kind: active.kind }] : []), ...(state.history ?? [])];
+const current = selected ?? active?.id;
+---
+<nav class="travel-journeys" aria-label={label}>
+ {includeHome && !active && <a class="travel-ticket" aria-current={!selected ? "page" : undefined} href={travelHref(environment, panel)}>
+  <TravelArt name="collectors-satchel" size={29} /><span><strong>At home</strong><small>{state.cityName}</small></span>
+ </a>}
+ {trips.map(trip => <a class="travel-ticket" aria-current={current === trip.id ? "page" : undefined} href={travelHref(environment, panel, trip.id)}>
+  {trip.thumbnail ? <img class="travel-ticket-image" loading="lazy" alt="" src={trip.thumbnail.src} /> : <TravelArt name={trip.id === active?.id ? "collectors-satchel" : trip.kind === "expedition" ? "pocket-compass" : panel === "diary" ? "diary" : "food-1"} size={29} />}
+  <span><strong title={trip.place}>{trip.id === active?.id ? "Current trip" : trip.place || travelDay(trip.departedAt)}</strong>
+   <small><time data-trip-local datetime={trip.departedAt} title={travelDay(trip.departedAt) + " · " + travelTime(trip.departedAt)}>{travelTime(trip.departedAt)}</time>{trip.kind === "expedition" ? " · Expedition" : ""}</small>
+  </span>
+ </a>)}
+</nav>

@@ -1,0 +1,24 @@
+---
+import "./elements.css";
+import { activityDuration, type TravelActivityItem } from "@matestable/matie-contracts/travel/activity";
+import TravelIcon from "./TravelIcon.astro";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+interface Props { items: TravelActivityItem[]; canReadDiary: boolean; environment: TravelEnvironment }
+const { items, canReadDiary, environment } = Astro.props;
+const href = (item?: TravelActivityItem) => travelHref(environment, canReadDiary ? "diary" : "rewards", canReadDiary ? item?.tripId : undefined);
+---
+<matie-travel-activity class="travel-activity" data-paused="false">
+ <div class="travel-activity__viewport" role="region" aria-label="Recent activity">
+  <ul class="sr-only">{items.map(item => <li>{item.text}</li>)}</ul>
+  <div class="travel-activity__open">
+   <span class="travel-activity__track" style={{ "--travel-activity-duration": `${activityDuration(items)}s` }}>
+    {[0, 1].map(copy => <span class="travel-activity__group" aria-hidden={copy === 1 || undefined}>{items.map(item => <a href={href(item)} tabindex={copy === 1 ? -1 : undefined} data-activity-id={item.id}><TravelIcon name={item.icon} size={20} /><span>{item.text}</span></a>)}</span>)}
+   </span>
+  </div>
+ </div>
+ <div class="travel-activity__actions">
+  <a class="travel-activity__control travel-activity__expand" aria-label={canReadDiary ? "Open travel diary" : "View shared finds"} title={canReadDiary ? "Open travel diary" : "View shared finds"} href={href(items[0])}><TravelIcon name="expand" size={16} /></a>
+  <button type="button" class="travel-activity__control travel-activity__pause" aria-label="Pause recent activity" title="Pause recent activity" data-pause-activity><span data-pause-icon><TravelIcon name="pause" size={16} /></span><span data-play-icon hidden><TravelIcon name="play" size={16} /></span></button>
+ </div>
+</matie-travel-activity>
+<script>import "./activity-controller.ts";</script>

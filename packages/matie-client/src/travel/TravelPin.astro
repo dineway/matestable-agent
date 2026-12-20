@@ -1,0 +1,78 @@
+---
+import { keepsakeMotif, type TravelMotif } from "@matestable/matie-contracts/travel/catalog";
+import type { TravelReward } from "@matestable/matie-contracts/travel/types";
+interface Props { reward?: TravelReward; art?: TravelMotif; stamp?: boolean }
+const { reward, art, stamp = false } = Astro.props;
+const motif = art ?? (reward?.kind === "specialty" && !reward.id.startsWith("takeaway:") ? keepsakeMotif(reward.title) : reward?.diaryPreview?.motif) ?? keepsakeMotif(reward?.title, reward?.venueName);
+const rare = reward?.rarity === "rare";
+const visit = reward?.diaryPreview?.visit ?? 1;
+const tint = ["#448e88","#b6533c","#546aa6","#bf696d","#4a7d58","#7d6394"];
+const seed = Array.from(reward?.venueId || reward?.title || motif).reduce((n,c) => (31*n+c.charCodeAt(0)) >>> 0, 0);
+const accent = tint[(seed + visit - 1) % tint.length];
+const ring = reward?.kind === "collectible" && !stamp;
+---
+<span class="travel-pin" data-motif={motif} aria-hidden="true">
+ <svg viewBox="0 0 120 120" fill="none" stroke={rare ? "#a7651b" : "#543c3a"} stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+  {ring && <g><circle cx="60" cy="13" r="9" fill="#ffda84"/><circle cx="60" cy="13" r="4" fill="#fffae9"/><path d="M60 22v17" stroke-width="6"/><path d="M60 22v17" stroke="#ffda84" stroke-width="3"/></g>}
+  {motif === "saucer" ? <g transform="rotate(-12 60 60)">
+   <path d="M23 54 60 33l37 21" stroke-width="6"/><path d="M23 54 60 33l37 21" stroke="#ffda84"/>
+   {[0,1].map(i=><g transform={i ? "translate(47 11)" : ""}>
+    <path d="M8 58q0 33 26 33t26-33" fill={i ? "#66b5ab" : "#eb9453"} />
+    <ellipse cx="34" cy="58" rx="26" ry="22" fill="#fff8de"/><ellipse cx="34" cy="58" rx="19" ry="16" fill={i ? "#713d32" : "#df5c3c"} stroke="none"/>
+    <path d="M22 54q2-6 11-7m5 21 4-2" stroke="#fff0b7" stroke-width="3"/>
+    <circle cx="39" cy="55" r="2" fill="#ffd893" stroke="none"/>
+   </g>)}
+  </g> : motif === "curry" ? <g>
+   <path d="M19 53 8 49q-9 13 13 23M99 52l12-3q10 12-14 23" stroke-width="6"/>
+   <path d="M14 54q0 46 46 46t46-46" fill="#bf6347"/>
+   <ellipse cx="60" cy="54" rx="46" ry="22" fill="#ffda90"/><ellipse cx="60" cy="55" rx="40" ry="17" fill="#dd7331" stroke="none"/>
+   <path d="M35 55q8-15 22-1t27 2m-41 7 5 1" stroke="#ffebb3" stroke-width="4"/>
+   <path d="M66 51q-1-15 18-12-3 15-18 12Q53 33 46 41q6 12 20 10" fill="#6a935c" stroke-width="2"/>
+   <path d="M33 81q28 17 54 0" stroke="#ffd482" stroke-width="4"/>
+  </g> : motif === "noodles" || motif === "rice" ? <g>
+   {motif === "noodles" && <><path d="m53 62 48-40m-39 43 49-32" stroke-width="5"/><path d="m53 62 48-40m-39 43 49-32" stroke="#ffe0a3" stroke-width="2"/></>}
+   <path d="M41 90h38v12H41z" fill="#e6a75c"/>
+   <path d="M19 61q-1-16 13-16 1-10 13-9 14-16 30-1 13-3 15 11 13-1 12 15" fill="#fff5d2"/>
+   {motif === "noodles" ? <><path d="M27 59q17-22 42 0m-30-1q10-12 20 0m-6-16q18 1 26 17" stroke="#e59531" stroke-width="4"/><ellipse cx="82" cy="49" rx="13" ry="11" fill="#fffaf0"/><circle cx="82" cy="49" r="6" fill="#fdab34" stroke="none"/></> : <><path d="m36 51 5 1m21-13 4 3m14 9 5-1" stroke="#dda769"/><circle cx="55" cy="52" r="7" fill="#dc674b"/></>}
+   <path d="M13 59h94Q99 97 60 97T13 59Z" fill={accent}/><path d="M15 64h90M24 74q37 12 72 0" stroke="#ffedbb"/><path d="m32 84 8 4" stroke="#fff9df"/>
+  </g> : motif === "coffee" || motif === "tea" ? <g>
+   <ellipse cx="58" cy="91" rx="47" ry="11" fill="#efb862"/>
+   <path d="M87 54q21-12 21 5t-24 20" stroke-width="13"/><path d="M87 54q21-12 21 5t-24 20" stroke="#fff4d1" stroke-width="7"/>
+   <path d="M18 47q1 46 38 46t38-46" fill={accent}/><ellipse cx="56" cy="47" rx="38" ry="16" fill="#fff6df"/>
+   <ellipse cx="56" cy="48" rx="30" ry="11" fill={motif === "tea" ? "#82a34b" : "#996045"} stroke="none"/>
+   {motif === "coffee" ? <path d="M56 56q-20-7-14-12t14 1q10-7 15-1t-15 12" stroke="none" fill="#fff0cd"/> : <><path d="M80 50v25" stroke="#ffefc6"/><path d="m73 69 6-4 7 4v14H73Z" fill="#ffca61"/><path d="M44 50q7-11 19-7-6 12-19 7" fill="#315d3a" stroke="none"/></>}
+   <path d="M30 64q1 8 8 13m6 4 3 1" stroke="#fff6cf" stroke-width="4"/>
+  </g> : motif === "bakery" ? <g transform="rotate(-13 60 60)">
+   <path d="M25 51Q7 64 9 93q3 12 13 2l17-19h43l16 19q10 9 12-5 2-28-18-40" fill="#d58a3c"/>
+   <path d="M42 37Q6 39 24 79q5 8 23-2h27q19 11 23 2 18-37-21-42" fill="#eea441"/>
+   <path d="M34 41q4-12 25-12t26 12L73 79q-13 6-27 0Z" fill="#ffbc54"/>
+   <path d="M43 45q7-7 20-6m9 0 3 2M24 58q-1-7 4-9M96 53l1 5" stroke="#fff2b8" stroke-width="5"/>
+   <path d="M45 68q13 5 29 0" stroke="#ce7831" stroke-width="5"/>
+  </g> : motif === "grill" ? <g transform="rotate(30 60 60)">
+   {[0,1].map(i=><g transform={i?"translate(34 -9)":""}>
+    <path d="M40 31v81" stroke-width="6"/><path d="M40 31v81" stroke="#f4c888" stroke-width="2"/>
+    {[0,1,2].map(j=><g transform={`translate(0 ${30+j*22})`}><rect x="24" width="32" height="24" rx="9" fill={j === 1 ? "#8ca85a" : "#ef9455"}/><path d="m31 10 4-3m7 0 5 3" stroke="#ffdeb0"/></g>)}
+   </g>)}
+  </g> : motif === "sweet" ? <g>
+   <path d="m12 58 52-24q39 3 43 23v40H12Z" fill="#ed965f"/><path d="M12 69h95v13H12z" fill="#fff0ca"/>
+   <path d="m12 56 52-24q44 5 44 25-5 10-15 5-8 8-17 1-9 12-18 0-10 8-18 0-12 6-16-1-10 4-12-6" fill="#fff4dc"/>
+   <path d="M55 28q17-11 24 1t-13 22Q42 38 55 28Z" fill="#db504b"/><path d="m61 27-1-9 7 6 7-5-2 9" fill="#71986e"/>
+   <path d="M24 89h20m40-1h12" stroke="#ffcf89"/>
+  </g> : motif === "fish" ? <g transform="rotate(-12 60 60)">
+   <path d="M78 55q24-15 31-10-6 12-5 20t5 19q-6 6-31-10Z" fill="#f1a96c"/>
+   <path d="M42 44q13-26 32-6l-7 15M48 84l13 16q17-1 13-19" fill={accent}/>
+   <path d="M9 64q30-49 80 0-48 47-80 0Z" fill="#ffce88"/>
+   <path d="M40 44q15 19 0 40M58 51q12 12 0 25M69 58l5 6-5 6" fill="none"/>
+   <circle cx="29" cy="60" r="3" fill="#443d40"/><path d="M22 71q7 5 12 0"/>
+  </g> : motif === "pizza" ? <g transform="rotate(-13 60 60)">
+   <path d="M14 42q44-32 93 0l-49 66Z" fill="#ffc962"/>
+   <path d="M13 43Q4 31 25 24q37-18 76 1 14 8 6 18-44-22-94 0" fill="#d98b45"/>
+   <circle cx="38" cy="51" r="9" fill="#cf5642"/><circle cx="77" cy="48" r="10" fill="#cf5642"/><circle cx="57" cy="75" r="8" fill="#cf5642"/>
+   <path d="m55 47 6 7m9 10-4 1m-23-34 13-2" stroke="#fff3ce"/>
+  </g> : <g>
+   <path d="M18 41h84v59H18Z" fill="#ffe6aa"/><path d="M29 62h24v38H29ZM64 64h27v21H64Z" fill={accent}/><path d="M36 67v11m36-6 6-4" stroke="#fff"/>
+   {[0,1,2,3,4].map(i=><path d={`M${22+i*15} 30h15l${3*(i-1)} 18q-9 15-18 0Z`} fill={i%2 ? "#fff4d2" : "#d86848"}/>)}
+  </g>}
+  {rare && <path d="M99 6q1 15 14 17-14 2-14 17-3-15-15-17 13-2 15-17Z" fill="#ffdc69" stroke-width="2"/>}
+ </svg>
+</span>

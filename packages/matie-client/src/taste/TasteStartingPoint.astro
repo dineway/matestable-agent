@@ -1,0 +1,43 @@
+---
+import { localDinerStartingPoint, type TasteStartingPointView } from "@matestable/matie-contracts/taste-framework";
+import { categoryCabinet } from "@matestable/matie-contracts/taste-cabinets";
+import { cabinetHref, type TasteEnvironment } from "./environment.ts";
+interface Props { view: TasteStartingPointView; environment: TasteEnvironment }
+const { view, environment } = Astro.props;
+const { observation: match } = view;
+const messages = {
+ "waiting-for-evidence": "There are no supported culinary observations to match yet. Your starting perspective stays general.",
+ "library-unavailable": "No usable local profile library was available for this reading. You can keep building Taste from your own knowledge and experiences.",
+ "no-match": "The available library did not share enough culinary wording with your observations. Your own Taste continues to guide Matie.",
+ "matched": "This library reference shares culinary wording with your observations. It offers a perspective to explore; it does not establish your preferences, expertise or experiences.",
+};
+---
+<details class="taste-starting-point" data-detail="starting-point">
+ <summary>Your starting perspective</summary>
+ <h2>{localDinerStartingPoint.name}</h2>
+ <p>{localDinerStartingPoint.lens}</p>
+ <p class="taste-caption">{messages[match.status]}</p>
+ {!view.current && <p class="taste-caption">Your Taste has changed since this saved match. Current judgments take precedence over this earlier reference.</p>}
+ {match.profile && <section aria-label="Library reference">
+  <h3>Library reference</h3><a href={match.profile.url} target="_blank" rel="noopener noreferrer">{match.profile.title} ↗</a>
+  {[["Flavour perspective", match.profile.flavours], ["Culinary lens", match.profile.lens]].filter(([, text]) => text).map(([label, text]) => <blockquote><strong>{label}</strong><p>{text}</p></blockquote>)}
+  <details><summary>Why this reference</summary>
+   <p>Shared wording: {match.terms.join(", ")}. This is a word match, not a confidence score.</p>
+   {match.evidence.map(note => <blockquote><strong>{note.basis === "statement" ? "Confirmed judgment" : "Tentative observation"}</strong><p>{note.text}</p>
+    <a href={cabinetHref(environment, note.cabinetId ?? categoryCabinet[note.category] ?? "flavour")}>Open Taste field</a></blockquote>)}
+  </details>
+ </section>}
+ <h3>Questions to explore</h3><ul>{localDinerStartingPoint.questions.map(question => <li>{question}</li>)}</ul>
+ {view.capturedAt && <p class="taste-caption">Saved {new Date(view.capturedAt).toLocaleDateString()}. This reference stays in your Taste export.</p>}
+ {match.limited && <p class="taste-caption">This reading used a limited selection of the available library.</p>}
+</details>
+<style>
+ .taste-starting-point { margin-block:24px; padding-block:12px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+ summary { cursor:pointer; min-height:44px; align-content:center; font-size:16px; }
+ h2 { font-size:var(--workspace-section, 1.5rem); margin-block:12px 8px; }
+ h3 { font-size:1rem; margin-block:20px 8px; }
+ p,li { line-height:1.6; }
+ blockquote { margin:16px 0; padding-inline-start:16px; border-inline-start:2px solid var(--line); }
+ blockquote p { white-space:pre-line; }
+ a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; }
+</style>

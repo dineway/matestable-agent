@@ -1,0 +1,45 @@
+---
+import type { TasteOverview, TasteDocument } from "@matestable/matie-contracts/taste-ui";
+import { tasteCabinets, categoryCabinet, publicTasteFields, publicTasteLabels } from "@matestable/matie-contracts/taste-cabinets";
+import IdentityIcon from "../IdentityIcon.astro";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import { cabinetHref, type TasteEnvironment } from "./environment.ts";
+import TasteDocumentEditor from "./TasteDocumentEditor.astro";
+import TasteStartingPoint from "./TasteStartingPoint.astro";
+interface Props { initial: TasteOverview; environment: TasteEnvironment; document?: TasteDocument; recoveryHref?: string; managedUpdates?: boolean }
+const { initial: view, environment, document, recoveryHref, managedUpdates = false } = Astro.props;
+const cabinets = [...tasteCabinets, ...view.cabinets.map(item => ({ ...item, icon: "guide" as const, description: "Your own culinary perspective." }))];
+---
+<div class="taste-cabinets">
+ {document ? <TasteDocumentEditor {document} {environment}>{Astro.slots.has("assistant") && <slot name="assistant" slot="assistant" />}<slot name="document-header" slot="header" /></TasteDocumentEditor> :
+ <matie-taste-overview data-matie-environment data-matie-region="taste-overview" data-pending={view.pending && !managedUpdates || undefined}>
+  <script type="application/json" data-matie-config set:html={jsonScript(environment)} />
+  <div class="matie-error" role="alert" data-overview-error hidden></div>
+  <header class="taste-heading"><h1>Your taste</h1></header>
+  <section class="taste-public-summary taste-public-summary--preview" aria-label="Public Taste">
+   <header><div><IdentityIcon name="taste" /><h2>Public Taste</h2></div><a class="button button--light" href={cabinetHref(environment, "public")}><IdentityIcon name="edit" />Open</a></header>
+   <p class="taste-caption">The culinary perspective your Agent uses when helping other diners.</p>
+   <div class="taste-public-scroll" tabindex="0" role="region" aria-label="Public Taste summary">
+    {view.pending && <p role="status">Updating from your confirmed tastes…</p>}
+    {view.error && <div class="taste-update"><p>{view.error}</p>{recoveryHref ? <a class="button button--light" href={recoveryHref}>Review updates</a> : <button type="button" class="button button--light" data-retry-taste>Retry update</button>}</div>}
+    {!publicTasteFields.some(field => view.publicTaste[field]) && !view.error && !view.pending && <p class="taste-public-empty">No confirmed Public Taste yet.</p>}
+    {publicTasteFields.filter(field => view.publicTaste[field]).map(field => <section class="taste-public-field"><h3>{publicTasteLabels[field]}</h3><p>{view.publicTaste[field]}</p></section>)}
+   </div>
+  </section>
+  <header class="taste-heading taste-heading--cabinets"><div><h2>Private Taste</h2><p>Grows from your conversations, writing and food experiences.</p></div><button type="button" class="button button--light" disabled={!environment.writable} data-add-cabinet><IdentityIcon name="compose" />Add cabinet</button></header>
+  {view.learningError && <div class="taste-update"><p>{view.learningError}</p><button type="button" class="button button--light" data-retry-learning>Retry learning</button></div>}
+  <form class="taste-new-cabinet" data-cabinet-form hidden>
+   <label>Cabinet name<input name="name" maxlength="60" required placeholder="For example, Fermentation" /></label>
+   <button class="button">Create cabinet</button><button type="button" class="button button--light" data-cancel-cabinet>Cancel</button>
+  </form>
+  <div class="taste-cabinet-grid">{cabinets.map(item => {
+   const notes = view.memories.filter(note => (note.cabinet_id || categoryCabinet[note.category]) === item.id);
+   const tentative = notes.filter(note => note.basis === "inference").length;
+   return <a class="taste-cabinet" href={cabinetHref(environment, item.id)}><span class="taste-folder-icon"><IdentityIcon name={item.icon} /></span><h3>{item.name}</h3><p>{item.description}</p><span class="taste-cabinet-meta">{notes.length ? `${notes.length} ${notes.length === 1 ? "observation" : "observations"}` : "Open fields"}{tentative > 0 && ` · ${tentative} tentative`}</span></a>;
+  })}</div>
+  {view.startingPoint && <TasteStartingPoint view={view.startingPoint} {environment} />}
+  <slot name="footer" />
+ </matie-taste-overview>}
+</div>
+<script>import "./overview-controller.ts";</script>
+<style>matie-taste-overview { display: block; } .taste-cabinet { text-decoration: none; color: inherit; }</style>

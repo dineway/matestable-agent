@@ -1,0 +1,30 @@
+---
+import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
+interface Props { status?: MaintenanceStatus; error?: string; writable: boolean; connectionsHref?: string; refreshParent?: string; anchor?: string; region?: string }
+const { status, error, writable, connectionsHref, refreshParent, anchor, region = "taste-maintenance" } = Astro.props;
+---
+<matie-region id={anchor} data-matie-region={region} data-refresh-parent={refreshParent} data-poll={status?.state === "running" || status?.tasks?.some(task => task.state === "running") ? 2000 : undefined}>
+ <p class="personal-error matie-error" role="alert" data-region-error hidden={!error}>{error}</p>
+ <section class="personal-notice taste-maintenance-notice" aria-label="Automatic Taste updates">
+  <strong>{status?.state === "current" ? status.tasks ? "Taste updates are current" : "Public Taste is up to date" : status?.state === "needs-attention" ? "Automatic update needs attention" : "Automatic Taste updates"}</strong>
+  <p>{status?.tasks ? "Private connections and Public Taste update separately. Your original judgments and manual wording stay here." : status?.state === "current" ? "Confirmed culinary judgments have been consolidated. Your private boundaries stay out." : "Saved judgments update your culinary summary. Your original notes and manual wording stay in this Site."}</p>
+  {status?.tasks ? <ul>{status.tasks.map(task => <li><strong>{task.task === "private-taste" ? "Private connections" : "Public Taste"}</strong>: {task.state === "read-only" ? "Read-only copy" : task.state === "current" ? "Current" : `${task.processed} of ${task.total} judgments processed${task.state === "running" ? " · Updating…" : ""}`}{task.error && <p role="status">{task.error.message}</p>}</li>)}</ul> : <>
+   {status && status.state !== "current" && <p role="status">{status.state === "read-only" ? "Maintenance runs in your current Taste instance." : `${status.processed} of ${status.total} judgments processed${status.state === "running" ? " · Updating…" : ""}`}</p>}
+   {status?.error && <p role="status">{status.error.message}</p>}
+  </>}
+  <div class="personal-actions taste-memory-actions">
+   {writable && status && status.state !== "current" && <button type="button" disabled={status.state === "running"} data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry: status.state === "needs-attention" })}>{status.state === "needs-attention" ? "Retry update" : "Update now"}</button>}
+   <button type="button" class="personal-secondary" data-refresh-region>Check progress</button>
+   {status?.error && connectionsHref && <a href={connectionsHref}>Connections & models</a>}
+  </div>
+ </section>
+</matie-region>
+<script>import "../browser/region-controller.ts";</script>
+
+<style>
+ matie-region { display: block; margin-block: 1.5rem; }
+ [hidden] { display:none !important; }
+ .taste-maintenance-notice { border:1px solid var(--line); border-radius:16px; background:var(--mint,var(--surface-mint)); padding:20px; }
+ .taste-maintenance-notice p { margin:8px 0 0; }
+ .taste-memory-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
+</style>

@@ -1,0 +1,11 @@
+---
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+interface Props { text: string; streaming?: boolean; immediate?: boolean }
+const { text, streaming = false, immediate = true } = Astro.props;
+---
+<matie-reply data-streaming={streaming || undefined} data-immediate={immediate || undefined}>
+ <script type="application/json" set:html={jsonScript({ text })} />
+ <div class="matie-markdown" data-reply-content aria-live="off">{text}</div>
+</matie-reply>
+<script>import "@matestable/matie-client-sdk/browser/reply";</script>
+<style>matie-reply { display: block; } [data-reply-content]:not([data-rendered]) { white-space: pre-wrap; }</style>

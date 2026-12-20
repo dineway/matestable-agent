@@ -1,0 +1,86 @@
+---
+import type { TravelTrip, TravelState } from "@matestable/matie-contracts/travel/types";
+import type { TravelEnvironment } from "./native-environment.ts";
+import { travelHref } from "./native-environment.ts";
+import { findHref, remainingTime, travelDay, travelTime } from "./presentation.ts";
+import { luckyItem } from "@matestable/matie-contracts/travel/catalog";
+import { readableWeather } from "@matestable/matie-contracts/travel/activity";
+import TravelVenueImage from "./TravelVenueImage.astro";
+import TravelPin from "./TravelPin.astro";
+import TravelArt from "./TravelArt.astro";
+import TravelIcon from "./TravelIcon.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+interface Props { trip: TravelTrip; state: TravelState; environment: TravelEnvironment; returnHref: string }
+const { trip, state, environment, returnHref } = Astro.props;
+const { plan, stage, bag } = trip;
+const finished = Boolean(trip.completedAt);
+const current = plan.stops[Math.min(trip.currentStop, plan.stops.length - 1)];
+const heading = stage === "exhausted" ? "Home for a rest" : finished ? "Welcome home" : stage === "exploring" ? "Exploring" : stage === "returning" ? "Heading home" : "On the way";
+const route = stage === "returning" ? plan.returnRoute : current.route;
+const rewardItems = state.rewards.filter(item => item.tripId === trip.id && item.kind !== "diary");
+const diary = travelHref(environment, "diary", trip.id);
+const phases = ["On the way", "Exploring", "Returning", "Home"];
+const step = finished ? 3 : stage === "returning" ? 2 : stage === "exploring" ? 1 : 0;
+const packedItem = luckyItem(bag.luckyItem);
+const recommendationHref = environment.recommendationBase ? (venueId: string) => `${environment.recommendationBase}?${new URLSearchParams({ venue: venueId, next: returnHref })}` : undefined;
+---
+<div data-trip-page={trip.id}>
+<script type="application/json" set:html={jsonScript(trip)} />
+<div class="travel-journey-heading" data-live="heading">
+ <MatieMascot image={plan.character} name={plan.name} size={78} state={finished ? "waving" : stage === "exploring" ? "working" : stage === "returning" ? "running-left" : "running-right"} />
+ <div class="travel-destination">
+  <span class="travel-stage">{heading}{!finished && stage !== "exploring" && <> · {route.transport} · {route.distanceKm.toFixed(1)} km</>}</span>
+  <h3>{!finished && stage === "returning" ? plan.home.cityName : current.venue.name}</h3>
+  {current.moment && trip.visitedStops > trip.currentStop && <p class="travel-moment">{current.moment}</p>}
+ </div>
+ {finished ? <a href={diary} class="travel-action"><TravelArt name="diary" size={28} />Read diary</a> :
+  <div class="travel-clock"><span>Home in</span><time data-countdown datetime={plan.returnsAt} title={`${travelDay(plan.returnsAt)} · ${travelTime(plan.returnsAt)}`}>{remainingTime(Date.parse(plan.returnsAt) - Date.parse(state.serverTime))}</time></div>}
+</div>
+ <div class="travel-route-side" data-live="stops">
+  <ol class="travel-stops">{plan.stops.map((stop, index) => {
+   const visited = index < trip.visitedStops;
+   return <li data-stop={index}>
+    <button type="button" class="travel-stop__picture" aria-label={`Show ${stop.venue.name} on map`} data-locate={index}>
+     {stop.venue.image ? <TravelVenueImage image={stop.venue.image} /> : <TravelArt name="pocket-compass" size={80} />}
+     <span class="travel-stop__number">{index + 1}</span>
+     <span class="travel-stop__stamp">{visited ? (stop.visit === 1 ? "First visit" : stop.visit ? "Visit " + stop.visit : "Visited") : finished ? "Not reached" : index === trip.currentStop ? "Next stop" : "Planned"}</span>
+    </button>
+    <div class="travel-stop__copy">
+     <h4><a href={stop.venue.href}>{plan.stops.length > 1 || stage === "returning" ? stop.venue.name : "See the restaurant"} <TravelIcon name="open" size={15} /></a></h4>
+     <p>{stop.venue.cityName} · {stop.activity}</p>
+     <details class="travel-stop__details"><summary>About this stop</summary>
+      <p>{stop.venue.description}</p>
+      <p>{stop.route.transport} · {stop.route.distanceKm.toFixed(1)} km{!finished && !visited && ` · Arriving ${travelTime(stop.arrivalAt)}`}{stop.venue.rating !== null && ` · Rating ${stop.venue.rating.toFixed(1)} / 5`}</p>
+      {stop.venue.recommendations.length ? stop.venue.recommendations.map(rec => <blockquote>{rec.text}<cite><a href={rec.href}>{rec.author}</a></cite></blockquote>) : <p>No Mate recommendations yet.</p>}
+      {stop.weather ? <p>{Math.round(stop.weather.temperature)}°C · {readableWeather(stop.weather.summary)}. <a href="https://www.met.no/en" target="_blank" rel="noreferrer">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>), issued {new Date(stop.weather.fetchedAt).toUTCString()}.</p> : <p>Weather unavailable.</p>}
+      {recommendationHref && visited && <><a class="travel-small-action" href={recommendationHref(stop.venue.id)}>Add recommendation</a><p>Only for your own visit. Matie’s trip is fictional.</p></>}
+     </details>
+    </div>
+   </li>;
+  })}</ol>
+ </div>
+<div class="travel-itinerary" data-live="progress">
+ <div class="travel-progress">
+  <progress value={trip.progress} max={1} aria-label="Trip progress" />
+  <span class="travel-progress__runner" style={{ left: `${trip.progress * 100}%` }}><TravelArt name="collectors-satchel" size={28} /></span>
+ </div>
+ <ol class="travel-phases">{phases.map((phase, i) => <li aria-current={i === step ? "step" : undefined}>{i === step && <TravelIcon name="footsteps" size={16} />}{phase}</li>)}</ol>
+ <div class="travel-logline">
+  <span><TravelArt name={bag.luckyItem} size={30} />{packedItem?.name}</span>
+  <time datetime={trip.completedAt ?? plan.returnsAt}>{finished ? "Returned" : "Home around"} {travelDay(trip.completedAt ?? plan.returnsAt)} · {travelTime(trip.completedAt ?? plan.returnsAt)}</time>
+ </div>
+ {trip.kind === "expedition" && <div class="travel-stamina"><strong>{trip.bag.theme.replaceAll("-", " ")}</strong><span>Stamina {Math.round(trip.stamina)}</span><meter min="0" max={plan.startingStamina} value={trip.stamina} aria-label="Stamina" /></div>}
+ {stage === "exhausted" && <p class="travel-note">Stamina ran out. Earlier finds are yours to keep. No completion reward this time.</p>}
+ {finished && rewardItems.length > 0 && <nav aria-label="Trip finds" class="travel-loot">{rewardItems.map(item =>
+  <a href={findHref(environment, item)}>{item.kind === "specialty" || item.kind === "collectible" ? <TravelPin reward={item}/> : <TravelArt name={item.itemId ?? item.kind} size={42} />}{item.kind === "photo" ? "Photo" : item.kind === "postcard" ? "Postcard" : item.title}</a>)}</nav>}
+</div>
+<section class="travel-events" data-live="events" hidden={!trip.events.length}>
+ <h3>Along the way</h3>
+ {trip.events.map(event => <article>
+  {event.companion?.image ? <MatieMascot name={event.companion.name} image={event.companion.image} size={52} /> :
+   <TravelArt name={event.kind === "weather" ? "leaf-umbrella" : event.companion ? "friendship-bell" : "diary"} size={42} />}
+  <div><h4>{event.title}</h4><p>{event.kind === "weather" ? readableWeather(event.text) : event.text}</p><small>{travelTime(event.at)}{event.companion ? ` · ${event.companion.virtual ? "Virtual companion" : "Another player's Matie"}` : ""}</small></div>
+ </article>)}
+</section>
+</div>

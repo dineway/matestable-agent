@@ -1,0 +1,10 @@
+---
+import type { MealRequest } from "@matestable/matie-contracts/meal";
+interface Props { constraint: MealRequest["constraints"][number] }
+const { constraint } = Astro.props;
+---
+<div class="personal-meal-goal" data-constraint data-id={constraint.id}>
+ <label>Requirement type<select name="kind">{["dietary", "availability", "travel", "accessibility", "experience", "other"].map(kind => <option value={kind} selected={constraint.kind === kind}>{kind}</option>)}</select></label>
+ <label>What do you need?<textarea name="description" rows="2" maxlength="300" placeholder="Only requirements for this meal. No personal biography.">{constraint.description}</textarea></label>
+ <button type="button" data-remove-constraint>Remove requirement</button>
+</div>

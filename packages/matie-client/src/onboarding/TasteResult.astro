@@ -1,0 +1,76 @@
+---
+import type { TasteScene } from "./taste-scenes.ts";
+interface Props { scene: TasteScene }
+const { scene } = Astro.props;
+---
+<div class="taste-result" data-result data-view={scene}>
+ <article class="dish" data-card="dish">
+  <img src="/images/matie/onboarding/yoko-sashimi.webp" alt="Sashimi served on ice at Yoko Dining" width="150" height="126" />
+  <div><small>Japanese · Brisbane riverfront</small><h3 data-place-title>Yoko Dining</h3><h3 data-photo-title>Market sashimi selection</h3><h3 data-recall-title>Your saved order for two</h3><p data-place-title>Raw bar, citrus dressings and a table by the water.</p><p data-photo-title>Yoko Dining · Howard Smith Wharves</p><p data-recall-title>Yoko Dining · Market sashimi and tuna with ponzu</p>
+  <span class="menu-caption">Explore the menu</span></div>
+ </article>
+ <article class="plan" data-card="plan">
+  <small>Brisbane · Sample itinerary</small><h3>Dinner by the river</h3>
+  <label class="dinner-time">Dinner time
+   <input type="range" min="1050" max="1200" step="15" value="1080" aria-valuetext="6:00 pm" data-demo-time />
+  </label>
+  <ol>{[["5:40 pm","Arrive at the wharves"],["6:00 pm","Dinner at Yoko Dining"],["7:15 pm","Walk along the river"]].map(([time,label])=><li><time data-plan-time>{time}</time><span>{label}</span></li>)}</ol>
+ </article>
+ <article class="map" data-card="map">
+  <div class="map-art" aria-label="Sketch of Yoko Dining on the riverfront, near Story Bridge" role="img">
+   <svg viewBox="0 0 400 206" aria-hidden="true">
+    <rect width="400" height="206" fill="#eee9d8"/>
+    <g fill="#e0dfcb"><path d="m13 17 60-7 4 24-58 8zM90 9l52-5 6 22-54 8zM156 4l55-2 9 21-58 2zM25 53l57-8 5 23-53 12zM99 45l54-8 9 22-55 12zM174 38l49-3 6 22-46 4zM323 41l55 10-2 30-66-12z"/></g>
+    <g stroke="#fffdf4" stroke-width="7" fill="none">
+     <path d="M-8 47Q120 16 225 23T414 53M-12 85Q130 40 221 52T415 86M62 -9l23 90M142 -8l27 74M216 -8l27 90M350 -5l-25 91"/>
+    </g>
+    <path d="M-8 135Q70 88 145 85Q217 78 279 109T409 137V214H-8Z" fill="#afd4cd"/>
+    <path d="M-8 129Q68 82 145 80Q217 73 280 104T409 131" fill="none" stroke="#9fb88a" stroke-width="10"/>
+    <g fill="none" stroke="#cce3db" stroke-width="2"><path d="M-8 161q66-37 121-42m89 4q40 5 79 27t120 32M22 181q28-17 53-23m163 6 49 21"/></g>
+    <path d="M314 -10 258 217" stroke="#96978d" stroke-width="13"/><path d="M314 -10 258 217" stroke="#f9f6ed" stroke-width="8"/>
+    <path class="walk" d="M103 89Q149 67 203 78T284 104" fill="none" stroke="#37624a" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="3 6"/>
+    <circle cx="284" cy="104" r="4" fill="#fff" stroke="#37624a" stroke-width="2"/>
+    <path d="M103 91q-10-12-10-18a10 10 0 0 1 20 0q0 6-10 18Z" fill="#ae4c31" stroke="white" stroke-width="2"/><circle cx="103" cy="73" r="3" fill="white"/>
+    <g font-family="system-ui,sans-serif" font-size="12" fill="#354939" style="paint-order:stroke;stroke:#f7f4e8;stroke-width:3px;stroke-linejoin:round">
+     <text x="69" y="54" font-weight="700">Yoko Dining</text><text x="311" y="68">Story Bridge</text>
+    </g>
+    <text x="76" y="163" fill="#476c69" font-family="Georgia,serif" font-style="italic" font-size="15">Brisbane River</text>
+   </svg>
+  </div>
+  <div class="map-caption"><div><small>Howard Smith Wharves</small><h3>2/5 Boundary Street</h3></div><a href="https://www.google.com/maps/search/?api=1&query=Yoko+Dining+Brisbane" target="_blank" rel="noopener">Open map ↗</a></div>
+ </article>
+ <div class="followups" aria-label="Explore this dinner">
+  <button data-scene="place" type="button">See the restaurant</button><button data-scene="plan" type="button">Plan my evening</button><button data-scene="map" type="button">Show the map</button>
+ </div>
+</div>
+<style>
+ .taste-result {margin:12px 0 0;font-family:var(--font-sans,inherit);color:#27382c;}
+ .taste-result article {display:none;overflow:hidden;border:1px solid #dcded1;border-radius:13px;background:#fbfbf5;}
+ :is([data-view="place"],[data-view="photo"],[data-view="recall"]) .dish {display:grid;grid-template-columns:minmax(90px,32%) 1fr;}
+ [data-view="plan"] .plan,[data-view="map"] .map {display:block;}
+ .taste-result:not([data-view="photo"]) [data-photo-title],.taste-result:not([data-view="place"]) [data-place-title],.taste-result:not([data-view="recall"]) [data-recall-title],
+ [data-view="place"] [data-scene="place"],[data-view="plan"] [data-scene="plan"],[data-view="map"] [data-scene="map"] {display:none;}
+ .dish>img {width:100%;height:100%;min-height:119px;max-height:170px;object-fit:cover;}
+ .dish>div,.plan,.map-caption {padding:12px 14px;}
+ h3 {font:600 1.08rem/1.15 Georgia,serif;margin:3px 0 5px;}
+ small {font:inherit;font-size:.68rem;font-weight:600;letter-spacing:.035em;color:#536851;}
+ p {font:inherit;font-size:.81rem;line-height:1.4;margin:3px 0 7px;}
+ .menu-caption,a {font-size:.75rem;font-weight:650;color:#335c46;text-underline-offset:3px;}
+ .followups {display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+ .followups button {padding:5px 10px;min-height:31px;border:1px solid #d1d8ca;border-radius:16px;color:#34543e;background:white;font:inherit;font-size:.76rem;font-weight:600;cursor:pointer;}
+ .followups button:hover,.followups button:focus-visible {background:#edf3e9;}
+ .plan ol {list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;}
+ .plan .dinner-time {display:flex;align-items:center;gap:14px;font-size:.8rem;font-weight:600;}
+ .plan .dinner-time input {flex:1;min-width:0;min-height:34px;accent-color:var(--onboard-leaf);padding:0;margin:0;cursor:pointer;}
+ @media(pointer:coarse){.plan .dinner-time input {min-height:44px;}}
+ .plan li {display:flex;align-items:baseline;gap:12px;font:inherit;font-size:.8rem;}
+ .plan time {color:#765132;min-width:64px;font-variant-numeric:tabular-nums;}
+ .map-art {aspect-ratio:400 / 206;background:#eee9d8;} .map-art svg {display:block;width:100%;height:100%;}
+ .map-caption {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+ @media(prefers-reduced-motion:no-preference) {
+  .taste-result:not([hidden]) article {animation:taste-arrive 270ms ease-out both;}
+  .map .walk {animation:taste-walk 1.3s ease-out;}
+  @keyframes taste-arrive {from {opacity:.1;transform:translateY(5px);}}
+  @keyframes taste-walk {from {stroke-dashoffset:50;opacity:.1;}}
+ }
+</style>

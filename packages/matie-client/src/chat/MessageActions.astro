@@ -1,0 +1,62 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+import type { QuestionVersions } from "@matestable/matie-contracts/chat";
+import { jsonScript } from "../browser/environment.js";
+interface Props { text: string; id?: string; versions?: QuestionVersions; editable?: boolean; switchable?: boolean; busy?: boolean; maxLength?: number; live?: boolean; regenerate?: { id: string; text: string } }
+const { text, id, versions, editable = false, switchable = editable, busy = false, maxLength = 8000, live = false, regenerate } = Astro.props;
+const siblings = id && versions ? Object.values(versions.groups).find(ids => ids.includes(id)) ?? [] : [];
+const index = id ? siblings.indexOf(id) : -1;
+---
+<matie-message-actions data-question-id={id} data-branch-revision={versions?.revision} data-live-copy={live || undefined}>
+ <script type="application/json" set:html={jsonScript({ text, regenerate })} />
+ <div class="message-toolbar">
+  <button type="button" data-copy aria-label="Copy message">
+   <span class="copy-icon"><IdentityIcon name="copy" /></span>
+   <span class="copied-icon"><IdentityIcon name="checkmark" /></span>
+   <span class="message-tooltip" aria-hidden="true">Copy</span>
+  </button>
+  {editable && <button type="button" data-edit disabled={busy} aria-label="Edit message">
+   <IdentityIcon name="edit" /><span class="message-tooltip" aria-hidden="true">Edit message</span>
+  </button>}
+  {regenerate && <button type="button" data-regenerate disabled={busy} aria-label="Regenerate">
+   <IdentityIcon name="regenerate" /><span class="message-tooltip" aria-hidden="true">Regenerate</span>
+  </button>}
+  {siblings.length > 1 && <div class="message-versions" role="group" aria-label="Question versions">
+   <button type="button" data-version={siblings[index-1] ?? ""} disabled={busy || !switchable || index < 1} aria-label="Previous version" title="Previous version"><IdentityIcon name="chevronLeft" /></button>
+   <span>{index+1} / {siblings.length}</span>
+   <button type="button" data-version={siblings[index+1] ?? ""} disabled={busy || !switchable || index+1 >= siblings.length} aria-label="Next version" title="Next version"><IdentityIcon name="chevronRight" /></button>
+  </div>}
+ </div>
+ {editable && <template data-edit-template><form data-edit-form>
+  <textarea aria-label="Edit message" rows="1" maxlength={maxLength} required></textarea>
+  <div><button type="button" data-cancel>Cancel</button><button type="submit" disabled>Send</button></div>
+ </form></template>}
+ <span class="action-status" data-action-status role="status"></span>
+ <span class="copy-status" data-copy-status role="status"></span>
+</matie-message-actions>
+<script>import "./message-actions-controller.ts";</script>
+<style>
+ matie-message-actions { display:block; margin-top:4px; color:var(--ink-soft); font-size:13px; }
+ .message-toolbar,.message-versions,form>div { display:flex; align-items:center; gap:3px; }
+ .message-toolbar button { position:relative; display:inline-grid; place-items:center; padding:0; width:32px; height:32px; min-height:0; color:inherit; background:transparent; border:0; border-radius:50%; cursor:pointer; }
+ .message-toolbar button:focus-visible,.message-toolbar button:hover,.message-toolbar [data-copied] { background:var(--surface-soft); color:var(--ink); }
+ .message-toolbar button:disabled { opacity:.4; cursor:default; }
+ .message-toolbar :global(svg) { width:16px; height:16px; }
+ .copy-icon,.copied-icon { display:grid; place-items:center; }
+ .copied-icon,[data-copied] .copy-icon { display:none; }
+ [data-copied] .copied-icon { display:grid; }
+ .copy-status { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ .message-tooltip { position:absolute; z-index:3; top:calc(100% + 4px); left:50%; translate:-50% 0; padding:5px 9px; border-radius:9px; background:var(--ink); color:var(--surface); white-space:nowrap; pointer-events:none; visibility:hidden; }
+ button:focus-visible .message-tooltip { visibility:visible; }
+ @media(hover:hover) { button:hover .message-tooltip { visibility:visible; transition:visibility 0s 180ms; } }
+ .message-versions span { font-variant-numeric:tabular-nums; white-space:nowrap; }
+ form { min-width:0; margin-block:6px; padding:8px; border:1px solid var(--control-border,var(--line)); border-radius:20px; background:var(--surface); }
+ form:focus-within { border-color:var(--purple-ink); }
+ form textarea { display:block; width:100%; min-height:44px; max-height:202px; field-sizing:content; box-sizing:border-box; resize:none; padding:6px 8px; border:0; outline:none; color:var(--ink); background:transparent; font:inherit; font-size:16px; line-height:1.5; }
+ form>div { justify-content:flex-end; gap:8px; margin-top:6px; }
+ form button { padding:6px 14px; min-height:36px; border-radius:var(--radius-pill,999px); border:1px solid var(--line); color:var(--ink); background:var(--surface); cursor:pointer; }
+ form button[type="submit"] { border-color:transparent; background:var(--purple-ink); color:var(--white,#fff); }
+ form button:disabled { opacity:.45; }
+ .action-status:empty,[hidden] { display:none !important; }
+ @media(pointer:coarse) { .message-toolbar button { width:40px; height:40px; } }
+</style>

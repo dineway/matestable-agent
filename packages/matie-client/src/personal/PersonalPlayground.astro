@@ -1,0 +1,69 @@
+---
+import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { PersonalGameState } from "@matestable/matie-contracts/travel/personal-game";
+import type { MatieClient } from "../http.ts";
+import { errorMessage, jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+import type { TravelEnvironment } from "../travel/native-environment.ts";
+import PlaygroundCharacter from "../playground/PlaygroundCharacter.astro";
+import MatiePlayground from "../playground/MatiePlayground.astro";
+import TravelPlayground from "../travel/TravelPlayground.astro";
+import IdentityIcon from "../IdentityIcon.astro";
+import PersonalGameMenu from "./PersonalGameMenu.astro";
+import PersonalGamePanel from "./PersonalGamePanel.astro";
+interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment; showSetup?: boolean }
+const { state, client, environment, showSetup = true } = Astro.props;
+let game: PersonalGameState | undefined, error = "", supported = false, mediaAvailable = false;
+try {
+ const { capabilities } = await client.request<{ capabilities: string[] }>("capabilities");
+ supported = capabilities.includes("local-travel"); mediaAvailable = capabilities.includes("game-media");
+ if (supported) game = await client.request<PersonalGameState>("travel/state/");
+} catch (reason) { error = errorMessage(reason); }
+const settingsOpen = Boolean(showSetup && game && Astro.url.searchParams.get("worldSettings") === "1");
+let cities: Array<{ id: string; name: string; country: string }> = [], cityError = "";
+if (settingsOpen) { try { cities = (await client.request<{ cities: typeof cities }>("travel/cities")).cities; } catch (reason) { cityError = errorMessage(reason); } }
+const homeHref = personalHref(environment, "playground");
+const settingsHref = `${personalHref(environment, "playground", { worldSettings: "1" })}#world-settings`;
+const travelEnvironment: TravelEnvironment = { ...environment, writable: true, draftScope: state.draftScope, homeHref, chatHref: state.writable ? personalHref(environment, "chat") : undefined, profileHref: settingsHref, profileLabel: "Choose your world city", connectionsHref: personalHref(environment, "connections"), mediaAvailable, preparePath: "travel/open" };
+---
+<section class="personal-world matie-viewer" aria-label={`${state.settings.character.name}'s Playground`}>
+ <div class="matie-viewer__stage matie-viewer__stage--travel">
+  <PlaygroundCharacter personal image={state.settings.character.avatar} name={state.settings.character.name} />
+  {game ? <TravelPlayground state={game} image={state.settings.character.avatar} {client} environment={travelEnvironment}>
+   <PersonalGameMenu slot="utilities" {environment} />
+   <a class="personal-game-action" id="matie-game-chat" href={personalHref(environment, "chat")}><IdentityIcon name="answer" />Chat</a>
+   <a class="personal-game-action" id="matie-game-taste" href={personalHref(environment, "taste")}><IdentityIcon name="guide" />Taste</a>
+   <slot name="controls" />
+  </TravelPlayground> : <>
+   <div class="travel-utilities"><PersonalGameMenu {environment} worldAvailable={false} /></div>
+   <p class="personal-game-unavailable" role="status">{error || "Ask Codex to update your Matie Site to enable local travel. Your Taste and conversations are still available."}</p>
+   <div class="matie-viewer__controls">
+    {error && <a class="personal-game-action" href={homeHref}>Try again</a>}
+    <a class="personal-game-action" id="matie-game-chat" href={personalHref(environment, "chat")}><IdentityIcon name="answer" />Chat</a>
+    <a class="personal-game-action" id="matie-game-taste" href={personalHref(environment, "taste")}><IdentityIcon name="guide" />Taste</a>
+   </div>
+  </>}
+  <slot name="scene"><MatiePlayground /></slot>
+ </div>
+</section>
+{settingsOpen && game && <PersonalGamePanel title="World settings" returnHref={homeHref + "#matie-game-settings"}>
+ <matie-world-settings id="world-settings" data-matie-environment>
+  <script type="application/json" data-matie-config set:html={jsonScript(travelEnvironment)} />
+  <script type="application/json" data-world-config set:html={jsonScript(game.config)} />
+  <form class="personal-form personal-world-settings">
+   <h2>{!game.config.city ? "Where does your world begin?" : "Your world"}</h2>
+   <label>Virtual home city<select name="city"><option value="">Choose a city</option>
+    {game.config.city && !cities.some(item => item.id === game!.config.city) && <option value={game.config.city} selected>{game.config.city}</option>}
+    {cities.map(item => <option value={item.id} selected={game!.config.city === item.id}>{item.name}, {item.country}</option>)}
+   </select></label>
+   <p class="personal-caption">Matie starts from a public city location, never your real home address. Virtual journeys are part of the game, not your real food experiences.</p>
+   {cityError && <p class="personal-error" role="alert">{cityError} <a href={settingsHref}>Try cities again</a></p>}
+   <label><input name="showcase" type="checkbox" checked={game.config.showcase} />Share my world with visitors</label>
+   <p class="personal-caption">Visitors can see Matie and keepsakes. Your Taste, conversations, detailed journeys and controls stay private. Your website must also allow visitors.</p>
+   <p class="personal-caption">Ask your Matie skill in Codex to change travel costs, rewards or timing. Trips already underway keep their original rules.</p>
+   <button data-save-world disabled={!game.config.city}>Save world settings</button><button type="button" data-reload-world>Reload world settings</button>
+   <p role="status" data-world-status></p>
+  </form>
+ </matie-world-settings>
+</PersonalGamePanel>}
+<script>import "./world-controller.ts";</script>

@@ -1,0 +1,17 @@
+---
+interface Props { supported: boolean }
+const { supported } = Astro.props;
+---
+<matie-personal-pet class="personal-pet">
+ <h2>Take Matie into Codex</h2>
+ <p>Use your saved animated avatar as a desktop or terminal Pet. Your Taste and conversations stay in this Site.</p>
+ {supported ? <>
+  <div class="personal-actions"><button type="button" data-download-pet>Download Matie Pet</button><button type="button" data-copy-pet>Copy setup request</button></div>
+  <p class="personal-caption">Download the Pet, then paste the setup request in Codex. Installing its appearance does not connect memory; your private Matie connection is authorized separately.</p>
+ </> : <p>Update this Site to export its Pet. Your current avatar is kept.</p>}
+ <p role="status" data-pet-status hidden></p>
+ <p role="alert" class="personal-error" data-pet-error hidden></p>
+ <label data-pet-manual hidden>Setup request<textarea readonly rows="6"></textarea></label>
+</matie-personal-pet>
+<script>import "./pet-controller.ts";</script>
+<style>matie-personal-pet { display:block; margin-top:28px; padding-top:24px; border-top:1px solid var(--line); } [hidden] { display:none !important; }</style>

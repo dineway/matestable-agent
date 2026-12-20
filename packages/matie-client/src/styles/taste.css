@@ -1,0 +1,19 @@
+@import "./tokens.css";
+@import "../taste/TasteCabinets.css";
+@import "../taste/TasteDocumentEditor.css";
+
+.taste-cabinets { color:var(--ink); font:16px/1.5 var(--sans); }
+.taste-cabinets *, .taste-cabinets *::before, .taste-cabinets *::after { box-sizing:border-box; }
+:where(.taste-cabinets) :is(h1,h2,h3) { font-family:var(--display); font-weight:700; letter-spacing:-.028em; line-height:1.08; }
+.taste-cabinets button { cursor:pointer; }
+.taste-cabinets button:disabled { cursor:default; opacity:.55; }
+.taste-cabinets .button { border-radius:var(--radius-pill); background:var(--matestable-primary-gradient,linear-gradient(#232326,#353538)); color:var(--white); font-weight:700; }
+.taste-cabinets .button--light { background:var(--surface); color:var(--ink); }
+.taste-cabinets .button--light:hover:where(:not(:disabled)) { border-color:var(--ink); background:var(--surface-soft); }
+.taste-cabinets .taste-field-shortcuts :is(button,a) { background:var(--surface); color:var(--ink-soft); padding:8px 14px; border:1px solid var(--line); border-radius:var(--radius-pill); font-size:14px; min-height:44px; }
+.taste-cabinets .matie-error { padding:16px; border:1px solid var(--control-error); border-radius:12px; margin-bottom:20px; }
+.taste-cabinets .taste-field-sources summary { max-width:100%; }
+
+:where(matie-taste-field, matie-taste-document, matie-taste-overview) [hidden] { display: none !important; }
+
+.taste-field-shortcuts a { display: inline-flex; align-items: center; text-decoration: none; }

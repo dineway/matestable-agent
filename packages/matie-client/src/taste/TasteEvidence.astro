@@ -1,0 +1,28 @@
+---
+import type { TasteField } from "@matestable/matie-contracts/taste-ui";
+import type { TasteEnvironment } from "./environment.ts";
+interface Props { field: TasteField; environment: TasteEnvironment }
+const { field, environment } = Astro.props;
+const sections = [
+ { label: "Judgments & evidence", notes: environment.showEvidence ? field.evidence : [], tentative: false },
+ { label: "Tentative observations", notes: field.tentative, tentative: true },
+];
+function sourceHref(value?: string | null) {
+ try { const url = new URL(value ?? ""); return ["https:", "http:"].includes(url.protocol) ? url.href : undefined; } catch { return undefined; }
+}
+---
+{sections.filter(section => section.notes.length).map(section => (
+ <details class="taste-field-sources" data-detail={`${field.id}:${section.tentative ? "tentative" : "evidence"}`}>
+  <summary>{section.label} · {section.notes.length}</summary>
+  {section.notes.map(note => (
+   <div data-observation={note.id}>
+    <p>{note.text}</p>
+    {environment.showEvidence && note.sourceTitle && <details><summary>{note.sourceTitle}</summary><p>{note.sourceText}</p>
+     {sourceHref(note.sourceUrl) && <a href={sourceHref(note.sourceUrl)} target="_blank" rel="noopener noreferrer">Open source ↗</a>}
+    </details>}
+    {section.tentative && <button type="button" class="button button--light" data-confirm-observation={note.id} disabled={!environment.writable}>Confirm</button>}
+    <button type="button" class="button button--light" data-forget-observation={note.id} disabled={!environment.writable}>{section.tentative ? "Dismiss" : "Forget this judgment"}</button>
+   </div>
+  ))}
+ </details>
+))}

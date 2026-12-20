@@ -1,0 +1,136 @@
+.travel-rewards[data-category="postcard"] .travel-object-nav { flex-wrap:wrap; margin-bottom:10px; }
+.travel-rewards[data-category="postcard"] .travel-object-nav > div { margin-left:auto; }
+.travel-panel .travel-keepsake--postcard { min-height:0; padding:0; gap:12px; }
+.travel-mail { display:grid; justify-items:center; width:min(100%,690px); }
+.travel-mail > [data-postcard-picture] { width:100%; }
+.travel-postcard-face,.travel-mail__message {
+ --post-ink:#193b5c; --post-accent:#ae443d; --post-trim:#327391;
+ position:relative; container-type:inline-size; width:100%; color:var(--post-ink);
+ background:#fffdf3; border:1px solid #dfd2b8; border-radius:6px;
+ box-shadow:0 2px 3px #553a2121,0 9px 24px -9px #593a2a42; overflow:hidden;
+}
+.travel-postcard-face[data-edition="2"] { --post-accent:#286459; --post-trim:#b95546; }
+.travel-postcard-face[data-edition="0"] { --post-accent:#914076; --post-trim:#4c7993; }
+.travel-postcard-face[data-edition="3"] { --post-accent:#98482a; --post-trim:#417863; }
+.travel-postcard-scene {
+ display:grid; align-items:center; position:relative; padding:5.4% 6% 4%;
+ grid-template-columns:36% minmax(0,1fr); column-gap:4%; row-gap:1cqw;
+ grid-template-areas:"greeting greeting" "drawing note" "drawing sender" "origin origin";
+}
+.travel-postcard-face::before,.travel-postcard-face::after {
+ content:""; position:absolute; height:clamp(4px,.92cqw,7px); inset-inline:0; top:0;
+ background:repeating-linear-gradient(123deg,var(--post-trim) 0 12px,transparent 12px 19px,var(--post-accent) 19px 31px,transparent 31px 38px);
+}
+.travel-postcard-face::after { top:auto; bottom:0; }
+.travel-postcard-lettering { grid-area:greeting; width:70%; text-align:left; margin:0 0 1.7cqw; }
+.travel-postcard-lettering span { display:block; font:italic 500 clamp(14px,3.4cqw,23px)/1.1 Georgia,serif; color:var(--post-accent); }
+.travel-postcard-lettering strong { display:block; font:italic 800 8cqw/1.04 Georgia,serif; letter-spacing:-.04em; }
+.travel-postcard-lettering svg { display:block; margin-top:.5cqw; width:53%; max-height:1.5cqw; color:var(--post-accent); }
+.travel-postcard-lettering[data-long] strong { font-size:5.6cqw; }
+.travel-postcard-mark { position:absolute; top:5cqw; right:6%; width:13%; rotate:8deg; filter:drop-shadow(0 1px 1px #072a5350); }
+.travel-postcard-stamp {
+ display:grid; justify-items:center; background:#fffdf3; color:white; padding:1.1cqw;
+ mask:linear-gradient(#000 0 0) center / calc(100% - 1.8cqw) calc(100% - 1.8cqw) no-repeat,
+  radial-gradient(circle,#0000 .42cqw,#000 .48cqw) -.75cqw -.75cqw / 1.5cqw 1.5cqw round;
+}
+.travel-postcard-stamp .matie-mascot {
+ width:100%; height:auto; aspect-ratio:1; border:1cqw solid transparent;
+ background-color:#fff2c7; outline:1px solid var(--post-accent); outline-offset:-1px;
+}
+.travel-postcard-stamp > span:last-child { width:100%; font:800 1.33cqw/1.8 var(--sans); background:var(--post-accent); letter-spacing:.07em; text-align:center; }
+.travel-postcard-mark svg { width:150%; position:absolute; top:58%; right:67%; rotate:-25deg; color:#152f50; opacity:.84;  }
+
+.travel-postcard-art { grid-area:drawing; position:relative; display:grid; place-items:center; aspect-ratio:1.12; width:100%; }
+.travel-postcard-art[data-illustrated] { aspect-ratio:1; }
+.travel-postcard-sketch { position:absolute; inset:0; }
+.travel-postcard-sketch > svg,.travel-postcard-sketch .travel-pin svg { display:block; width:100%; height:100%; overflow:visible; }
+.travel-postcard-sketch .travel-pin { position:absolute; top:15%; left:17%; width:66%; height:74%; transform:rotate(-6deg); }
+.travel-postcard-art matie-travel-image img {
+ display:block; position:absolute; inset:0; width:100%; height:100%; object-fit:contain;
+ /* Some models draw a pale checkerboard into the white margin. Keep that margin the colour of the card. */
+ filter:brightness(1.085); mix-blend-mode:multiply;
+}
+.travel-postcard-art [data-image-loading] { position:absolute; inset:0; opacity:0; }
+.travel-postcard-art matie-travel-image:not([data-ready]) img { opacity:0; }
+.travel-postcard-art [data-image-error],.travel-postcard-art:has([data-ready]) .travel-postcard-sketch { display:none; }
+.travel-postcard-note { grid-area:note; align-self:end; min-width:0; text-align:left; }
+.travel-panel .travel-postcard-note h3 { font:700 clamp(18px,4cqw,25px)/1.22 Georgia,serif; }
+.travel-panel .travel-postcard-note p,.travel-panel .travel-mail__letter p {
+ color:var(--post-ink); white-space:pre-line; font:italic 500 clamp(17px,3.15cqw,22px)/1.46 Georgia,serif;
+}
+.travel-postcard-sender { grid-area:sender; display:grid; align-self:start; gap:5px; justify-items:end; margin:1cqw 0 0; }
+.travel-postcard-sender span { color:var(--post-accent); font:italic 700 clamp(18px,3.7cqw,25px)/1.2 Georgia,serif; overflow-wrap:anywhere; transform:rotate(-4deg); }
+.travel-postcard-sender time,.travel-address time { display:block; font-size:clamp(12px,2.3cqw,14px); color:#536478; }
+.travel-postcard-origin {
+ grid-area:origin; display:flex; align-items:center; gap:6px; border-top:1px dashed #c8baa3;
+ margin-top:1cqw; padding-top:1.8cqw; font-size:clamp(12px,2.4cqw,15px); text-align:left; font-weight:650; overflow-wrap:anywhere;
+}
+.travel-postcard-origin svg { color:var(--post-accent); }
+@container (min-width:476px) {
+ .travel-postcard-face:is([data-edition="0"],[data-edition="3"]) .travel-postcard-scene {
+  grid-template-columns:minmax(0,1fr) 36%;
+  grid-template-areas:"greeting greeting" "note drawing" "sender drawing" "origin origin";
+ }
+ .travel-postcard-face:is([data-edition="0"],[data-edition="3"]) .travel-postcard-sender { justify-items:start; }
+}
+@container (max-width:475px) {
+ .travel-postcard-scene { padding-block:7% 5.4%; row-gap:2.2cqw; }
+ .travel-postcard-mark { width:16%; top:7cqw; }
+ .travel-postcard-lettering { min-height:18cqw; }
+ .travel-postcard-face[data-opened] .travel-postcard-scene {
+  grid-template-areas:"greeting greeting" "note note" "drawing sender" "origin origin";
+ }
+ .travel-postcard-face[data-opened] .travel-postcard-sender { align-self:center; }
+ .travel-postcard-face[data-opened]:is([data-edition="0"],[data-edition="3"]) .travel-postcard-scene {
+  grid-template-columns:minmax(0,1fr) 36%;
+  grid-template-areas:"greeting greeting" "note note" "sender drawing" "origin origin";
+ }
+ .travel-postcard-face[data-opened]:is([data-edition="0"],[data-edition="3"]) .travel-postcard-sender { justify-items:start; }
+ .travel-postcard-origin { padding-top:3cqw; }
+}
+.matie-viewer .travel-panel [data-flip-postcard] { background:var(--category-tint); color:var(--category-ink); }
+.matie-viewer .travel-panel [data-flip-postcard]:hover { background:var(--category-ink); color:white; }
+.travel-mail__message {
+ display:grid; grid-template-columns:37% minmax(0,1fr); align-items:center; gap:5%;
+ padding:clamp(24px,5%,42px); min-height:min(58vw,390px); overflow:hidden;
+}
+.travel-mail__message::before,.travel-mail__message::after {
+ content:""; position:absolute; top:0; height:7px; inset-inline:0;
+ background:repeating-linear-gradient(120deg,#327391 0 13px, transparent 13px 20px, #d85e50 20px 33px,transparent 33px 40px);
+}
+.travel-mail__message::after { top:auto; bottom:0; }
+.travel-address { display:grid; justify-items:center; text-align:center; gap:16px; }
+.travel-postcard-venue {
+ position:relative; display:grid; place-items:center; width:100%; aspect-ratio:1.13;
+ border:6px solid white; background:#e1f1ed; box-shadow:0 2px 8px #27224136; transform:rotate(-5deg);
+}
+.travel-postcard-venue::after { content:""; position:absolute; top:-10px; width:45%; height:15px; background:#f5cf72b8; transform:rotate(2deg); }
+.travel-postcard-venue > .travel-pin { width:65%; }
+.travel-postcard-venue > .travel-pin svg { width:100%; }
+.travel-postcard-venue matie-travel-image img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.travel-postcard-venue matie-travel-image:not([data-ready]) img { opacity:0; }
+.travel-postcard-venue [data-image-error],.travel-postcard-venue:has([data-ready]) .travel-pin { visibility:hidden; }
+.travel-mail__letter { padding-left:8%; border-left:1px dashed #c6bba6; }
+.travel-mail__letter > span { color:var(--post-accent); font-weight:700; }
+.travel-mail__letter h3 { margin:12px 0; font:700 clamp(22px,4.4cqw,29px)/1.1 Georgia,serif; }
+.travel-panel .travel-mail__letter p {
+ font-size:clamp(16px,3.5cqw,19px); line-height:1.55;
+ background:repeating-linear-gradient(transparent 0 calc(1.55em - 1px),#e1ded4 calc(1.55em - 1px) 1.55em);
+}
+@media(max-width:520px) {
+ .travel-rewards[data-category="postcard"] .travel-object-nav:has(> div) .travel-reward-back {
+  width:44px; justify-content:center; gap:0;
+ }
+ .travel-rewards[data-category="postcard"] .travel-object-nav:has(> div) .travel-reward-back span {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%);
+ }
+ .matie-viewer .travel-panel .travel-object-nav:has(> div) [data-flip-postcard] { padding:8px; gap:5px; font-size:13px; }
+}
+@media(max-width:360px) {
+ .travel-object-nav:has(> div) [data-flip-postcard] svg { display:none; }
+}
+@media(max-width:600px) {
+ .travel-mail__message { grid-template-columns:1fr; gap:18px; }
+ .travel-address { grid-template-columns:36% 1fr; align-items:center; text-align:left; }
+ .travel-mail__letter { border-left:0; border-top:1px dashed #c6bba6; padding:14px 0 4px; }
+}

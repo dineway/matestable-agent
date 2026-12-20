@@ -1,0 +1,44 @@
+{
+  "name": "matie-personal-site",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "install:ci": "node scripts/install-ci.mjs",
+    "dev": "node scripts/run-framework.mjs dev",
+    "build": "node scripts/run-framework.mjs build",
+    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "db:generate": "drizzle-kit generate",
+    "check": "astro check",
+    "db:migrate:local": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 migrations apply DB --local --config wrangler.json --persist-to .wrangler/state"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.2",
+    "@matestable/matie-contracts": "0.2.0",
+    "@matestable/matie-server-sdk": "0.2.0",
+    "@matestable/matie-client-sdk": "0.2.0",
+    "astro": "7.4.7",
+    "@astrojs/cloudflare": "14.4.6",
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@astrojs/check": "0.9.9",
+    "@cloudflare/workers-types": "5.20261101.1",
+    "@types/node": "22.19.19",
+    "drizzle-kit": "0.31.11",
+    "typescript": "6.0.3",
+    "wrangler": "4.156.1",
+    "vite": "8.3.6"
+  },
+  "type": "module",
+  "overrides": {
+    "@matestable/matie-contracts": "0.2.0",
+    "@matestable/matie-server-sdk": "0.2.0",
+    "@matestable/matie-client-sdk": "0.2.0",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+:where(matie-travel-playground,matie-prepare-trip,matie-trip-status,matie-travel-map,matie-travel-image,matie-venue-photo,matie-travel-activity,.travel-rewards,.travel-diary) [hidden] { display:none !important; }
+matie-prepare-trip, matie-trip-status, matie-travel-map, matie-region:is(.travel-rewards,.travel-diary) { display:block; }
+matie-venue-photo, matie-travel-image { display:contents; }
+.travel-rewards a { text-decoration:none; }
+.travel-ticket, .travel-reward-open { text-decoration:none; color:inherit; }
+.travel-reward-open { display:block; }
+.travel-activity__group a { display:inline-flex; align-items:center; gap:8px; color:inherit; text-decoration:none; }

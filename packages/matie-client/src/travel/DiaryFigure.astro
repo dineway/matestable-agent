@@ -1,0 +1,18 @@
+---
+import type { TravelReward, TravelVenue } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import TravelScene from "./TravelScene.astro";
+import TravelImage from "./TravelImage.astro";
+interface Props { photo?: TravelReward; venue?: TravelVenue; name?: string; character?: MatieAvatar | null }
+const { photo, venue, name = "Matie", character } = Astro.props;
+const image = photo?.image ?? venue?.image;
+---
+{image && <figure class="travel-diary__figure">
+ <div class="travel-diary-shot">
+  <TravelScene image={character} {name} art="diary" />
+  <TravelImage {image} label={photo ? `Open travel photo: ${photo.title}` : `Open Venue photo: ${venue?.name}`} />
+ </div>
+ <figcaption><span>{photo ? "Matie’s imagined travel photo" : "Venue reference photo"} · </span>
+  {(photo?.venueName || venue) && <a href={photo?.venueHref ?? venue?.href}>{photo?.venueName ?? venue?.name}</a>}
+ </figcaption>
+</figure>}

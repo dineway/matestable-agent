@@ -1,0 +1,34 @@
+---
+import MessageActions from "../chat/MessageActions.astro";
+import type { ChatTurn, QuestionVersions } from "@matestable/matie-contracts/chat";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import ReplyAuthor from "../chat/ReplyAuthor.astro";
+import ReplyMarkdown from "../chat/ReplyMarkdown.astro";
+import PersonalMealResult from "./PersonalMealResult.astro";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+interface Props { turn: ChatTurn; versions?: QuestionVersions; editable?: boolean; busy?: boolean; image?: MatieAvatar | null; name: string; tasteHref: string; canRetry: boolean; partials?: string[]; waiting?: boolean }
+const { turn, versions, editable, busy, name, image, tasteHref, canRetry, partials = [], waiting } = Astro.props;
+const unchanged = turn.taste && !Object.values(turn.taste).some(Boolean);
+const replyStart = turn.status === "completed" ? turn.replyKey ?? turn.id : turn.status === "running" && turn.reply ? turn.replyKey : undefined;
+---
+<article id={`turn-${turn.id}`} class="personal-chat-turn" data-turn={turn.id}>
+ <script type="application/json" data-turn-state set:html={jsonScript(turn)} />
+ {turn.importedFrom && <p class="personal-chat-status">Imported conversation · {turn.importedFrom}</p>}
+ <div class="personal-chat-user"><strong>You</strong><p>{turn.prompt}</p><MessageActions text={turn.prompt} id={turn.id} {versions} switchable={editable} editable={editable && !turn.importedFrom && !turn.meal} {busy} /></div>
+ {partials.map(reply => <div class="personal-chat-reply"><ReplyAuthor {name} {image} /><p class="personal-chat-status">Interrupted</p><ReplyMarkdown text={reply} immediate /><MessageActions text={reply} /></div>)}
+ <div class="personal-chat-reply"><ReplyAuthor {name} {image} /><div data-chat-reply data-reply-start={replyStart}><ReplyMarkdown text={turn.reply} streaming={turn.status === "running"} immediate /></div>
+  {turn.status === "running" && <p class="personal-chat-status" role="status" data-turn-progress>{turn.meal ? "Comparing restaurant evidence… Your request is saved." : "Replying… Your message is saved."}</p>}
+  {(turn.reply || turn.status === "running") && <MessageActions text={turn.reply} live {versions} {busy}
+   regenerate={editable && turn.status === "completed" && !turn.importedFrom && !turn.meal ? { id: turn.id, text: turn.prompt } : undefined} />}
+  {turn.decision && <PersonalMealResult decision={turn.decision} />}
+  {turn.error_message && !waiting && <p class="personal-chat-failure" role="status">{turn.error_message}</p>}
+  {canRetry && !turn.importedFrom && turn.status !== "running" && turn.status !== "completed" && <button type="button" data-retry-turn={turn.id}>Retry reply</button>}
+  {turn.taste && !unchanged && <p class="personal-chat-status" role="status">Taste updated: {[
+   turn.taste.saved && `${turn.taste.saved} saved`, turn.taste.tentative && `${turn.taste.tentative} awaiting confirmation`,
+   turn.taste.replaced && `${turn.taste.replaced} replaced`, turn.taste.forgotten && `${turn.taste.forgotten} forgotten`,
+  ].filter(Boolean).join(" · ")}. <a href={tasteHref}>View Taste</a></p>}
+  {turn.status === "completed" && <small class="personal-chat-status">{unchanged
+   ? /\p{Script=Han}/u.test(turn.prompt) ? "回答已保存，口味偏好未更改。" : "Answer saved. No preferences changed."
+   : "Conversation saved"} · {turn.model}</small>}
+ </div>
+</article>

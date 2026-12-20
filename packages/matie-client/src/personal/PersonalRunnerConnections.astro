@@ -1,0 +1,31 @@
+---
+import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+interface Props { status?: RunnerStatus; supported: boolean; error?: string }
+const { status, supported, error } = Astro.props;
+---
+<matie-runner-connections class="personal-panel" data-supported={supported} data-matie-region="runner-connections">
+ <script type="application/json" set:html={jsonScript(status ?? { pairs: [], connections: [] })} />
+ <h2>Local model connection</h2><p>Use your ChatGPT plan through Matie on your computer. Your computer receives only prepared Matie requests; your model credentials stay there.</p>
+ {!supported ? <p>Ask Codex to update this Site before connecting a local model.</p> : <>
+  <p>Ask Codex to start the local Matie connection. Enter the code it shows, then confirm the matching computer here.</p>
+  <form class="personal-form" data-pair-form>
+   <label>Connection code<input name="code" autocomplete="off" spellcheck="false" maxlength="9" placeholder="ABCD-EFGH" /></label>
+   <p data-pair-description hidden>Connect <strong data-pair-label></strong>? It can execute this Site’s prepared model requests and return results. It cannot edit your Taste or change your settings.</p>
+   <button data-approve-pair disabled>Connect this computer</button>
+  </form>
+  <div data-matie-region="runner-list">
+   {status?.pairs.map(pair => <p>{pair.label} is waiting for a connection code. <button type="button" data-decline-pair={pair.code}>Decline request</button></p>)}
+   {status?.connections.filter(connection => !connection.revoked).map(connection => <div class="personal-maintenance-key">
+    <div><strong>{connection.label}</strong><p>{connection.online && connection.available ? "Local runner online" : "Local runner offline"}{connection.profileLabel ? ` · ${connection.profileLabel}` : ""}</p>
+     {connection.completedAt && <p>Last completed response: <time datetime={connection.completedAt}>{new Date(connection.completedAt).toUTCString()}</time></p>}</div>
+    <button type="button" data-revoke-runner={connection.id}>Disconnect</button>
+   </div>)}
+  </div>
+ </>}
+ <p role="alert" data-runner-error hidden={!error}>{error}</p>
+ <p role="status" data-runner-status></p><button type="button" data-refresh-runners>Refresh local connections</button>
+ <p class="personal-caption">Keep the local connection running while using this model. Online status does not guarantee model access or available allowance. <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage ChatGPT usage</a>.</p>
+</matie-runner-connections>
+<script>import "./runner-controller.ts";</script>
+<style>matie-runner-connections { display: block; }</style>

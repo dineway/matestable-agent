@@ -1,0 +1,40 @@
+---
+import { gardenTrack, carTransform, horseTransform } from "./ride-motion.ts";
+import { sampleTrack } from "./coaster-track.ts";
+interface Props { art: string }
+const { art } = Astro.props;
+const image = (name: string) => art + "/" + name + ".webp";
+const rail = gardenTrack.filter((_, index) => index % 3 === 0).map(({ x,y }) => x.toFixed(1) + "," + y.toFixed(1)).join(" ");
+const ties = Array.from({ length: 110 }, (_, i) => sampleTrack(gardenTrack, i / 110 * gardenTrack[gardenTrack.length - 1].distance));
+const posts = [18, 60, 102, 144, 186, 228, 270, 312, 350].map(x => ({
+ x, y: Math.min(...gardenTrack.filter(p => Math.abs(p.x - x) < 2).map(p => p.y)),
+}));
+---
+<svg class="garden-ride ride-coaster" viewBox="0 -16 370 143">
+ <g stroke="#b09aa7" stroke-width="2.4">{posts.map(({x,y},i) => <><path d={`M${x} ${y}V121`} />{i > 0 && <path d={`M${posts[i-1].x} 120L${x} ${y+4}`} stroke-width="1" />}</>)}</g>
+ <g fill="none" stroke-linejoin="round">
+  <polygon points={rail} stroke="#9a7896" stroke-width="2.3"/>
+  <polygon points={rail} stroke="#b592b1" stroke-width="2" transform="translate(0 5)" />
+  <path d={ties.map(p => `M${p.x.toFixed(1)} ${p.y.toFixed(1)}v5`).join("")} stroke="#aa88a3" stroke-width="1"/>
+ </g>
+ {Array.from({length:3},(_,i) => <g data-car transform={carTransform(0,i)}><image href={image("car")} x="-10" y="-18" width="20" height="18"/></g>)}
+</svg>
+<svg class="garden-ride ride-carousel" viewBox="0 0 120 140">
+ <g data-horses-back></g>
+ <image href={image("carousel")} width="120" height="140"/>
+ <g data-horses-front>
+  {Array.from({length:4},(_,i) => <g data-horse={i} transform={horseTransform(0,i).transform}><image href={image("horse")} x="-16" y="-27" width="32" height="54"/></g>)}
+ </g>
+</svg>
+<svg class="garden-ride ride-wheel" viewBox="0 0 190 203">
+ <image href={image("wheel-base")} x="51" y="78" width="88" height="121" preserveAspectRatio="none"/>
+ <g data-wheel><image href={image("wheel")} x="22" y="6" width="146" height="146" preserveAspectRatio="none"/></g>
+ {Array.from({length:8},(_,i) => {
+  const a=i*Math.PI/4;
+  return <g data-cup transform={`translate(${95+68*Math.cos(a)} ${79+68*Math.sin(a)})`}><image href={image("cup")} x="-11" y="-2" width="25" height="22"/></g>;
+ })}
+</svg>
+<svg class="garden-ride ride-boat" viewBox="0 0 160 135">
+ <image href={image("boat-base")} width="160" height="135"/>
+ <g data-boat transform="rotate(-12 80 14)"><image href={image("boat")} x="42" y="9" width="76" height="103"/></g>
+</svg>

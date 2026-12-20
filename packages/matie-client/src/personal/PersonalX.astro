@@ -1,0 +1,36 @@
+---
+import type { PersonalXStatus } from "@matestable/matie-contracts/social";
+import type { MatieClient } from "../http.ts";
+import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+interface Props { client: MatieClient }
+let state: PersonalXStatus | undefined, error: string | undefined;
+try { state = await Astro.props.client.request<PersonalXStatus>("x"); } catch (reason) { error = errorMessage(reason); }
+---
+<matie-region data-matie-region="personal-x">
+ <p class="personal-error" role="alert" data-region-error hidden={!error}>{error}</p>
+ <details class="personal-x" data-detail="x-learning"><summary>Learning from X{state ? ` · ${state.totalPosts} captured ${state.totalPosts === 1 ? "post" : "posts"}` : ""}</summary>
+  <p>Start from your account in Codex. After setup, Matie learns only from posts you choose to share.</p>
+  {state && <>
+   {state.setups.length === 0 && <p>No X starting framework has been recorded. You can still add your own knowledge and judgments to Taste.</p>}
+   {state.setups.map(setup => <section><h2>{setup.framework.name}</h2><a href={setup.profileUrl} target="_blank" rel="noopener noreferrer">{setup.profileUrl.replace("https://x.com/", "@")} ↗</a>
+    <p>{setup.framework.lens}</p><p class="personal-caption">A learning framework, not confirmed preferences.</p>
+    <p>{setup.reason}</p><p>Latest account reading: {setup.access}. {setup.evidencePostIds.length} captured {setup.evidencePostIds.length === 1 ? "post" : "posts"} informed this match.</p>
+    <p class="personal-caption">{setup.initialCaptureOpen === true ? "Setup is waiting for source access. Ask Codex to resume when the account can be read; your existing Taste is kept."
+     : setup.initialCaptureOpen === false ? "Initial account capture is complete. New posts are learned only when you choose to share them."
+     : "This saved setup has no recovery status. Ask Codex to check for a Matie update before retrying account setup."}</p>
+    {setup.evidencePostIds.length > 0 && <details><summary>Posts used for this match</summary><ul>{setup.evidencePostIds.map(id => <li><a href={`${setup.profileUrl}/status/${id}`} target="_blank" rel="noopener noreferrer">Original post ↗</a></li>)}</ul></details>}
+    <ul>{setup.framework.questions.map(question => <li>{question}</li>)}</ul>
+   </section>)}
+   {(state.history ?? []).length > 0 && <details><summary>Earlier account readings</summary>
+    <p>Earlier observations are kept as history. They do not replace your current Taste.</p>
+    <ul>{state.history.map(observation => <li><strong>{observation.framework.name}</strong> · {observation.access} · {new Date(observation.createdAt).toLocaleDateString()}
+     <p>{observation.reason}</p><p class="personal-caption">{observation.profileUrl.replace("https://x.com/", "@")} · {observation.evidencePostIds.length} captured {observation.evidencePostIds.length === 1 ? "post" : "posts"} informed this earlier match.</p></li>)}</ul>
+    {state.totalHistory > state.history.length && <p>Showing the {state.history.length} most recent earlier readings. The full record is kept in your Taste export.</p>}
+   </details>}
+   {state.totalSetups > state.setups.length && <p class="personal-caption">Showing {state.setups.length} of {state.totalSetups} account frameworks. All recorded sources remain in your Taste export.</p>}
+   {state.recentPosts.length > 0 && <section><h2>Recent captured posts</h2><ul>{state.recentPosts.map(post => <li>{post.url ? <a href={post.url} target="_blank" rel="noopener noreferrer">{post.title} ↗</a> : post.title} · {post.judgments} current {post.judgments === 1 ? "judgment" : "judgments"}</li>)}</ul></section>}
+  </>}
+  <button type="button" class="personal-secondary" data-refresh-region>{error ? "Retry X learning" : "Refresh X learning"}</button>
+ </details>
+</matie-region>
+<script>import "../browser/region-controller.ts";</script>

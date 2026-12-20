@@ -1,0 +1,37 @@
+---
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import { cmsImageSource } from "@matestable/matie-contracts/media";
+import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
+import MatieMascot from "./avatar/MatieMascot.astro";
+import IdentityIcon from "./IdentityIcon.astro";
+interface Props { iconOnly?: boolean; kind: "mate" | "matie"; name: string; owner?: string; image?: MatieAvatar | null; href: string; class?: string; downloadOperation?: string }
+const { iconOnly = false, kind, name, owner, image, href, class: className = "identity-share-trigger", downloadOperation } = Astro.props;
+const title = kind === "matie" ? `${name} · ${owner}'s Taste Agent` : `${name} · Mate's Table`;
+const url = new URL(href, Astro.url).href;
+const titleId = `share-${crypto.randomUUID()}`;
+---
+<matie-identity-share>
+ <script type="application/json" set:html={jsonScript({ kind, name, owner, image, href, downloadOperation, title })} />
+ <button type="button" aria-label={iconOnly ? `Share ${name}` : undefined} class={className} data-open-share><IdentityIcon name="share" />{!iconOnly && " Share"}</button>
+ <dialog class="identity-share" aria-labelledby={titleId}>
+  <div class="identity-share__body">
+   <header><h2 id={titleId}>{kind === "matie" ? `Share ${name}` : "Share this Mate"}</h2><button type="button" data-close-share aria-label="Close sharing"><IdentityIcon name="close" /></button></header>
+   <div class={`identity-share__card identity-share__card--${kind}`} data-share-card>
+    {kind === "matie" ? <><span class="identity-share__owner">Created for {owner}</span><MatieMascot {name} {image} decorative={false} /></> : image ? <img src={cmsImageSource(image) ?? undefined} alt={name} /> : <span class="identity-share__initial" aria-hidden="true">{name.slice(0, 1)}</span>}
+    <strong>{name}</strong><span>{kind === "matie" ? `${owner}'s Taste Agent` : "Good places. Better company."}</span><small>Mate's Table</small>
+   </div>
+   <div class="identity-share__actions" aria-label="Sharing options">
+    <button type="button" data-copy-share><IdentityIcon name="copy" />Copy link</button>
+    <button type="button" data-download-share><IdentityIcon name="download" /><span>Download</span></button>
+    <button type="button" data-native-share hidden><IdentityIcon name="share" />Share</button>
+    <a href={`https://x.com/intent/post?${new URLSearchParams({ text: title, url })}`} target="_blank" rel="noopener noreferrer"><IdentityIcon name="x" />X</a>
+    <a href={`https://www.linkedin.com/sharing/share-offsite/?${new URLSearchParams({ url })}`} target="_blank" rel="noopener noreferrer"><IdentityIcon name="linkedin" />LinkedIn</a>
+    <a href={`https://wa.me/?${new URLSearchParams({ text: `${title} ${url}` })}`} target="_blank" rel="noopener noreferrer"><IdentityIcon name="whatsapp" />WhatsApp</a>
+   </div>
+   <label class="identity-share__link">Page link<input readonly value={url} /></label>
+   <p class="identity-share__notice" role="status" data-share-notice></p>
+  </div>
+ </dialog>
+</matie-identity-share>
+<script>import "./share-controller.ts";</script>
+<style>matie-identity-share { display: contents; } [hidden] { display: none !important; }</style>

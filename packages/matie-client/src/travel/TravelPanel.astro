@@ -1,0 +1,12 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+interface Props { title: string; id: string; wide?: boolean; open?: boolean; name?: string }
+const { title, id, name, wide = false, open = false } = Astro.props;
+---
+<matie-travel-panel data-open={open || undefined}>
+ <dialog id={id} class:list={["travel-panel", { "travel-panel--wide": wide }]} aria-labelledby={`${id}-title`}>
+  <header class="travel-panel__heading"><h2 id={`${id}-title`}>{title}{name && <span>with {name}</span>}</h2><button class="travel-icon-button" type="button" aria-label={`Close ${title}`} data-close-panel autofocus><IdentityIcon name="close" /></button></header>
+  <div class="travel-panel__body"><p class="travel-error" role="alert" data-panel-error hidden></p><slot /></div>
+ </dialog>
+</matie-travel-panel>
+<script>import "./panel-controller.ts";</script>

@@ -1,0 +1,13 @@
+---
+interface Props { stopping?: boolean; label?: string; disabled?: boolean; class?: string }
+const { stopping = false, label = stopping ? "Stop response" : "Send message", disabled, class: className } = Astro.props;
+---
+<button data-chat-primary type={stopping ? "button" : "submit"} class={className} {disabled} aria-label={label} title={label}>
+ <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+  <path d="M12 20V4m-7 7 7-7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />
+ </svg>
+</button>
+<style>
+ button[type="submit"] rect, button[type="button"] path { display:none; }
+</style>

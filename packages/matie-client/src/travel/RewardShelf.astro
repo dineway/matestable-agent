@@ -1,0 +1,92 @@
+---
+import type { TravelReward, TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import { collectedPins, PIN_SERIES, keepsakeTitle, luckyItem, LUCKY_ITEMS } from "@matestable/matie-contracts/travel/catalog";
+import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import TravelArt from "./TravelArt.astro";
+import TravelIcon from "./TravelIcon.astro";
+import TravelPin from "./TravelPin.astro";
+import TravelScene from "./TravelScene.astro";
+import RewardCard from "./RewardCard.astro";
+import RewardDetail from "./RewardDetail.astro";
+import { rewardTabs, rewardFilters as filters, type RewardPage } from "./reward-pages.ts";
+interface Props {
+ state: TravelState; image?: MatieAvatar | null; environment: TravelEnvironment; page: RewardPage;
+ kind: string; cursor: string | null; error: string; active: boolean; rewardId: string | null;
+}
+const { state, image, environment, page, kind, cursor, error, active, rewardId } = Astro.props;
+const category = rewardTabs.find(item => item.id === kind) ?? rewardTabs[3];
+const tab = category.id;
+const selectedFilter = filters.find(item => item.id === kind) ?? filters[0];
+const filter = selectedFilter.id;
+const visible = page.items;
+const pins = new Set(page.pins ?? collectedPins(visible.filter(item => item.kind === "collectible")
+ .map(item => ({ title: item.title, motif: item.diaryPreview?.motif }))));
+const selected = active ? visible.find(item => item.id === rewardId) : undefined;
+const suggested = tab === "photo" || tab === "postcard" ? luckyItem(category.art) : undefined;
+const pack = suggested && state.ownedItems?.includes(suggested.id) ? suggested : undefined;
+const href = (changes: Record<string, string | null> = {}) => {
+ const url = new URL(travelHref(environment, "rewards"), "https://matie.invalid");
+ for (const [key, value] of Object.entries({ rewardCategory: tab, rewardFilter: tab === "collection" ? filter : null, rewardCursor: cursor, reward: null, ...changes })) {
+  if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+ }
+ return url.pathname + url.search;
+};
+const objectHref = (reward: TravelReward) => {
+ if (reward.kind !== "diary" || !reward.tripId || !state.owner) return href({ reward: reward.id });
+ const url = new URL(travelHref(environment, "diary", reward.tripId), "https://matie.invalid");
+ if (cursor) url.searchParams.set("diaryCursor", cursor);
+ url.searchParams.set("diaryEntry", reward.id);
+ return url.pathname + url.search;
+};
+const pending = visible.some(item => item.status === "pending");
+const missing = tab === "collection" && state.owner && filter === "lucky-item" && state.ownedItems ? LUCKY_ITEMS.filter(item => !state.ownedItems!.includes(item.id)) : [];
+// Limit the extra HTML per shelf. Older finds keep their server links.
+const details = visible.filter((item, index) => item === selected || (index < 4 && item.kind !== "diary"));
+const Shelf = active && !selected ? "div" : "template";
+---
+<Shelf data-reward-view={kind} data-find="">
+ {state.owner && environment.mediaAvailable && pending && <p class="travel-note"><button type="button" class="travel-small-action" data-region-action="travel/media/run" data-payload={JSON.stringify({ steps: 3 })}>Finish saved keepsakes</button> Uses your selected text and image connections.</p>}
+ {tab === "collection" && !cursor && filter === "collection" && visible.length > 0 && <TravelScene {image} name={state.name} art={category.art} />}
+ {tab === "collection" && <div class="travel-filters" role="group" aria-label="Collection filters">{filters.map(item =>
+  <a href={href({ rewardFilter: item.id, rewardCursor: null })} aria-current={filter === item.id ? "page" : undefined}>{item.name}</a>)}
+ </div>}
+ {error && <button type="button" data-refresh-region>Try again</button>}
+ {!error && !visible.length && <div class="travel-empty">
+  <TravelScene {image} name={state.name} art={category.art} />
+  <h3>{tab === "collection" && filter !== "collection" ? `No ${selectedFilter.name.toLowerCase()} yet` : category.empty}</h3>
+  <p>{state.owner ? category.hint : "Shared finds will appear here."}</p>
+  {state.owner && !state.unavailableReason && (state.activeTrip ? <a class="travel-action" href={travelHref(environment, "status")}>See current trip</a> :
+    <button class="travel-action" type="button" data-open-packing data-pack-item={pack?.id}>
+     {pack ? <><TravelArt name={pack.id} size={28} />Pack {pack.name}</> : <>Travel <TravelIcon name="suitcase" size={20} /></>}
+    </button>)}
+ </div>}
+ {state.owner && tab === "collection" && filter === "collectible" && <section class="travel-sets" aria-label="Pin sets">
+   {PIN_SERIES.map(series => <div>
+    <div class="travel-set-pins">{series.members.map(art =>
+      <span data-missing={!pins.has(art) || undefined} title={keepsakeTitle(art,false)}>
+       <TravelPin {art} stamp /><span class="sr-only">{keepsakeTitle(art,false)} · {pins.has(art) ? "Found" : "Missing"}</span>
+      </span>)}</div>
+    <strong>{series.name}</strong><small>{series.members.filter(m => pins.has(m)).length} / 3</small>
+   </div>)}
+ </section>}
+  <div class={`travel-reward-grid travel-reward-grid--${tab}`}>
+   {visible.map(reward => <RewardCard {reward} name={state.name} {image} href={objectHref(reward)} />)}
+  </div>
+  {missing.length > 0 && <section class="travel-missing">
+   <h3>{state.ownedItems!.length} of {LUCKY_ITEMS.length} lucky items found</h3>
+   <p>Travel to unlock these surprises.</p>
+   <div>{missing.map(item => <details>
+    <summary><TravelArt name={item.id} size={46} /><span>{item.name}</span><TravelIcon name="lock" size={16} /></summary>
+    <p>{item.unlock}</p><small>{item.effect}</small>
+   </details>)}</div>
+  </section>}
+  <nav class="travel-page-turns" aria-label="Find pages">{cursor && <a href={href({ rewardCursor: null })}>First finds</a>}{page.cursor && <a class="travel-small-action" href={href({ rewardCursor: page.cursor })}>More finds</a>}</nav>
+</Shelf>
+{details.map(item => {
+ const Detail = item === selected ? "div" : "template";
+ return <Detail data-reward-view={kind} data-find={item.id}>
+ {state.owner && environment.mediaAvailable && pending && <p class="travel-note"><button type="button" class="travel-small-action" data-region-action="travel/media/run" data-payload={JSON.stringify({ steps: 3 })}>Finish saved keepsakes</button> Uses your selected text and image connections.</p>}
+  <RewardDetail selected={item} items={visible} {state} {image} {environment} {href} category={category.name} />
+ </Detail>;
+})}

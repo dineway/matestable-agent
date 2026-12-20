@@ -1,0 +1,21 @@
+---
+import GardenRides from "./GardenRides.astro";
+import "./MatiePlayground.css";
+interface Props { atlasSrc?: string }
+const { atlasSrc } = Astro.props;
+const art = "/images/matie/playground/flower-garden";
+---
+{atlasSrc ? <matie-garden data-atlas={atlasSrc}><canvas class="matie-playground" aria-hidden="true"></canvas></matie-garden> :
+ <matie-flower-garden class="matie-playground flower-garden" aria-hidden="true">
+  <img class="garden-hills" src={art + "/hills.webp"} alt="" decoding="async" />
+  <div class="garden-terrace">
+   <img class="garden-ground" src={art + "/terrace.webp"} alt="" decoding="async" />
+   <GardenRides {art} />
+  </div>
+  <img class="garden-flowers" src={art + "/flowers.webp"} alt="" decoding="async" />
+ </matie-flower-garden>}
+<script>
+ import "./garden.ts";
+ import "./flower-garden.ts";
+</script>
+<style>matie-garden { display: contents; }</style>

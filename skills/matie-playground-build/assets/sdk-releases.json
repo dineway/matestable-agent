@@ -1,0 +1,2018 @@
+{
+  "format": "matie-sdk-releases/1",
+  "packages": [
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.1",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.1.tgz",
+      "sha256": "264b05f4f4d0c24549b435969fc473655443f84b59ed9846d04d717badb992b0"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.1",
+      "file": "dineway-ai-matie-client-0.1.0-preview.1.tgz",
+      "sha256": "8213ad9fe283785818e40845fdcdabe3ef90ae59ea849a33eb6398a1c3d0a537"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.2",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.2.tgz",
+      "sha256": "9e9db33bf273c3cdfc6e7901211dadbf63a47fc5686219d715251e567a91c972"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.2",
+      "file": "dineway-ai-matie-client-0.1.0-preview.2.tgz",
+      "sha256": "25f2c5b06193edcd4de1e65961ccc668639be3959ae643b18211b6813d175144"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.1",
+      "file": "dineway-ai-matie-server-0.1.0-preview.1.tgz",
+      "sha256": "24d536dbb31837f5591c7d0753c71ca3401139e68eb28f5fc12a8bc87030287e"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.2",
+      "file": "dineway-ai-matie-server-0.1.0-preview.2.tgz",
+      "sha256": "a2cbf66f5d590f93627cd5ae0a6c2fc5ab4c4a22af85b5f01e779c21a8dad257"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.3",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.3.tgz",
+      "sha256": "92c29fc8efcadf152b7a62ca60166787814701ff0f2f777c3f005a6ea4670db4"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.3",
+      "file": "dineway-ai-matie-server-0.1.0-preview.3.tgz",
+      "sha256": "f4c349ef78292655b38447d3341574838873a338772b6f4c6ae810b20a852cee"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.3",
+      "file": "dineway-ai-matie-client-0.1.0-preview.3.tgz",
+      "sha256": "e05d226ce06e6b95d56e795ac8d78c5d77d6a064663feea479513b531837b437"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.4",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.4.tgz",
+      "sha256": "6a7120793292a0e42b4932b027ff40b1e5048a0229dd01581a50761b48c9f5dd"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.4",
+      "file": "dineway-ai-matie-server-0.1.0-preview.4.tgz",
+      "sha256": "b395dea520c68394dea045a5f10522e2e7d709fa8a2862268a9ed0aa0a5a70c4"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.4",
+      "file": "dineway-ai-matie-client-0.1.0-preview.4.tgz",
+      "sha256": "0a2d6f5350c9e2ed7cd955bcbd244f658651766969c229a94bb725702a71a959"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.5",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.5.tgz",
+      "sha256": "7e1fbaa0ef4315352e7564a103ff12580f006b18c5bb53a569b45da2eede4969"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.5",
+      "file": "dineway-ai-matie-server-0.1.0-preview.5.tgz",
+      "sha256": "fc181df064aefe343fc976bba3d852111cd2b4aa3fa34fa148614f65ece74af3"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.5",
+      "file": "dineway-ai-matie-client-0.1.0-preview.5.tgz",
+      "sha256": "e48e63701b4e463487d0a09a696d8e67813c73cd8d3bb1d794a2da3efe2bf104"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.6",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.6.tgz",
+      "sha256": "050bcc41d754d1c0c5626d627ab7b6e97e24ea8d09c55664d2d1148b9520f327"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.6",
+      "file": "dineway-ai-matie-server-0.1.0-preview.6.tgz",
+      "sha256": "b793eb380e80d7d8b1193d8285fd6aeb011a8798df67c30ea18d0ca02464a400"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.6",
+      "file": "dineway-ai-matie-client-0.1.0-preview.6.tgz",
+      "sha256": "435bb7cde3a27a5b00085a4c34d5eb6fb47c0d649bb6de6171ee6ed2225ff700"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.7",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.7.tgz",
+      "sha256": "a404c6fa41b60b95716ac490f90cb7a7d7e73ce0606b6a5f8a5ecf062b8deab0"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.7",
+      "file": "dineway-ai-matie-server-0.1.0-preview.7.tgz",
+      "sha256": "e439ead8112d7c31265765f253ddb913f18fa0901f19c6e7999c39af748b8299"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.7",
+      "file": "dineway-ai-matie-client-0.1.0-preview.7.tgz",
+      "sha256": "8f6e2a59d7507bb9bf2b1130d0d8931395b7652f847757bc03f2c865399ce1c6"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.8",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.8.tgz",
+      "sha256": "8cb8b1fd3d139d2599ae90fad914a1be8edb0b93d496b29cc7d72dd946c26265"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.8",
+      "file": "dineway-ai-matie-server-0.1.0-preview.8.tgz",
+      "sha256": "de1f3e25dddde87b36dbc9e312cb8c272f6c70ab0876584d5ee4dfbc2d239aba"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.8",
+      "file": "dineway-ai-matie-client-0.1.0-preview.8.tgz",
+      "sha256": "fbf3d16035c4a44788c8a33bd9a5fdd31b143e907a9eb7aedf4cab5018e99167"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.9",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.9.tgz",
+      "sha256": "62a949008acb34a034c0ba95583de514984a061472e18bd2795456cae718b6bd"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.9",
+      "file": "dineway-ai-matie-server-0.1.0-preview.9.tgz",
+      "sha256": "d90f26b481cc0d7732ba201c18872d9fc7a498141ec8118ecb24f282b7a140f0"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.9",
+      "file": "dineway-ai-matie-client-0.1.0-preview.9.tgz",
+      "sha256": "d54697ce52eef2194a44d7b2a97eaf286fe3e3f0da0af89e80b92e59e5fb926b"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.10",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.10.tgz",
+      "sha256": "8fe95f059d9e359e741a20f8ee3d41121b4276e50697683c8fad229a219e838d"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.10",
+      "file": "dineway-ai-matie-server-0.1.0-preview.10.tgz",
+      "sha256": "9224e25da6da1235fc3e48050d356d5258f5177785abf59966172ab3c2512347"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.10",
+      "file": "dineway-ai-matie-client-0.1.0-preview.10.tgz",
+      "sha256": "4e8f0f1e9ffaf23cb69d5f2677723da1b485f47c4217a71c1515c0bd6e2bab26"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.11",
+      "file": "dineway-ai-matie-server-0.1.0-preview.11.tgz",
+      "sha256": "8df784736f62238e4d6139e5884dcda929f039064931c2c9ce2d11a238e2b660"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.12",
+      "file": "dineway-ai-matie-server-0.1.0-preview.12.tgz",
+      "sha256": "1483ccb845b91c09a18f8f1f92fe4d6a30a16f19bb63dc86ce7780cdb45ede82"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.13",
+      "file": "dineway-ai-matie-server-0.1.0-preview.13.tgz",
+      "sha256": "7e98bbbb8e3266282a3559d75266164db82547062fdfc53bde86a9c39168101a"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.11",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.11.tgz",
+      "sha256": "04c043bd42b1b24c43454fe1ce6bc4be33632ddb3924b5c62f3c356b60a2318f"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.14",
+      "file": "dineway-ai-matie-server-0.1.0-preview.14.tgz",
+      "sha256": "6f755892aece881454ee1a8339ccab473ce2ee6d6e3d48ef47f5ca9215fef25f"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.11",
+      "file": "dineway-ai-matie-client-0.1.0-preview.11.tgz",
+      "sha256": "eadada5e5dcf17c74d04e16afbf78bf74067eaf1179c6e26d5d1d9472e0a602b"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.12",
+      "file": "dineway-ai-matie-client-0.1.0-preview.12.tgz",
+      "sha256": "7e577a2aa01f717703d826edb242e19963b663c17a50767a82032df45b07c730"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.15",
+      "file": "dineway-ai-matie-server-0.1.0-preview.15.tgz",
+      "sha256": "d9a12a5be72672d5179928348d01feff3f0037cba3a955ecb8988759dfaeeaf3"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.12",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.12.tgz",
+      "sha256": "266333e9d7e81764462dd39986e13e5d7c957e324f83689d6227fbe5ca79f13c"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.16",
+      "file": "dineway-ai-matie-server-0.1.0-preview.16.tgz",
+      "sha256": "32c791a82d765d1b548cb270b565d706ef30bfb8795a3040fdfdc2cb83ecbf15"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.13",
+      "file": "dineway-ai-matie-client-0.1.0-preview.13.tgz",
+      "sha256": "51d2fffd1ba6a2376b48eccd5956350430ef1a0dc75a9e38d4dba42555272093"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.17",
+      "file": "dineway-ai-matie-server-0.1.0-preview.17.tgz",
+      "sha256": "c5d5148355fa2cd1f069681706f1541d23484b757874da1e73b9abdffa31914d"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.18",
+      "file": "dineway-ai-matie-server-0.1.0-preview.18.tgz",
+      "sha256": "af61bdf1961e6fb37a80537a7a45b0ed388e2be3fcf6db70d8cdd33cfee5169a"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.19",
+      "file": "dineway-ai-matie-server-0.1.0-preview.19.tgz",
+      "sha256": "2d304a4523c2a41dc0d4b19c3c07843beacaae8ddfb8a61404c4c089ed6f2f73"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.20",
+      "file": "dineway-ai-matie-server-0.1.0-preview.20.tgz",
+      "sha256": "0eaee8694f7d1b8ec31285d3a91109542cb5600b156da0455a5540b1e1b84378"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.21",
+      "file": "dineway-ai-matie-server-0.1.0-preview.21.tgz",
+      "sha256": "146a7ad2cfe93736c915ae45e45b3ce609762c9a3e1f1aa2966306acfa443699"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.13",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.13.tgz",
+      "sha256": "cbd6b28fe34ab9c20ab93b00d9dc0510dbcc403e777c84845d26cd02902e510b"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.22",
+      "file": "dineway-ai-matie-server-0.1.0-preview.22.tgz",
+      "sha256": "29ffb80e52fea101d67d65b0fdd5663a9167c5312bbaa2a620124a3e15755cba"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.14",
+      "file": "dineway-ai-matie-client-0.1.0-preview.14.tgz",
+      "sha256": "3f86a0113eab6d74094161c05a9742bc15d865da916833a8b6f239b6f1d1b83d"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.15",
+      "file": "dineway-ai-matie-client-0.1.0-preview.15.tgz",
+      "sha256": "10a906ddb3f8f106f65bfb413b56548634d52b51a4279aecf6148e933ef902c2"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.23",
+      "file": "dineway-ai-matie-server-0.1.0-preview.23.tgz",
+      "sha256": "c904404d19e8a1aba72879c92c5701679a26b8903478a85ed26d6d2e455c952f"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.24",
+      "file": "dineway-ai-matie-server-0.1.0-preview.24.tgz",
+      "sha256": "b5b30a4be951e7174aeb28fab1220b42f8fae096877a1aad8b86d7ea1bd1d3c2"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.25",
+      "file": "dineway-ai-matie-server-0.1.0-preview.25.tgz",
+      "sha256": "9d32b071ae84e07e5e03cd82ea9a44cc7f906e562fcd4b54c44694b49f4c9550"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.16",
+      "file": "dineway-ai-matie-client-0.1.0-preview.16.tgz",
+      "sha256": "38547969af5927908abcafa4ae8ef4e77b88fd1ff6734e7525762c45b319e39f"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.17",
+      "file": "dineway-ai-matie-client-0.1.0-preview.17.tgz",
+      "sha256": "b8b9d56aa75b74fa7b05a337e8a7157422bf748a22466fe8e26bf7c10c9cbc07"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.18",
+      "file": "dineway-ai-matie-client-0.1.0-preview.18.tgz",
+      "sha256": "f305b62b84765c9b49bb636f3f7a86e94f047164f6a96f92e0ce15a78f9816de"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.19",
+      "file": "dineway-ai-matie-client-0.1.0-preview.19.tgz",
+      "sha256": "715a4423611564ed44d6007f5ac0f158b74b2e71ec8751f212dc3f6cb582025a"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.20",
+      "file": "dineway-ai-matie-client-0.1.0-preview.20.tgz",
+      "sha256": "ebf0ce2c271ef7efc0f661dcbca52cc76032d6883011fb07b07289109486a0f1"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.21",
+      "file": "dineway-ai-matie-client-0.1.0-preview.21.tgz",
+      "sha256": "6e9207289bc6c5bbc7cfd4f14855b687ce20b421beccc2e5bf10f58765271c37"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.26",
+      "file": "dineway-ai-matie-server-0.1.0-preview.26.tgz",
+      "sha256": "421e55f59c9fc282f6a227753c93dc1483eacc1fabffd779d09214541887b1d3"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.14",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.14.tgz",
+      "sha256": "f99aa2e39a40300b3a983734757207674d93948a3795a413c38cebdecee7f03e"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.27",
+      "file": "dineway-ai-matie-server-0.1.0-preview.27.tgz",
+      "sha256": "fa4d45a80fe6d6d4278831759f91c872255fea0c63ff5df131b04cab37b51589"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.22",
+      "file": "dineway-ai-matie-client-0.1.0-preview.22.tgz",
+      "sha256": "a9ca564cf41e69000337078f71e1af96c8a2d0f0641cfc89d8fbc6f81556ef20"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.15",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.15.tgz",
+      "sha256": "1aadf8262664b36110673bf0efda54d6ec3aaa34148142ec1dae14a4627eeb65"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.28",
+      "file": "dineway-ai-matie-server-0.1.0-preview.28.tgz",
+      "sha256": "5c0f1dde438808fe7711d452cae88e944cf2e7fca97de481af023a855f58203d"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.23",
+      "file": "dineway-ai-matie-client-0.1.0-preview.23.tgz",
+      "sha256": "96f49febaf4281e5f31c77e5956feb4d33b3a2fb2d0560122057163745edb73d"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.29",
+      "file": "dineway-ai-matie-server-0.1.0-preview.29.tgz",
+      "sha256": "f7504aa8e0af93bb573450a9d92f1a3588f7830d0cfe06037cbd003bd3fb546c"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.24",
+      "file": "dineway-ai-matie-client-0.1.0-preview.24.tgz",
+      "sha256": "e4c9e557ae6571034eaa786e6dfc3f461e057c9f3cbd9c263bec55845bc179a0"
+    },
+    {
+      "name": "@dineway-ai/matie-contracts",
+      "version": "0.1.0-preview.16",
+      "file": "dineway-ai-matie-contracts-0.1.0-preview.16.tgz",
+      "sha256": "1f53fdab5501b05dcf797a79df6854a3d480a5bd343dcd7c18fce657bc8c03f3"
+    },
+    {
+      "name": "@dineway-ai/matie-server",
+      "version": "0.1.0-preview.30",
+      "file": "dineway-ai-matie-server-0.1.0-preview.30.tgz",
+      "sha256": "e62efcb22d6e247e390c8824c035f87bef58f15c7b6b263b3ad602d2b15499e8"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.25",
+      "file": "dineway-ai-matie-client-0.1.0-preview.25.tgz",
+      "sha256": "72042d850a09c0dd4ce6ebafd2578a01aa3dcdfca6cc5d83c0cdc04d3c3ceade"
+    },
+    {
+      "name": "@dineway-ai/matie-client",
+      "version": "0.1.0-preview.26",
+      "file": "dineway-ai-matie-client-0.1.0-preview.26.tgz",
+      "sha256": "89cfff2be20054c021952491a9626e1c3b43e2145aba8c8f4a8b58e761662cd3"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.1.0-alpha.1",
+      "file": "matestable-matie-contracts-0.1.0-alpha.1.tgz",
+      "sha256": "cab791276ca399e781c2cb14886ee53d2cc1ba1a76fe24021606e592d5a18839"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.1.0-alpha.1",
+      "file": "matestable-matie-server-sdk-0.1.0-alpha.1.tgz",
+      "sha256": "6b550c5659ce2be22686e207afae43fe95a574f86004486406a1d0cb31fd53fb"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.0-alpha.1",
+      "file": "matestable-matie-client-sdk-0.1.0-alpha.1.tgz",
+      "sha256": "74cfec7d21d240af7a0510129c15f7770cba1c6f73f44c6b4f9c2c10754d78a8"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.0-alpha.2",
+      "file": "matestable-matie-client-sdk-0.1.0-alpha.2.tgz",
+      "sha256": "b3c198d1ba53893c3735b06b089c354923dff1e7b8c48e43c7ed85984ecb1f78"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.1.0",
+      "file": "matestable-matie-contracts-0.1.0.tgz",
+      "sha256": "5a07974eede1a20b0c2b3c0721e83b3d4ac24b5d37aef651b4581885aa5ed86d"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.1.0",
+      "file": "matestable-matie-server-sdk-0.1.0.tgz",
+      "sha256": "2eba8d4112cacfe36a5605180e60f79f0f7ce0ee3c742141606396ac44b2b9c0"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.0",
+      "file": "matestable-matie-client-sdk-0.1.0.tgz",
+      "sha256": "c0cd6349a57b522d8364c2f0984c2c2222e0ab5789f514f1159a01187d016120"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.1",
+      "file": "matestable-matie-client-sdk-0.1.1.tgz",
+      "sha256": "dfbba722d320e1eb1601c16fe7e51273201acc17e9b4836094279d4e017d6895"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.2-rc.1",
+      "file": "matestable-matie-client-sdk-0.1.2-rc.1.tgz",
+      "sha256": "be09ff257ccff39d43029a8474e46454fd56cbdba024ef3b5a53802990cb436f"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.1.2",
+      "file": "matestable-matie-client-sdk-0.1.2.tgz",
+      "sha256": "6335c65f199a82d6f6e09573f07ee90b382d7878cab042ea8843675373b26b2b"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.1",
+      "file": "matestable-matie-contracts-0.2.0-alpha.1.tgz",
+      "sha256": "f2214ac7412c9c44d9a21c34bb32a7e2fafb076b8deb31b2c39271fa27c70972"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.1",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.1.tgz",
+      "sha256": "faa9beae7dcbea957d90774b0fee018e792a3a71993e8d0264991bb834a050a2"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.1",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.1.tgz",
+      "sha256": "2f6c94c9cbc3640b65983d387e813216b2b3d4ee2165290afeba45d79dd7f698"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.2",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.2.tgz",
+      "sha256": "0514516187902b46a46b1575137da08ac7db575217a88b05ced7a3f78c198a59"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.3",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.3.tgz",
+      "sha256": "527fafa81b60ee5436c65e11f459d66293331021f51ef1d3dd58aeba5669f931"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.2",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.2.tgz",
+      "sha256": "45b5acf0bc5cf1a25c5775049d4c372d0c375eb21144b11d88d0baa2c6bbe22e"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.2",
+      "file": "matestable-matie-contracts-0.2.0-alpha.2.tgz",
+      "sha256": "9dafb22172ddf2684f57c9e51d4ff44624d93116d9fe9fb79f69d9a702dc4c87"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.3",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.3.tgz",
+      "sha256": "b05fcf21088b9bf9e222e96bafdc21a20ec3715ac56a74af899f6b6d533c0318"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.4",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.4.tgz",
+      "sha256": "a767ffa44199c00301ef25bf89babbfff5bc90ea9046ffd400b4b723e397df7d"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.5",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.5.tgz",
+      "sha256": "3667ebf724e605ec86bd6c9bf5b5199202c8505bdf5baa6b9eb5a26e8a1161ef"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.6",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.6.tgz",
+      "sha256": "9c686813b34d8e69e205eb09638bec04f88cf7e902603a87d54f8236af169d88"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.7",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.7.tgz",
+      "sha256": "010a1257c694941a7bc7aa487f7401e0c253a2678229a4d6a7d884fdb9ecece5"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.3",
+      "file": "matestable-matie-contracts-0.2.0-alpha.3.tgz",
+      "sha256": "e937e036c0fde68519b254c6c3154929cc729b3f75e2ca0857d01142c4d1d500"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.4",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.4.tgz",
+      "sha256": "d987b602ef6a3887a3d9c7eb5f44c2051feef2b8082dad49dfa79b93d5cafb85"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.8",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.8.tgz",
+      "sha256": "7c515ac2775e62ba2f0aa42729f91419cb57e8b5ada3a7c2b81773ceeb644bcc"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.9",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.9.tgz",
+      "sha256": "819a5949dde1e6bbb536161fdf498fdfada5b8d3f6bfe1fa132fa084e9f8ffc9"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.10",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.10.tgz",
+      "sha256": "e3f99818e139822fa254756a7cb8dc1f4a33f9b9038fdbab00889b316466f992"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.11",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.11.tgz",
+      "sha256": "f79f9fe14e604550be36a8ce9367d6f2c2356f48542a36d952ae7d84beaa19a9"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.5",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.5.tgz",
+      "sha256": "e1cb1175b0f7b44c5aed735d054ffb06c53d0678706bced3a162d48732b13b90"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.12",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.12.tgz",
+      "sha256": "771a94eabd8f064fb3b17367f62203d19a00f82fb713b2931009055688e58121"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.13",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.13.tgz",
+      "sha256": "e55d0a016de1a0c621530b2b270225154949438bcc62a9477021e096f52c1e71"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.4",
+      "file": "matestable-matie-contracts-0.2.0-alpha.4.tgz",
+      "sha256": "b329451c18a6bf36c3133384e2ab38e9367ecbf144b5b0c635c5d6209c00c4ff"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.6",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.6.tgz",
+      "sha256": "9a5bc036b704ef5d32dc8a270454076de57f47bb4b197adf002334c8979fa380"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.14",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.14.tgz",
+      "sha256": "71e3e0e9e4d0a83c10f5115a58dc938bef273c04b6891879c50edc04e63ca228"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.7",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.7.tgz",
+      "sha256": "c962b17aa7efebd51ec48624e69c1aea8affea0a0761ed7034c14aed6d6d6840"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.15",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.15.tgz",
+      "sha256": "d9399a856e1c5744b1a930a31b44e762f6830dd1a44db19658f5755c9378de55"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.16",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.16.tgz",
+      "sha256": "ca53e60ca6f1873c16daca0953f2fa759b224d3134460ec469c59fd83b4d2733"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.5",
+      "file": "matestable-matie-contracts-0.2.0-alpha.5.tgz",
+      "sha256": "224a7cc378aa46e53181999552a17b8e3e1cdf48d72d1a50a3cc0646f4d2be75"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.8",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.8.tgz",
+      "sha256": "8fe85b6fa2ed4f770acb355277420283c974b467432ceac408617068e2a096b8"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.17",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.17.tgz",
+      "sha256": "b97bdb1fd7e6a6a0cc810b719662bda24fe2a04871f5a3fe744abf342d653dde"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.9",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.9.tgz",
+      "sha256": "c45f94090f68bb9e5ca7c5e5ad119c473aecd721121f41ef5f24deda1e550e7c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.18",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.18.tgz",
+      "sha256": "6e7bc0d8d11ff37b164f21763f789b227a1f7995460821502624642b3aa0c7a7"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.6",
+      "file": "matestable-matie-contracts-0.2.0-alpha.6.tgz",
+      "sha256": "dd228e0c199736f92be8360c4c1a3bc9e1f7b2fb804100b6fd8a0398d1002236"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.10",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.10.tgz",
+      "sha256": "2b61c4a76f8267281f865114ad6781841050791f1b26cb7a9b9246a8ed1b5535"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.19",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.19.tgz",
+      "sha256": "17ca7812d0cc97069291d0b2923e00fc5db6e26fa2f795bf99b942466c8ece87"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.11",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.11.tgz",
+      "sha256": "e6a24d083c8fe85958ec560e39f6cee71c6abaaea903287daf16d55c0823d784"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.12",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.12.tgz",
+      "sha256": "308b955a4e583569df2c912abe2adaf92822bfc10cb27e0566d3ee97f53cf936"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.20",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.20.tgz",
+      "sha256": "d08ca30797ae281c34c823660addce6158833f39dcbc32a9c81fdd7edea7f2d8"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.7",
+      "file": "matestable-matie-contracts-0.2.0-alpha.7.tgz",
+      "sha256": "73b6869f884685627122da83da0b6f89080b4c8003d4b71c5cf3e1a5881054e8"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.13",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.13.tgz",
+      "sha256": "32fc278bc24d190e7b49e833b045c4cf64454ea60985c117c03408ce6c9c33d4"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.21",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.21.tgz",
+      "sha256": "7e1b914566262bdfd76749c36d90b53d883fa5f89b60c9c25be91822ab08f350"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.8",
+      "file": "matestable-matie-contracts-0.2.0-alpha.8.tgz",
+      "sha256": "d64e92e262c93d277cbded4bd8b5439c61bdc23baf31a1005ad3c7d077c311fc"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.14",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.14.tgz",
+      "sha256": "6b3a212880aedddf2311c6449b14e75798a803b3b51047a0d1b2706e7b826183"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.22",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.22.tgz",
+      "sha256": "b54b5c4280bdb422517df633e1c952d7f7ff761e7b457825d94c0152f9ae48ea"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.15",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.15.tgz",
+      "sha256": "e83e749bf289f9b13961aa800acc01adcb2cae455619a851f464ada7df60c02a"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.16",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.16.tgz",
+      "sha256": "1ab784cf79760309ba466600e14e54adbd9ea91805ca02fb41da740f907f0138"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.23",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.23.tgz",
+      "sha256": "df99114897042f86159acb1fa3b1749f5f5dad99bd351e4aea940938629650d9"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.24",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.24.tgz",
+      "sha256": "09cca3a9a342f8870af51aa1870d33326af72f51c98c737ec6336470002249be"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.9",
+      "file": "matestable-matie-contracts-0.2.0-alpha.9.tgz",
+      "sha256": "167019d288f70dc8127bb183cdacd5755e68dee8de486827f5b7aa9a2f29a8d0"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.17",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.17.tgz",
+      "sha256": "9d083d4d959129f2b59ab97b6209dffe80fbbdac436ebc5718b93fdd85c91ded"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.25",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.25.tgz",
+      "sha256": "a5916f6b9082639e15b14cd62227a5a543ea149749bf4f64dd33fc39df4b56de"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.18",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.18.tgz",
+      "sha256": "2f7e95be5b9051ca2390d50359890b40fce68b80c0db1e5349394208a85bbe33"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.26",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.26.tgz",
+      "sha256": "4d60aa25e6979edc0c0107e0bbb809645b632bf171937a8684a8559015c7d6f9"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.19",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.19.tgz",
+      "sha256": "06c856e115191b26dbc6a5ed1f09cc9f077e306f5a8b71e76711ccced10a05db"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.27",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.27.tgz",
+      "sha256": "7456e60451fa658400388663eb735a7e790e985723865dec9ea38a4c9191964e"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.28",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.28.tgz",
+      "sha256": "c5165cc180c080267bab0486c33fc0a5a7a09661e58fd81072a27431295b44ab"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.29",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.29.tgz",
+      "sha256": "3b3d42eda781f7e249c6bbe47fee6d04a3c765c3732240218bb55e69325a6497"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.10",
+      "file": "matestable-matie-contracts-0.2.0-alpha.10.tgz",
+      "sha256": "60f178baf7a30beb8dbbcaa05fa6b87b519f2429ceb57c4ce0a1e1da856c2a77"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.20",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.20.tgz",
+      "sha256": "4ecdd6e8c7e6cb0486602cc48ed387794249aecc611e573972cf98e6e7b084cc"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.30",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.30.tgz",
+      "sha256": "2b99e087ab3165447982bd4d115cbaa4b9fa0dd1326c00ef755c76a96b0144d7"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.11",
+      "file": "matestable-matie-contracts-0.2.0-alpha.11.tgz",
+      "sha256": "8ba6f6b660789fefbf82350981956d4c3fd4aec23a2052883c4c8860b1a61b86"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.21",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.21.tgz",
+      "sha256": "959a3cb997c68abf2f09b0bc74f7b43100e81c9ccc68ad336510c2767e1fb165"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.31",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.31.tgz",
+      "sha256": "caff8f1617e6069fa7b03f6219d9e965bfb1948e32a78d05566bbd9bc9b516f9"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.12",
+      "file": "matestable-matie-contracts-0.2.0-alpha.12.tgz",
+      "sha256": "fc2d0e0aad2519e724d6b1bd10535254eb12ef5a00d666c39b3785cfcc51cd7b"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.22",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.22.tgz",
+      "sha256": "2a54a88cd7f0eb804a07e1e82ec17e74130e6eda1b580576e5c243c93eb4b472"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.32",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.32.tgz",
+      "sha256": "7cb189129b10084ae1072b73340735f08bbc382ee85284adb3b8c005374f4789"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.33",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.33.tgz",
+      "sha256": "157a7db9ad51259013757bd76dda77d71f9340a2424fdedbc804a2773669b875"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.34",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.34.tgz",
+      "sha256": "1d36e1aae19dc6a7c8d5302e1cdd89ec5ab5a4ea46f1043c67b3d1e128c4cadb"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.13",
+      "file": "matestable-matie-contracts-0.2.0-alpha.13.tgz",
+      "sha256": "63ee84e66e0bef7773a390c2f1c52e1437c98532ccd90a711decba8298a21710"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.23",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.23.tgz",
+      "sha256": "841c59ec2ad450f5e2d6d15e4cd963c3b28cb90e1d094b437b8255470fc30d3c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.35",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.35.tgz",
+      "sha256": "16accd21271acab48d6d8c475f0bd8d57d9d86cdcd83814f57463448ac523fd4"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.14",
+      "file": "matestable-matie-contracts-0.2.0-alpha.14.tgz",
+      "sha256": "bbe267d26efdb51dc7c89b1f0bd6ff345e29eb141bdd5dfffdb98fa3b4fb94ce"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.24",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.24.tgz",
+      "sha256": "f06eb33abadf919dd128acfdef4cdb237ea4694b646cd3751c16ba404c1b7898"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.36",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.36.tgz",
+      "sha256": "c41720608517db670092bd955a4eb5e95c2581433dd9fdb66a3cb3e787ef7fee"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.25",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.25.tgz",
+      "sha256": "4f00b77ee71239fdc6936004fbf72a8d3b7769fbe48fc48fe96ee49889150227"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.37",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.37.tgz",
+      "sha256": "bfb26974b52246e0a87598d2b69ef41f4ca43e6a5b100f93782709b160cbebf0"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.26",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.26.tgz",
+      "sha256": "7dbf5a1f3c35dc16f4b8b8d5fbee9c99243aa6fa8e1d07274d80a2034b79c771"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.15",
+      "file": "matestable-matie-contracts-0.2.0-alpha.15.tgz",
+      "sha256": "11eaa7a94e85d25e045b1e2c068ec3950a20fcfbbf9f2df64ed4a5bb53c42186"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.27",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.27.tgz",
+      "sha256": "afb0f649dc6c85fc4a54652400a4c0621501f31a0851129dddcb6f2656d58634"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.38",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.38.tgz",
+      "sha256": "e9f11aeb49cb79074e21c8ea81ffba304b4b199e3f132b6f88e37b64fab1c731"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.28",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.28.tgz",
+      "sha256": "f8dbc785221c63e499529cade4f76c60f426a5ebe885765a7280cc7bba7c1e0c"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.16",
+      "file": "matestable-matie-contracts-0.2.0-alpha.16.tgz",
+      "sha256": "dc347314dfffa1075621e7fd29b8d35bcc228a3e0a197767ea6a88bbea183d43"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.29",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.29.tgz",
+      "sha256": "a9fd275fcf7e6723ac8cee15a86f0649306c8eaa14176216b00ee8f077039971"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.39",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.39.tgz",
+      "sha256": "ce1d84871c8dfa1b48509657f16c787b9cf9cbe1ba30f14dea60ea743bbab7c6"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.30",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.30.tgz",
+      "sha256": "ba1a202c3b5424e7b192d6799dae258e97d720a78f906c0bf3e574eb0bb9f280"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.17",
+      "file": "matestable-matie-contracts-0.2.0-alpha.17.tgz",
+      "sha256": "498e3ec2adac77e83d36aa608a05599e2c8e8d101b8b38df478dd5a19a26230b"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.31",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.31.tgz",
+      "sha256": "cb095b1afef78bcc538d19bdd3247578626ed42040d5e2de36ea4ff1452712c4"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.40",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.40.tgz",
+      "sha256": "b3705f3dfc8ba5a6907143650358f97c02de9af18482f4909e4ec88e8944c30e"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.32",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.32.tgz",
+      "sha256": "9e949980b7b373d52a0e45822d3405069bd194078bd26eb2a5b764afa9800987"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.33",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.33.tgz",
+      "sha256": "602f1221ac44974d43beea17ab06037ee024b7e4972ea389a31051f7a321828c"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.18",
+      "file": "matestable-matie-contracts-0.2.0-alpha.18.tgz",
+      "sha256": "1800cf15e5284f337eff4b6bd4ae3f0aa36e7d8e5dcd0b0c7322306c8d75b6ac",
+      "published": true,
+      "integrity": "sha512-54fNZq7ZjK9rE2yGDZoA4/k/5tF2bFzdKFECwPetPQDjUnpdSycYAZ8DX5iXbvnzNJ2VBZwy9MvKU+BLjbmkGQ==",
+      "tarball": "https://registry.npmjs.org/@matestable/matie-contracts/-/matie-contracts-0.2.0-alpha.18.tgz"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.34",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.34.tgz",
+      "sha256": "b1f7c089de67200a8403a2d9744bb7657975e6fd999eff102a7d5a2f21063368",
+      "published": true,
+      "integrity": "sha512-t4zLX4X0vL2x8uiildPbb6U/QgoLH3AFcferXWByDiWCARZPrHL/I6AtZlgwgu3zBwRdDK5DRNqjcq777ODXPA==",
+      "tarball": "https://registry.npmjs.org/@matestable/matie-server-sdk/-/matie-server-sdk-0.2.0-alpha.34.tgz"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.41",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.41.tgz",
+      "sha256": "b330cd24afd2697eb2c8da6e06cb096217b70477acb7db2b255548813ca828e0",
+      "published": true,
+      "integrity": "sha512-8OgBOP7xM6RZfNTx+tqM0T/DJ5U2KC67wIY/hShTEQtAEBJYYNImMBBl6a1NKgEX+gjkKkIwEuKcA1RLmqAAmQ==",
+      "tarball": "https://registry.npmjs.org/@matestable/matie-client-sdk/-/matie-client-sdk-0.2.0-alpha.41.tgz"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.42",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.42.tgz",
+      "sha256": "5986076c2052ba8aa928b9f368cdc750ff39e0e8a0da25c822e5558d7c0ee16d"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.19",
+      "file": "matestable-matie-contracts-0.2.0-alpha.19.tgz",
+      "sha256": "58e9a89110172bbf836e184a8bbf7de40ba527c61bf9ba65bc862c4c118a1fde"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.35",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.35.tgz",
+      "sha256": "7225f7c7888e24cf0c3a895c26496564e089d62850ccb05947a48d681414ef44"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.46",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.46.tgz",
+      "sha256": "37ba1ea92343a43ed2d1bd2d882cf4ac8d71303a506e8e2d6ef116ae8a669c37"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.48",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.48.tgz",
+      "sha256": "9723271175c61ed5e0d4ad5f031ea47729d87dc9b3b28e0314fbdbab95f3c847"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.49",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.49.tgz",
+      "sha256": "41b906a6b871e7f1b474be5e01cde5b2383b8788c92e3b43fad5ae9a07856598"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.20",
+      "file": "matestable-matie-contracts-0.2.0-alpha.20.tgz",
+      "sha256": "59bcf079f1611df133b35c24d9ca4265dd7bef2033ba199b89049de82d461dc3"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.36",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.36.tgz",
+      "sha256": "76a04cf2c2654933b0b6b2a610010cd4e6358ede7f39ff934ff0c54a0e4418df"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.50",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.50.tgz",
+      "sha256": "a87aac052453e1517a99b252a148eed5491130df10cdf3766cdfa236f1258dc6"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.37",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.37.tgz",
+      "sha256": "a7ffa961103058b6aafec33dfacbc15d3c2ecf0006835ebfa0749a6b6c0a3086"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.51",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.51.tgz",
+      "sha256": "6eb2e094814d9b133062b7ed509a27637544ec12c82797320aa3baf5b24a76af"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.38",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.38.tgz",
+      "sha256": "6ae69a63b626ef288370348d15c0d92b0a1da5fcfd58d0d0efc0edbba8bbe82a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.52",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.52.tgz",
+      "sha256": "caaac96cb8ca839c2e1f2fc212727bc9f101cfd8f9ae9c73aa762b83dca0c045"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.21",
+      "file": "matestable-matie-contracts-0.2.0-alpha.21.tgz",
+      "sha256": "f562479a2417159c70418c4206fdb1b3ba08c1fc48ff7e9a04673ae239c1c483"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.39",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.39.tgz",
+      "sha256": "a14239a38626f1e5012f13b3de1fffceaa99827d51335ec3655449d51354846f"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.53",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.53.tgz",
+      "sha256": "cc191535cb2a6ef51fd7213fb395da47b8ed8913bf5e3702279a8f305147824c"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.40",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.40.tgz",
+      "sha256": "45c0c14bb567ccd5bc18316485fa4dce939684f8b8f8014379e1d026646ca734"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.54",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.54.tgz",
+      "sha256": "5d44f0e5c0f97385b61db252f7ab83ebe3c8f2651f91db2e8f3f57770e892c10"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.41",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.41.tgz",
+      "sha256": "ab553489d9cb29e368875de0a7635916dc2b68c9da2a325c80108f467eaa26d0"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.55",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.55.tgz",
+      "sha256": "eb148ac37c8f2c9c464a5777d9fb6e05bb9310ee0bb3d975cf88978f6e76d1ce"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.42",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.42.tgz",
+      "sha256": "199e50737d4ff7e7aa635ca386561e5a333161575fa5ffa053ba56ceaca3fe67"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.56",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.56.tgz",
+      "sha256": "1605c79c78bb244f322b9f6d36cb280a01c1f37afe9ab130fd1c1c3f2a20638b"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.22",
+      "file": "matestable-matie-contracts-0.2.0-alpha.22.tgz",
+      "sha256": "4378bef707ffadb1624b1d5367fc8c61755661e570e15eb647d8347f1d087917"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.43",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.43.tgz",
+      "sha256": "a97055d476606d5f8c789fd1a154fcfa0a63009f5f2f3451689a90b879d0b1c3"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.57",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.57.tgz",
+      "sha256": "2480a26d1705ae0283ef2dd7d7701be5a70f51b3102d93183ac55780f1779958"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.58",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.58.tgz",
+      "sha256": "3dc2cb98e20e1844e07cb4232218669f3496e0066aa0b84dfaf3e258af35f917"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.59",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.59.tgz",
+      "sha256": "1e8bb935964a4e1d7a67062789e6f89ccbdc77301ff56fff41f9444c1e64710c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.60",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.60.tgz",
+      "sha256": "fd2a576368209c2aaf74a9e60b56a44683cf864b251bae443f8a6079c8e6de0c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.61",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.61.tgz",
+      "sha256": "ab72dae93da7e70db6c6ab200a448ffc9b72bdd1978a00be84edb47ae16534c1"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.62",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.62.tgz",
+      "sha256": "fd3bed6b85556319db26c7c9394dfc2398693354e333de6c80652ecd8316e93a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.63",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.63.tgz",
+      "sha256": "24dd948b322c737d8f5197e74023ed90506bc6daa34c20ebf70427f9700f878d"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.64",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.64.tgz",
+      "sha256": "06e47a69975abdc7d3309669eb3deafa725a90c245a08339581fd86198a0ba51"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.65",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.65.tgz",
+      "sha256": "6024c4dbe34b2b50571fb6e7253d2810240e2cec8cc9cc43f306eb8164c5e7aa"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.66",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.66.tgz",
+      "sha256": "05680136cef71a2e6137be901b6d577afa577cf2fe19fed78a5dec3b13bb314c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.67",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.67.tgz",
+      "sha256": "c083d83317e6575c6ddc09cb4ad5c60f2cb4150d8a2e65cbd3de8d5d5865f22a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.68",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.68.tgz",
+      "sha256": "112d83e90ddfdc932b6d1ed5a4309c3464ecaa250cba061db324827390c8464d"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.69",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.69.tgz",
+      "sha256": "33a84c5262ba9a832f1da290fd9b38f21478144e3bc169ee92ca54879b5bd23b"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.70",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.70.tgz",
+      "sha256": "2114be56bd88d0c9cd475b6f31b679f59315475d604388e29ab11649899163b2"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.71",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.71.tgz",
+      "sha256": "0390449038285228387d919d68d029dfd01a9ee139f2389d7abf921e6585bfb0"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.72",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.72.tgz",
+      "sha256": "18e314bd69996e09a4f2464a761b2281dbffff3d32f9e5d87f44a856de755ee9"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.73",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.73.tgz",
+      "sha256": "1d8e2584e6aa27e12bb390f70477540385ca547db57d1be2a7e5d24eeb425ef1"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.74",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.74.tgz",
+      "sha256": "7c8c26006c9fa93bfd2a539446742c430327c597fb390f13acfb88a13d5c2cbf"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.75",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.75.tgz",
+      "sha256": "03ad619f9e01e6706b7d6e804da79ce967166008992c50943b2a8c1198117da3"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.76",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.76.tgz",
+      "sha256": "5400ea474b01a6dd161d5ccc4fc0bd2e49d7234de68e6a2b1567ec8edaf16808"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.77",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.77.tgz",
+      "sha256": "ac8d65ef6b5e7208aac1708888c31d3a47768106d54126287dec5785cba07c6a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.78",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.78.tgz",
+      "sha256": "1fd629151c1a478bce488b30a421bbc6b1a34277e8dc3bb95e3d2b0dbfdc1bd1"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.45",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.45.tgz",
+      "sha256": "f5114346b56602c000cbcf6887e476e7332ea6decab33424ac3b8f30d23c4c81"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.48",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.48.tgz",
+      "sha256": "02d9768ddb89b270293c04c04874af66fe398d57ab5f3dbab58b4aa3ec4928da"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.24",
+      "file": "matestable-matie-contracts-0.2.0-alpha.24.tgz",
+      "sha256": "936b977b748c400ea0e13e8b74762673932a08a9eade3bfcda7934762ffb3d40"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.52",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.52.tgz",
+      "sha256": "0a6d73e59e583c75500eead56f9ffc6edf6dde1a402de8378d0ea5ac1e2ba3ce"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.80",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.80.tgz",
+      "sha256": "ba51c4305bb540aee88e0c95b3d0150524eca92596fbe639af28fe94297df4bb"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.25",
+      "file": "matestable-matie-contracts-0.2.0-alpha.25.tgz",
+      "sha256": "b50255e25c45baf9e35e44da44f43de484cc3eb656fbeb99c498157b2621fc96"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.81",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.81.tgz",
+      "sha256": "e513da20153cd585d5d1bc3c7be01a4022a8a8a6f0e8a2baad452d6cf6fbd939"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.54",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.54.tgz",
+      "sha256": "79489e9cf447abeac6802765c53b9eecdad458f582597c1c47f00e1671974282"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.28",
+      "file": "matestable-matie-contracts-0.2.0-alpha.28.tgz",
+      "sha256": "165ecc2986c68ced3e59874c067e065e67459c3f8012834dd28eeb9990f9f586"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.58",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.58.tgz",
+      "sha256": "879efd6a832b0ccee352bb8bd016984853d42b5c4c5dd7d79e6b77253ec7fb65"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.85",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.85.tgz",
+      "sha256": "f6432a64e433788084b4ae4442b96b344885557e1c103ead4bdad563b3c20316"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.87",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.87.tgz",
+      "sha256": "c3af931a67e53bda6a376e41918bdaea387c458d2c1b6004e8a361fada8e39c5"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.88",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.88.tgz",
+      "sha256": "eea2c64d1ed79d07b8b30e1a4686ae4ad0bada7a2b2a4c4500eb839ed6cd5d35"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.89",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.89.tgz",
+      "sha256": "44454f61a15601d9b49a2ff0939f27e32ef7e310925684d55b6b0cbe5026f8d6"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.90",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.90.tgz",
+      "sha256": "5342dae749660d4471584858f84db038cc118fbe74c00e2599c02d86d47b1230"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.61",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.61.tgz",
+      "sha256": "02df4b374d29421542a5a4682f0a3b95ae8c92f0640a53b15e4ebc6cea8141da"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.29",
+      "file": "matestable-matie-contracts-0.2.0-alpha.29.tgz",
+      "sha256": "793cc63937b40269a59af97ac07fa09c0488a6647ef63c12abf59ceb4c7f2904"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.91",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.91.tgz",
+      "sha256": "5cddc19171d263d15ff5d2227d74ffab509e0355498bba94997570646e104e8c"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.63",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.63.tgz",
+      "sha256": "ff7c3e0f2c602c619821332be126e317771397ac42febefd5166ce6b50e7ff33"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.30",
+      "file": "matestable-matie-contracts-0.2.0-alpha.30.tgz",
+      "sha256": "ccde522f0614f88fd2b2733c9cffc0e7d319ef60644d8e53695f526c3929c259"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.64",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.64.tgz",
+      "sha256": "e3ff86a2e4a32df38944caeb519c6c8914a7ee10c5774105eac05a459b1181a0"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.92",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.92.tgz",
+      "sha256": "773e34850eee393c66e29b2a7277dd767e7e496e78f208139487a71511aca0fe"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.31",
+      "file": "matestable-matie-contracts-0.2.0-alpha.31.tgz",
+      "sha256": "4390589c00346fa331e6d090775587804adbadfb60381923ee91bbc74f59a7e0"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.65",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.65.tgz",
+      "sha256": "5a06e8bab6616025f5dd37b5bd7724907eeee27a5e94de2d89daed1e71dd69b4"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.93",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.93.tgz",
+      "sha256": "9ad7627d3a6e44f3ab77f6696aa050860c308521ab769eca933537853595967e"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.32",
+      "file": "matestable-matie-contracts-0.2.0-alpha.32.tgz",
+      "sha256": "51c0e7fc43a5716cf762473e0033e1efd9b11561e43295e8399dd9ad918f5e27"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.66",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.66.tgz",
+      "sha256": "5158637e165df27c29db6e7cc89dee53d5055cddf0045ee4e4d65af45f14dc1c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.94",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.94.tgz",
+      "sha256": "cdf5af6370209e676fffeba098b92becd5f5ab1d876b45295f37dc9295aad155"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.95",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.95.tgz",
+      "sha256": "d241567f549c96a914c3323c14753dab6e2da1702d1d6c59781814e8dd1b6cc6"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.96",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.96.tgz",
+      "sha256": "4c292e5256435279d8ee38762431f9e78276d747b76400958f2a84058df42015"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.33",
+      "file": "matestable-matie-contracts-0.2.0-alpha.33.tgz",
+      "sha256": "e5e3b8912f2f06cc27be347ddeae338c2998b48c4f53a58e51dfec8a4f3d6a72"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.67",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.67.tgz",
+      "sha256": "a435de572a7881d0628e5b5d4ed2d4b168fb6b07b5c291b788928b93428a25ff"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.97",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.97.tgz",
+      "sha256": "6cc964630328ee0a906740592d96faaa019347b32993a7dffd5c4aeaf277192c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.98",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.98.tgz",
+      "sha256": "697ef096704abbc8c871baf280f65923e357cb8f1bbac88cba7f428587cf8c01"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.68",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.68.tgz",
+      "sha256": "43b2edd6a62ed2934b504f2496f3f24fd2c7979040c22580a05b5e83bbc8995e"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.69",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.69.tgz",
+      "sha256": "155ad308c4429b53e4bcc638d78c5fa9b30af22e5eed66e6ec4580172f8e025b"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.70",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.70.tgz",
+      "sha256": "dedd3856f41f23ccb0e952a8d3646c37b0d0eff0abf9accbc31614ed1f4674eb"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.99",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.99.tgz",
+      "sha256": "4b06422ec7c5374e6ae66657e63957d9f6e56fbeed7682b358388d82079c2415"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.100",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.100.tgz",
+      "sha256": "f94ede6b95d803b813d29fae543c534c379820f0ea837646c957e778bc82ce21"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.34",
+      "file": "matestable-matie-contracts-0.2.0-alpha.34.tgz",
+      "sha256": "a3fcc13ca48819981e335a592b8893ee9fe881a5636754d7ab6ff241fe57e5ec"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.101",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.101.tgz",
+      "sha256": "769122eb41314dadaa7d7cd861b5c118d4dc9271562f208261c256bbacb9c4e1"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.72",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.72.tgz",
+      "sha256": "875d1a72c2e893bf280186ea7b2c99bd4106bd90ab8ef4f0084aaed0d7ad71ec"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.102",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.102.tgz",
+      "sha256": "9b75e88c8b410f4b59c843205f0b527a7689bab43f67b00afdbd425c68448709"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.103",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.103.tgz",
+      "sha256": "50eea8c076b02112c244a1994f60c32808bf0c8e4bdd2e0a26f3f734b13fcf33"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.73",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.73.tgz",
+      "sha256": "e6dbb417555bb1f2ade9f9f653a4590600661018b051e54e5f43eceded9356d6"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.104",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.104.tgz",
+      "sha256": "4085555d427e494f016d8c4ac2bd93f2aa2177996b0995cd797ffeb5c7192a20"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.75",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.75.tgz",
+      "sha256": "23c0642ff391adab349b155ab93e9d067338cb5460537f91a69a2d007e04e298"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.35",
+      "file": "matestable-matie-contracts-0.2.0-alpha.35.tgz",
+      "sha256": "b61e97c88bc676bf7a1a9407e54a8a81638be98a6cedc0889e801917cdbaf24a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.105",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.105.tgz",
+      "sha256": "cb071c420e75c7e7f7ee702b15f8e09292e549676c70792dd2227e52ac0a1d77"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.76",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.76.tgz",
+      "sha256": "4f09f82aec55ce2cd8215e5805f67a8b1b7f44b00e79251787bf2a203a8df6e8"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.36",
+      "file": "matestable-matie-contracts-0.2.0-alpha.36.tgz",
+      "sha256": "fd929217f903a02f37e0b87e41d23e9584e4c383da6976684b15280f2f8b2f71"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.77",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.77.tgz",
+      "sha256": "9bef0893d6a78fbec85a4d5ac36894fccbdde29e7588a2306739d990fa2b2c9d"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.106",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.106.tgz",
+      "sha256": "854440106ec3408257f18aa69fb72fa319f2eeb85d58cec51de50b7e533354cd"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.107",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.107.tgz",
+      "sha256": "14da49cb261a14c898a294c32bc0a0b1b2ad56af6d8e5df1abc74098ffd3e2ed"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.108",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.108.tgz",
+      "sha256": "ebcc8769b4861377a994f7d0209719b9a224e496075d137bdfe2134a28a4f7ba"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.37",
+      "file": "matestable-matie-contracts-0.2.0-alpha.37.tgz",
+      "sha256": "fff28a57aba0261735b62c6b63c2598beb85904d02e6ad9b4e6301bfe65ec4fb"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.78",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.78.tgz",
+      "sha256": "e61ccf5d630ccfc92cd095aa53913a634af8cc1009a23431c6b3f4dd496ca37f"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.109",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.109.tgz",
+      "sha256": "f4d46adc4471edb2f85af75543d76f6b6541790db1e877433dbbf5914f173037"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.38",
+      "file": "matestable-matie-contracts-0.2.0-alpha.38.tgz",
+      "sha256": "8b030ab8845892f33eedc2b8db312200124523ef666293f1d35be0cf9bb568a6"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.79",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.79.tgz",
+      "sha256": "64aeff40e5f7df4746cd486d5f306fdcd37cf86f515342e372acf00a3f852518"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.110",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.110.tgz",
+      "sha256": "a76a09f2f3da5c59938b8c4b7356ea6598980753ced0fa5a64ed4f2b2064b65f"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.82",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.82.tgz",
+      "sha256": "828ad7b76ae8973c92931aa93d4317de47f2ed595312c62a7ca12de99cf3dde3"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.40",
+      "file": "matestable-matie-contracts-0.2.0-alpha.40.tgz",
+      "sha256": "f7858136f766ce7a377e86e31c4110dddf78832f4b59e8e22961835eb4be7da3"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.84",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.84.tgz",
+      "sha256": "de9c7ded4cceddb9155471613aa4dfc13847517f03747d057eca08c5453c797b"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.112",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.112.tgz",
+      "sha256": "6a3cee4de1c53a83e6ae3bb18047b856280ba1392f58afa58204868ee5c80786"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.41",
+      "file": "matestable-matie-contracts-0.2.0-alpha.41.tgz",
+      "sha256": "e49e4566eb2f36cb1dc69f2b2e909540d9532a60ba0df67d3aced024904a8b45"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.85",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.85.tgz",
+      "sha256": "2bc79cbdb9f76701977d2839c10d95f4b94c7ed75ae39ec0957da606101d27ad"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.113",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.113.tgz",
+      "sha256": "83bb5ca57cb662834016a6757e80ed8160ae2efb69a2fe74828605f4150c3968"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.42",
+      "file": "matestable-matie-contracts-0.2.0-alpha.42.tgz",
+      "sha256": "7bfd2bebbb81b796fa2d09667454b8b84acab9d145426e3cfcb0610e035e5abc"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.86",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.86.tgz",
+      "sha256": "b35e60c73cd4e7e4e77ee799490b27ab80c9b4e7570711c34fa439ba268737ec"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.114",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.114.tgz",
+      "sha256": "d6057c2eb6791e3de483e83d4ec9ecda0452696270f592d3f311d3fc453f21f6"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.115",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.115.tgz",
+      "sha256": "3ca7c301c0fdfe9dfabf78fb0d6dd211b94a81e964cd16e6030031b5f0e1de43"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.87",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.87.tgz",
+      "sha256": "d119338d6fba4c395e1e6dd291aa668b30a26c67d0ec50340ccbd5f12d94a7d1"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.116",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.116.tgz",
+      "sha256": "9f82f48ac2725c9a79ac20b452616ca388c06fef02a8b584d94a86911747f290"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.88",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.88.tgz",
+      "sha256": "1ccab0144b6f033791d2cd44ec70f8eb3ad312d6f4056b8bd30b303ece4bee0a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.117",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.117.tgz",
+      "sha256": "db1c5cac7dad17de7427a1c1f98c619cf1ba6a5b92b89963532cbe08054f524d"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.89",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.89.tgz",
+      "sha256": "285b577c206bf60f6cd5dd0a4fc2cff247602f2912344f5fff7a3f687ef72e1a"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.118",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.118.tgz",
+      "sha256": "917d31446473a78f31d2488752ec2622ca8cf655e0b95d8a2ccb657fc30a07a8"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.43",
+      "file": "matestable-matie-contracts-0.2.0-alpha.43.tgz",
+      "sha256": "bc5cdefcbb5c627bac25b3810e58015c92836bf1d3df2cc216ae535a87ecb602"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.90",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.90.tgz",
+      "sha256": "fbbbdcc3ca9f3f63f631af33cc5783c44b59e6e0d41d07a855629b88cdd307e6"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.119",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.119.tgz",
+      "sha256": "a92341772cc98a3ed4a06462112593b8df7dd205362b00c31e5037db2fc09e98"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.120",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.120.tgz",
+      "sha256": "ab2838f7a78ed1686bd8b291d928ed7e7414e41329117e6d90a139141b35bfbd"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.44",
+      "file": "matestable-matie-contracts-0.2.0-alpha.44.tgz",
+      "sha256": "b9aa6ec6fb35ef392428057a4b6673f3f6abb800b1c7564a67fa930db2f50314"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.91",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.91.tgz",
+      "sha256": "7a5c3c491febc1ab8438038eca209837c4731694a7095ca6bb14d662b81b4b1e"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.121",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.121.tgz",
+      "sha256": "753eee553d43873dbf97b2c1bcd1354a45dc68b35f5f584b879d025616946b0e"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.45",
+      "file": "matestable-matie-contracts-0.2.0-alpha.45.tgz",
+      "sha256": "5e91b4ea06be71c925297a9a33b0070e4935f2764456c398b662ab7b4f502af0"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.92",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.92.tgz",
+      "sha256": "19323d2900203a5e90e0ad2f97977d1f997bfd60e4e527c2bcec5ffc51d43afc"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.122",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.122.tgz",
+      "sha256": "b94c294d5ca29a5ccfd12f058692807f12803136715287c9c8522db4f99aee9a"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.46",
+      "file": "matestable-matie-contracts-0.2.0-alpha.46.tgz",
+      "sha256": "905ad31c070cd47ea81bffe0327e913180e501b1371a8922ba6d2f18901fb83f"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.93",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.93.tgz",
+      "sha256": "86641dc407173a4c2ed046ea9473d0780e3cad40a1a2ea01334dd6ea4c7408cd"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.123",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.123.tgz",
+      "sha256": "bb2a87f1bd10d6b8228cf169ed924fd021eeeaeb31e7bf49f6b2e9fa521b017c"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.124",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.124.tgz",
+      "sha256": "712fc694cd911d92f20dea86511331525bc0747cc1160be888bdd55f1eb558d3"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.125",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.125.tgz",
+      "sha256": "4d6f3382adf91d9e1b0e67d35329697d37adf6e8c98fd2692c8b75a40988221c"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.47",
+      "file": "matestable-matie-contracts-0.2.0-alpha.47.tgz",
+      "sha256": "95f59628d662a396d47ac0a0102fe10b421d22bf112955b23a03a9f8160ec539"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.94",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.94.tgz",
+      "sha256": "88c2d509d5b6bf18a6ca2cf0a39b9419e75470898e5fb68e4d6f7bdd445d621f"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.126",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.126.tgz",
+      "sha256": "6943b15ede1e3bd5a312e21e6c59e9496424c2b30a7df8ba0984cab06a03a3d9"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.95",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.95.tgz",
+      "sha256": "9e63b7a1b2e7394f14ac78741b9aa5ecebc4b74f650b2cbc13b1aac48ff893f3"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.127",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.127.tgz",
+      "sha256": "a058bdb658e468a10447728a18eb5c898fbcb65a70fc972420ed3e7f33f886d6"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.48",
+      "file": "matestable-matie-contracts-0.2.0-alpha.48.tgz",
+      "sha256": "d2b66a88c0c684cbfd86cc6d5c4ab7b18f54102893710fec9efa476aa8500051"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.96",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.96.tgz",
+      "sha256": "7e1e0610f5ea207d562e63e8b16dffeb5d5cde0e54151f34015ac3074bd83237"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.128",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.128.tgz",
+      "sha256": "14c917b45ff8debcbec14241443b8e3448dcf2b500a4584792d524359fbf4215"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0-alpha.49",
+      "file": "matestable-matie-contracts-0.2.0-alpha.49.tgz",
+      "sha256": "e6893a15e46784bc90918494139173724ffa3f6096bad80d436c7fccacd0594c"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.97",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.97.tgz",
+      "sha256": "1590b082a138744b41aedbb312c77ff62920685dccaee68325460891c7200d41"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.129",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.129.tgz",
+      "sha256": "a4a467879fade3fa56546bcb1fca7bec9bfd87e8fdde8630dfe8ec6cdaf96579"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.130",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.130.tgz",
+      "sha256": "b1d4b9cd69220f7385bc5e1968c7afec1a0dc663b0cd47a239aecd09c5c8a155"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.98",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.98.tgz",
+      "sha256": "83dc0854e1a20290c6bdfb5f25fc4918ac8a55a4398522e210618227fe70d6ca"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.99",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.99.tgz",
+      "sha256": "2b66b68ef3aef89af7eb48de5ce87fefeae7979722485c340bbbf41f8f129e52"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.100",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.100.tgz",
+      "sha256": "ce1d4168e6731ecd728c449ba6dd89eac5109343ea9ad9fa65b172cdccaacb08"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0-alpha.101",
+      "file": "matestable-matie-server-sdk-0.2.0-alpha.101.tgz",
+      "sha256": "3f407a924fa1d8268a4b4f5d91e132994fd13179eb3344489d17cf2c0f287bc0"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0-alpha.131",
+      "file": "matestable-matie-client-sdk-0.2.0-alpha.131.tgz",
+      "sha256": "b849c1af33e0b2eb23b560f573194556179f8af027213afa83ea719015a00af0"
+    },
+    {
+      "name": "@matestable/matie-contracts",
+      "version": "0.2.0",
+      "file": "matestable-matie-contracts-0.2.0.tgz",
+      "sha256": "9a22b95c9d09fce0120d22d3abbd450f40de422cb23d48abad72986b8969ded8"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.2.0",
+      "file": "matestable-matie-server-sdk-0.2.0.tgz",
+      "sha256": "8e4df42e316f2c7aeca741da122ecd39d74042aeee03a1c44c53bd04ba159be9"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.2.0",
+      "file": "matestable-matie-client-sdk-0.2.0.tgz",
+      "sha256": "89d743c211293f70e3d045aa6cf7060635fdde659df4b27863ede7abd236e5e4"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+---
+import MatieMascot from "@matestable/matie-client-sdk/components/MatieMascot.astro";
+import IdentityIcon from "@matestable/matie-client-sdk/components/IdentityIcon.astro";
+import { isDefaultAvatarSource } from "@matestable/matie-contracts/avatar";
+import { avatarChoices, type AvatarChoice, type AvatarPickerSettings } from "./picker.ts";
+import { jsonScript, type BrowserEnvironment } from "../browser/environment.ts";
+import "./AvatarPicker.css";
+interface Props { saved: AvatarPickerSettings; environment: BrowserEnvironment; statePath?: string; library?: AvatarChoice[]; mode?: "library" | "upload"; disabled?: boolean; libraryError?: string }
+const { saved, library = [], mode = "library", disabled = false, libraryError, environment, statePath = "settings" } = Astro.props;
+const current = (item: AvatarChoice) => item.id === "default" ? !saved.character || isDefaultAvatarSource(saved.character.src) : saved.character?.src === item.image.src;
+---
+<matie-avatar-picker class="matie-avatar-picker" role="region" aria-label="Matie avatar" data-mode={mode} data-matie-environment>
+ <script type="application/json" data-matie-config set:html={jsonScript(environment)} />
+ <script type="application/json" data-avatar-config set:html={jsonScript({ saved, library, disabled, statePath })} />
+ <div class="matie-avatar-picker__options" role="group" aria-label="Avatar library" data-library hidden={mode !== "library"}>
+  {avatarChoices(saved, library).map(item => <button type="button" disabled={disabled} aria-pressed={current(item)} data-choice={item.id}>
+   <MatieMascot image={item.image} size={76} /><span>{item.name}</span>{item.image.uploadId && <small>Your upload</small>}{current(item) && <small>Current</small>}
+  </button>)}
+ </div>
+ <p role="status" data-library-loading hidden>Loading avatar library…</p>
+ <div role="alert" data-library-error hidden={!libraryError}><span>{libraryError}</span><button type="button" data-reload-library>Reload library</button></div>
+ <div class="matie-avatar-picker__custom" data-upload hidden={mode !== "upload"}>
+  <h2>Upload an animated avatar</h2><label class="matie-avatar-picker__upload matie-avatar-upload-zone"><IdentityIcon name="profile" /><span>Choose a spritesheet</span><small>Preview your character before saving</small><input type="file" aria-label="Choose a spritesheet" accept="image/png,image/webp" disabled={disabled} /></label>
+  <p class="matie-avatar-picker__hint">PNG or WebP, up to 10 MB. Codex Pets v1: 1536 × 1872; v2: 1536 × 2288. Preview the animation before using it.</p>
+ </div>
+ <div class="matie-avatar-picker__preview" role="region" aria-label="Avatar preview · not saved yet" tabindex="-1" data-preview hidden>
+  <span data-preview-art></span><div><strong data-preview-name></strong><p>Preview · not saved yet</p><button type="button" class="button" data-use-avatar>Use this avatar</button><button type="button" data-cancel-avatar>Cancel</button></div>
+ </div>
+ <div class="matie-error" role="alert" data-avatar-error hidden></div>
+ <p role="status" data-avatar-notice hidden></p>
+</matie-avatar-picker>
+<script>import "./avatar-picker-controller.ts";</script>
+<style>matie-avatar-picker { display:block; } [hidden] { display:none !important; }</style>
