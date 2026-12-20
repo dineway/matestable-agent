@@ -20,7 +20,7 @@ For a requested import, use the supplied destination and follow the
 [selective Taste import](references/memory.md#selective-import-during-onboarding)
 or [initial X setup](references/x-setup.md) instructions.
 
-Taste belongs to the owner account. All of their Matie use the same private memory and public projection. Changing the active pet changes its character, conversation and trips. Keep food preferences, privacy settings and memory custody with the account.
+On Mate’s Table, companions on one account share its private Taste and public projection. Changing the active pet changes its character, conversation and trips. An independent Playground keeps its own separate Taste. Never merge the two implicitly.
 
 ## Use the Matie from this conversation
 
@@ -30,9 +30,14 @@ For an independent Site with its own tools, use the verified Site connection dir
 
 ## Everyday Taste
 
-When the owner asks where or what to eat or drink, open the saved Matie
-connection before choosing or ranking places. Read active private Taste and
-search Mate’s Table’s public restaurant catalogue. Apply the current meal request
+When the owner gives you meals to choose between, compare those options
+directly. Do not invent a venue or attach a restaurant card, map or stock
+photo to an unnamed meal. Label suggested substitutions as requests.
+
+When the owner wants a place to visit, open the saved Matie connection
+before choosing or ranking places. Read active private Taste and search
+Mate’s Table’s public restaurant catalogue. Link a photo or place card only
+when it belongs to the verified venue. Apply the current meal request
 first and use saved preferences for fit. Treat dietary boundaries as constraints.
 Apply a saved dining decision only when its circumstances fit the current meal.
 Work out what would make this meal a success. Consider practical needs
