@@ -9,15 +9,17 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 ## First reply
 
-Use **Official looks for this reply** below when present. The hosted Skill has already fetched them. Start with the first set immediately, without a second lookup. If no sets are attached, fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) from the Agent workspace. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If direct access fails, try the [hosted Skill](https://matestable.com/skills/matie-create/) once. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
+Create one **Intelligent UI** form in this chat. Keep the editable name, starting city, portrait preview and five choices together. Use Matie for a missing name. Leave an unknown city blank. Label an estimate only until it is edited.
 
-Show one **Intelligent UI** form in chat. Keep the name and starting city editable, with the selected portrait above. Use Matie for a missing name. Label a city estimate and leave an unknown city blank. The starting city determines any official number.
+Put **Show 5 more** (换一批) beside **Choose a look**. Load all four sets into the form once. Use a local set index. Next and Previous switch five options in place. Preserve the draft and selected preview until another look is chosen. Browsing never sends a message, fetches a new list or advances setup. Only **Send to Agent** submits.
 
-Show five looks in the order supplied. Put a **Show 5 more** button (换一批 in Chinese) beside **Choose a look**. Each click replaces all five with the next set in the same form. The API calls the first set `options` and later sets `moreOptions`. Keep the name, city and selected preview until the owner chooses another look. Never submit, advance setup or reshuffle the same five on a swap. Offer the previous set and [fetch more](references/forms.md#browse-official-looks) when needed. Use only returned portraits. Keep their names usable if pictures fail.
+For portraits, use the [local generator](scripts/onboarding-form.mjs) in one private in-chat visualization when the workspace supports it. Embed the official WebP bytes. Never use a remote URL as an image source in an isolated preview. Avoid a separate gallery and duplicated radio list. Always include the same five opening names in an ordinary chat sentence. If images cannot be embedded, keep named controls and link those names to the original portraits. No empty tiles, unverified image boxes or invented art.
 
-Include one ordinary chat sentence with the same five opening names. Accept a name, city and look together, or “Show 5 more” by itself to browse in chat. Never tell the owner to find a form above.
+Accept typed answers as well. If the host cannot display the form, use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text). A request for more looks means the next supplied set. Only [get new sets](references/forms.md#browse-official-looks) after all four are exhausted. Collapse a submitted form to an editable summary.
 
-Use native controls for each decision. When needed use the [local generator](scripts/onboarding-form.mjs) in a private in-chat Artifact, or [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) in this conversation. Wait for **Send to Agent** or a typed answer. Collapse submitted choices to an editable summary. Treat a repeated reply as a retry.
+### Retrieve official looks
+
+Fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) before composing the form. Use the avatar field’s `options` and its three `moreOptions` sets. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If direct access fails, try the [hosted Skill](https://matestable.com/skills/matie-create/) once. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
 
 ## Next decisions
 
