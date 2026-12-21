@@ -15,11 +15,11 @@ Use only public lookup data to build choices. Keep edits inside the private resp
 
 ## Browse official looks
 
-Use the four sets in **Official looks for this reply** when the hosted Skill provides them. Otherwise fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4). Use the avatar field's `options` first and its `moreOptions` arrays one at a time. The Agent can fetch and embed their public WebP portraits ahead of time for a private preview. A missing image keeps its returned label. Keep the exact order and the private mapping to each preset ID.
+The hosted Skill supplies a private identity form with all four sets embedded. For an installed Skill use [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) once. Each option in the avatar field's `options` and `moreOptions` carries the complete WebP data URL in `imageData`. Use that value as the image source. The canonical `image` URL is metadata only. Keep the returned order and the private mapping to each preset ID.
 
 Put **Show 5 more** (换一批) next to the look heading. Build one form with all four sets in memory and change only the visible five. Keep the selected look in the preview and valid for submission even when it belongs to another set. Provide **Previous 5** to return. Use a local button, never a follow-up prompt, to move within these four sets. A text reply asking for more works the same way.
 
-Use the host's embedded image support. Isolated HTML can block remote images even if the Agent received a valid URL. In a private workspace use the [generator](../scripts/onboarding-form.mjs) to embed the returned WebPs before display. Do not hotlink from a widget or draw a second gallery above a radio list. When the host cannot embed a portrait, keep its label selectable and make the name in the text alternative an ordinary link to the original official WebP. Hide the estimate hint after a city edit.
+Display five pictures with labels on the first turn and on every switch. Use the private HTML visualization when native image controls cannot use data URLs. The [generator](../scripts/onboarding-form.mjs) reads a saved response as `batch` or retrieves one from the API. It maps `imageData` to `image` for both HTML and native output. Never expose a portrait link or ask for a click to view a look. If a picture fails, retain the choice and offer to retry. Hide the estimate hint after a city edit.
 
 After the last set, let the owner request more from the Agent. Fetch a fresh response with `batches=4` and `exclude` set to the last five public preset IDs separated by commas. A web host that cannot reach the API can open the [hosted Skill](https://matestable.com/skills/matie-create/) with the same `exclude` parameter. Omit the old `include` unless the owner asks for that look again. Use only public IDs in the query. Keep the original draft available and the selected preset valid. If the request fails, keep all existing choices and offer to retry. A request for more is never a submission. Do not interpret it as a name, a city or an avatar.
 
@@ -39,7 +39,7 @@ For identity, submit just the chosen label. Only for a duplicate, add the positi
 
 ## Create a native Artifact
 
-If the chat cannot present the necessary controls directly, ask its private Artifact builder in ordinary language to compose the same batch. Generate it locally. Never download a finished form or publish a page. Handle clicks directly because some previews block HTML form submission.
+If the chat cannot present the necessary controls directly, use its private Artifact builder for the same batch. Use the hosted Skill's embedded fragment or generate it locally. Never ask the owner to download a form or publish a page. Handle clicks directly because some previews block HTML form submission.
 
 Use the host's own rendering and submission features, such as
 Visualizations in Codex or Dots, Claude Artifacts, Grok Bot Pages, or Muse
@@ -113,7 +113,7 @@ batch in the Agent's private workspace and display it in the same turn.
 For this fallback, use the [standalone renderer](../onboarding-form.mjs) when Node is available,
 also under `scripts/` in the tools archive. A native Artifact builder can
 use the specification directly without a filesystem. For the local
-renderer, the identity command embeds only the returned public avatar.webp portraits as WebP data URLs so they work in isolated previews. Use
+renderer, the identity command uses the WebPs already embedded in the first-choices response. No preview or renderer needs to request individual images. Use
 `lang: "zh"` for a Chinese conversation.
 
 ```sh

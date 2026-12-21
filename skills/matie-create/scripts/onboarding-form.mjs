@@ -21,7 +21,7 @@ function lookSets(field) {
 }
 
 /** @param {OnboardingForm} spec */
-function validate(spec, native = false) {
+function validate(spec) {
  if (!spec || typeof spec.id !== "string" || !identifier.test(spec.id) || typeof spec.title !== "string" || !spec.title.trim() ||
      !Array.isArray(spec.fields) || !spec.fields.length || spec.fields.length > 8)
   throw new Error("Use a batch ID, title and one to eight fields.");
@@ -44,7 +44,7 @@ function validate(spec, native = false) {
        options.some(option => !option || typeof option.value !== "string" || !option.value || option.value === otherChoice || typeof option.label !== "string" || !option.label.trim()) ||
        new Set(options.map(option => option.value)).size !== options.length)
     throw new Error(`Supply distinct options for ${field.id}.`);
-   if (options.some(option => option.image !== undefined && (field.type !== "radio" || typeof option.image !== "string" || !(imageData.test(option.image) || native && spec.id === "identity" && field.id === "avatar" && /^https?:\/\//.test(option.image)))))
+   if (options.some(option => option.image !== undefined && (field.type !== "radio" || typeof option.image !== "string" || !imageData.test(option.image))))
     throw new Error("Use embedded PNG, WebP, or JPEG images for radio choices.");
    if (options.some(option => option.detail !== undefined && (field.type !== "radio" || typeof option.detail !== "string")))
     throw new Error("Use text for the effect of a single choice.");
@@ -500,8 +500,25 @@ function offlineIdentity(lang) {
  ]};
 }
 
+function inlineLook(option, base) {
+ const { value, label, image, imageData: embedded } = option ?? {};
+ if (typeof value !== "string" || !presetId.test(value) ||
+     (embedded !== undefined && image !== new URL("/images/matie/avatar/" + value + "/avatar.webp", base).href))
+  throw Error("Invalid avatar choice.");
+ // A resumed native batch has already replaced the public URL with its WebP.
+ const src = embedded === undefined ? image : embedded;
+ const prefix = "data:image/webp;base64,";
+ if (typeof src !== "string" || !src.startsWith(prefix) || src.length > prefix.length + 160_000 || !imageData.test(src))
+  throw Error("Expected an embedded official WebP portrait.");
+ const bytes = Buffer.from(src.slice(prefix.length), "base64");
+ if (bytes.length < 20 || bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.readUInt32LE(4) !== bytes.length - 8 ||
+     bytes.toString("ascii", 8, 15) !== "WEBPVP8" || bytes.toString("base64") !== src.slice(prefix.length))
+  throw Error("Invalid embedded WebP portrait.");
+ return { value, label, image: src };
+}
+
 // Fetch only public choices. Names, city overrides and answers stay in the Agent workspace.
-export async function identityForm({ origin = "https://matestable.com", lang = "en", avatar, name, city, batch, exclude = [] }, { embedPortraits = true } = {}) {
+export async function identityForm({ origin = "https://matestable.com", lang = "en", avatar, name, city, batch, exclude = [] }) {
  const base = new URL(origin);
  if (base.href !== base.origin + "/" || (base.protocol !== "https:" && !(base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))))
   throw Error("Use the official HTTPS origin or a local development origin.");
@@ -533,28 +550,10 @@ export async function identityForm({ origin = "https://matestable.com", lang = "
  else if (avatar) delete look.value;
  if (offline) return spec;
  look.source = "first-choices";
- validate(spec, true);
- for (const { value, image } of sets.flat()) {
-  if (!presetId.test(value) || image !== new URL("/images/matie/avatar/" + value + "/avatar.webp", base).href)
-   throw Error("Invalid avatar choice.");
- }
- if (!embedPortraits) return spec;
- const embed = async ({ value, label, image }) => {
-  for (let attempt = 0; attempt < 2; attempt++) {
-   try {
-    const response = await fetch(new URL(image), { credentials: "omit", redirect: "error", signal: AbortSignal.timeout(5000) });
-    if (response.status >= 500) continue;
-    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/webp")) break;
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (!bytes.length || bytes.length > 120000) break;
-    return { value, label, image: "data:image/webp;base64," + bytes.toString("base64") };
-   } catch { /* Retry this portrait only. Its official label works even without an image. */ }
-  }
-  return { value, label };
- };
- const [first, ...more] = await Promise.all(sets.map(set => Promise.all(set.map(embed))));
+ const [first, ...more] = sets.map(set => set.map(option => inlineLook(option, base)));
  look.options = first;
  if (more.length) look.moreOptions = more;
+ validate(spec);
  return spec;
 }
 
@@ -698,9 +697,9 @@ async function run() {
   catch { throw new Error("The form specification is not valid JSON."); }
   const stages = { identity: identityForm, account: accountForm, roster: rosterForm, "first-taste": firstTasteForm, "first-meal": firstMealForm };
   if (native && !Object.hasOwn(stages, spec.stage)) throw Error("Choose a supported onboarding stage.");
-  batch = Object.hasOwn(stages, spec.stage) ? await stages[spec.stage](spec, { embedPortraits: !native }) : spec;
+  batch = Object.hasOwn(stages, spec.stage) ? await stages[spec.stage](spec) : spec;
   if (native) {
-   validate(batch, true);
+   validate(batch);
    await writeFile(output, JSON.stringify(batch) + "\n", { flag: "wx", mode: 0o600 });
    return;
   }
@@ -709,7 +708,8 @@ async function run() {
  await writeFile(output, html, { flag: "wx", mode: 0o600 });
 }
 
-if (import.meta.main ?? (import.meta.url?.startsWith("file:") && process.argv[1]?.endsWith("onboarding-form.mjs"))) {
+// A server bundle can be the main module even when it imports only the form renderer.
+if (import.meta.url?.startsWith("file:") && process.argv?.[1]?.endsWith("onboarding-form.mjs")) {
  run().catch(error => {
   console.error(error.message);
   process.exitCode = 1;

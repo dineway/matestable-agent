@@ -135,6 +135,7 @@ test("a native host can request the same choice data without HTML, scripts or a 
   const origin = "https://example.test";
   const options = Array.from({ length: 5 }, (_, i) => ({
    value: `bird/b${i}`, label: `Bird ${i}`, image: `${origin}/images/matie/avatar/bird/b${i}/avatar.webp`,
+   imageData: "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQqir0rP+BiOh/AAA=",
   }));
   const batch = { id:"identity", title:"Create", fields:[
    {id:"city", label:"Starting city", type:"text"}, {id:"name", label:"Name", type:"text"},
@@ -143,9 +144,10 @@ test("a native host can request the same choice data without HTML, scripts or a 
   await writeFile(input, JSON.stringify({ stage:"identity", origin, name:"Taro", batch }));
   execFileSync(process.execPath, [script, "--native", input, output]);
   const raw = await readFile(output, "utf8"), native = JSON.parse(raw);
-  assert.deepEqual(native.fields[2].options, options);
+  assert.deepEqual(native.fields[2].options, options.map(({value,label,imageData})=>({value,label,image:imageData})));
   assert.equal(native.fields[1].value, "Taro");
-  assert.doesNotMatch(raw, /<script|<form|data:image/);
+  assert.doesNotMatch(raw, /<script|<form|https?:\/\/|imageData/);
+  assert.equal(raw.match(/data:image\/webp;base64,/g)?.length, 5);
   await writeFile(input, JSON.stringify({stage:"account",name:"Taro",lang:"zh"}));
   execFileSync(process.execPath, [script, "--native", input, output + ".account"]);
   const account = JSON.parse(await readFile(output + ".account", "utf8"));

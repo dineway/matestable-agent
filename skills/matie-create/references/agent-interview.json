@@ -25,7 +25,7 @@
           "id": "avatar",
           "title": "What should your Matie look like?",
           "type": "radio",
-          "help": "Use the avatar field from the first-choices response. Show five options at a time. Show 5 more switches to the next set in moreOptions without submitting or changing the name, city or chosen preset."
+          "help": "Display each avatar's embedded WebP imageData above its label. Show five pictures at a time with no external links. Show 5 more switches to the next set in moreOptions without submitting or changing the name, city or chosen preset."
         }
       ]
     }

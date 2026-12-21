@@ -91,32 +91,29 @@ test("a long suggested name can be corrected without losing a choice whose image
  assert.match(ui.replies[0], /Name — Kopo[\s\S]*Look — Kopbit/);
 });
 
-test("the identity renderer makes a single public lookup, keeps owner overrides local and tolerates a missing portrait", async t => {
+const webp = "data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQqir0rP+BiOh/AAA=";
+
+test("one public lookup supplies inline pictures and keeps owner overrides local", async t => {
  const origin = "https://matestable.example";
  const requests = [];
  const options = ["kawaii/skillbit", "bird/kopbit", "dog/bellpup", "cat/fluff", "robot/clawdex"].map(value =>
-  ({ value, label: value.split("/")[1], image: `${origin}/images/matie/avatar/${value}/avatar.webp` }));
+  ({ value, label: value.split("/")[1], image: `${origin}/images/matie/avatar/${value}/avatar.webp`, imageData: webp }));
  t.mock.method(globalThis, "fetch", async url => {
   requests.push(url.href);
-  if (url.pathname.endsWith("first-choices")) {
-   const batch = structuredClone(identity);
-   batch.fields[2].options = options;
-   return Response.json(batch);
-  }
-  if (url.href === options[1].image) throw Error("Picture unavailable");
-  return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/webp" } });
+  assert.equal(url.pathname, "/api/matie/agent/first-choices");
+  const batch = structuredClone(identity);
+  batch.fields[2].options = options;
+  return Response.json(batch);
  });
  const spec = await identityForm({ origin, avatar: "kawaii/skillbit", lang: "zh", name: "Owner choice", city: "Melbourne" });
- assert.equal(requests.length, 7);
- assert.equal(requests.filter(url => url === options[1].image).length, 2);
+ assert.equal(requests.length, 1);
  assert.equal(requests[0], origin + "/api/matie/agent/first-choices?lang=zh&batches=4&include=kawaii%2Fskillbit");
  assert.doesNotMatch(requests.join("\n"), /Owner|Melbourne/);
  assert.equal(spec.fields[0].value, "Melbourne");
  assert.equal(spec.fields[0].help, undefined);
  assert.equal(spec.fields[1].value, "Owner choice");
  assert.equal(spec.fields[2].options.length, 5);
- assert.equal(spec.fields[2].options[1].image, undefined);
- assert.match(spec.fields[2].options[0].image, /^data:image\/webp;base64,/);
+ assert.ok(spec.fields[2].options.every(option => option.image === webp && !("imageData" in option)));
  assert.doesNotMatch(renderOnboardingForm(spec).html, /https?:\/\/|fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
  const original = structuredClone(identity);
  original.fields[2].options = options;
@@ -125,6 +122,8 @@ test("the identity renderer makes a single public lookup, keeps owner overrides 
  assert.deepEqual(resumed.fields[2].options.map(option => option.value), options.map(option => option.value));
  assert.equal(resumed.fields[2].value, "dog/bellpup");
  assert.equal(original.fields[2].value, "bird/kopbit");
+ assert.deepEqual(await identityForm({origin, batch: resumed}), resumed);
+ assert.equal(requests.length, 1);
  await assert.rejects(identityForm({ origin, avatar: "owner@example.test" }), /preset|collection/);
  options[0].image = "https://other.example/portrait.webp";
  await assert.rejects(identityForm({ origin }), /Invalid avatar/);
@@ -135,7 +134,7 @@ function identitySets() {
  const spec = structuredClone(identity);
  const group = index => ["dog", "bird", "cat", "animal", "exotic"].map((collection, i) => {
   const value = `${collection}/pet-${index}`;
-  return { value, label: `Look ${index}-${i}`, image: `https://matestable.com/images/matie/avatar/${value}/avatar.webp` };
+  return { value, label: `Look ${index}-${i}`, image: `https://matestable.com/images/matie/avatar/${value}/avatar.webp`, imageData: webp };
  });
  Object.assign(spec.fields[2], { options: group(1), moreOptions: [group(2), group(3), group(4)], value: "dog/pet-1" });
  return spec;
@@ -146,14 +145,15 @@ test("switching sets never submits and preserves the draft, chosen look and curr
  t.mock.method(globalThis, "fetch", async (url, init) => {
   calls.push(url.href);
   assert.equal(init.credentials, "omit");
-  if (url.pathname.endsWith("/first-choices")) return Response.json(identitySets());
-  return new Response(new Uint8Array([1,2,3]), {headers:{"content-type":"image/webp"}});
+  assert.equal(url.pathname, "/api/matie/agent/first-choices");
+  return Response.json(identitySets());
  });
  const spec = await identityForm({ name: "Private name", city: "Perth" });
- assert.equal(calls.length, 21);
+ assert.equal(calls.length, 1);
  assert.equal(calls[0], "https://matestable.com/api/matie/agent/first-choices?lang=en&batches=4");
  assert.doesNotMatch(calls.join(" "), /Private|Perth/);
  const form = renderOnboardingForm(spec);
+ assert.equal(form.html.split(webp).length - 1, 20);
  assert.doesNotMatch(form.html, /https?:\/\/|fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
  const ui = mount(t, form);
  const visible = ui => [...ui.find("form").querySelectorAll("[data-look-set]:not([hidden]) input")].map(r => r.value);
@@ -201,7 +201,7 @@ test("switching sets never submits and preserves the draft, chosen look and curr
  resumed.find("[data-more]").click();
  assert.deepEqual(visible(resumed), first);
  assert.equal(resumed.find("[data-action=refresh]").hidden, true);
- assert.equal(calls.length, 21);
+ assert.equal(calls.length, 1);
 });
 
 test("retry uses only public look IDs, marks backups only when needed and keeps the form editable", async t => {
@@ -225,7 +225,7 @@ test("retry uses only public look IDs, marks backups only when needed and keeps 
  assert.equal(ui.find("[name=city]").value, "Brisbane");
  assert.equal(ui.find("[data-amend]").hidden, true);
  const exclude = backup.fields[2].options.map(option => option.value);
- const live = await identityForm({ ...input, avatar: undefined, exclude, batch: backup }, {embedPortraits:false});
+ const live = await identityForm({ ...input, avatar: undefined, exclude, batch: backup });
  assert.equal(live.fields[2].source, "first-choices");
  assert.equal(live.fields[2].moreOptions.length, 3);
  assert.equal(urls.length, 4);
@@ -239,9 +239,14 @@ test("validate every later set before using a single image and preserve the publ
  t.mock.method(globalThis, "fetch", async () => { throw Error("Unexpected network access"); });
  const batch = identitySets();
  const look = batch.fields[2];
- const retained = await identityForm({ batch }, {embedPortraits:false});
- assert.deepEqual(retained.fields[2].moreOptions, look.moreOptions);
+ const retained = await identityForm({ batch });
+ assert.deepEqual(retained.fields[2].moreOptions, look.moreOptions.map(row => row.map(({value, label, imageData}) => ({value, label, image:imageData}))));
  assert.equal(look.source, undefined);
+ for (const invalid of [undefined, "https://example.test/1.webp", "data:image/svg+xml;base64,AA==", "data:image/webp;base64,AA==", webp + "AAAA", webp + '" onerror="bad']) {
+  const broken = structuredClone(batch);
+  broken.fields[2].moreOptions[2][4].imageData = invalid;
+  await assert.rejects(identityForm({batch:broken}), /WebP/);
+ }
  look.moreOptions[2][4].image = "https://other.example/a.webp";
  await assert.rejects(identityForm({batch}), /Invalid avatar/);
  look.moreOptions[2][4] = look.options[0];

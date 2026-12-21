@@ -9,17 +9,17 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 ## First reply
 
-Create one **Intelligent UI** form in this chat. Keep the editable name, starting city, portrait preview and five choices together. Use Matie for a missing name. Leave an unknown city blank. Label an estimate only until it is edited.
+Show one private form in this chat with an editable name, starting city, selected portrait preview and five **visible pictures** with their names. Use Matie for a missing name. Leave an unknown city blank. Hide any estimate hint on edit.
+
+Use **Intelligent UI** when its image controls can display embedded WebPs. Otherwise use the host's private inline HTML visualization for the whole form. In ChatGPT, use the visualization tool with the supplied fragment or the [local generator](scripts/onboarding-form.mjs). Show the pictures immediately, including after every switch. Never add Portrait buttons, image links, a separate gallery or invented artwork.
 
 Put **Show 5 more** (换一批) beside **Choose a look**. Load all four sets into the form once. Use a local set index. Next and Previous switch five options in place. Preserve the draft and selected preview until another look is chosen. Browsing never sends a message, fetches a new list or advances setup. Only **Send to Agent** submits.
 
-For portraits, use the [local generator](scripts/onboarding-form.mjs) in one private in-chat visualization when the workspace supports it. Embed the official WebP bytes. Never use a remote URL as an image source in an isolated preview. Avoid a separate gallery and duplicated radio list. Always include the same five opening names in an ordinary chat sentence. If images cannot be embedded, keep named controls and link those names to the original portraits. No empty tiles, unverified image boxes or invented art.
-
-Accept typed answers as well. If the host cannot display the form, use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text). A request for more looks means the next supplied set. Only [get new sets](references/forms.md#browse-official-looks) after all four are exhausted. Collapse a submitted form to an editable summary.
+Keep image data in the private form only. Accept typed answers as well. If the host cannot show images, explain the limitation and offer a retry with the draft intact. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. A request for more looks means the next supplied set. Only [get new sets](references/forms.md#browse-official-looks) after all four are exhausted. Collapse a submitted form to an editable summary.
 
 ### Retrieve official looks
 
-Fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) before composing the form. Use the avatar field’s `options` and its three `moreOptions` sets. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If direct access fails, try the [hosted Skill](https://matestable.com/skills/matie-create/) once. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
+Read [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) as JSON in the Agent workspace. Each choice in `options` and the three `moreOptions` sets already has `imageData`, a complete `data:image/webp;base64,` URL. Bind it directly to the image. Do not fetch `image` or copy Base64 by hand. The generator performs this one lookup itself unless given an existing `batch`. Add `&lang=zh` for Chinese or `&include=collection/slug` for a requested look. Send no owner data. If unavailable, try the [hosted Skill](https://matestable.com/skills/matie-create/) once, then [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
 
 ## Next decisions
 
