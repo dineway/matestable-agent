@@ -58,8 +58,5 @@
 }
 @media(min-width:601px) and (max-height:500px) {
  .personal-matie { --matie-park-height:90px; }
- .personal-world .matie-viewer__stage { padding:70px 24px 16px 40%; }
- .personal-world .matie-viewer__portrait { position:absolute; left:5%; bottom:10px; width:min(30vw,calc(100dvh - var(--matie-park-height) - 100px)); margin:0; }
- .personal-world .matie-viewer__name { margin-bottom:10px; }
 }
 @media(prefers-color-scheme:dark) { .personal-matie { --game-surface:var(--surface); } }

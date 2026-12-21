@@ -3,6 +3,14 @@
 Verify registry availability for the exact version before installing. Historical
 preview versions below were local candidates, not registry releases.
 
+## 0.3.3
+
+- Align the nameplate, cord and character in landscape. Keep the travel controls and recent activity clear of the pendant on short screens.
+
+## 0.3.2 — unpublished local candidate
+
+- The independent theme could override the landscape layout. Use 0.3.3.
+
 ## 0.3.1
 
 - Keep Matie on the interactive pendant throughout every trip. Follow the journey from the status link or map.

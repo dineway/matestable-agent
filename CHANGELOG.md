@@ -1,5 +1,9 @@
 # Changelog
 
+## Client SDK 0.3.3
+
+- Keep the nameplate above the hanging Matie on short screens and separate trip updates from the controls. Both starters use the new client. No data migration is needed.
+
 ## Client SDK 0.3.1
 
 - Keep Matie on the pendant during travel and remove the duplicate character crossing the park. Both Playground starters use client 0.3.1 with server and contracts 0.3.0. No database migration is required.

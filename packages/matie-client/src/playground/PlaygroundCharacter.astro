@@ -40,5 +40,5 @@ const Heading = personal ? "h1" : "h2";
  @media(prefers-reduced-motion:no-preference) { .pendant-name span { animation:matie-name-rise 660ms cubic-bezier(.22,1,.36,1) both; } }
  @media(max-width:600px) { .matie-viewer .matie-nameplate { max-width:calc(100% - 24px); width:max-content; top:12px; } .personal-world .matie-nameplate { max-width:calc(100% - 152px); } }
  @media(max-width:600px) and (max-height:700px) { .matie-viewer__stage > matie-pendant.matie-viewer__portrait { translate:0 -24px; } }
- @media(min-width:601px) and (max-height:500px) { .matie-viewer .matie-viewer__stage--travel > .matie-viewer__name.pendant-name { position:absolute; bottom:10px; left:0; width:42%; margin:0; font-size:min(9dvh,calc(70vw / var(--name-length))); } }
+ @media(min-width:540px) and (max-height:500px) { .matie-viewer .matie-viewer__stage--travel > .matie-viewer__name.pendant-name { position:absolute; bottom:10px; left:0; width:var(--portrait-column); margin:0; font-size:min(9dvh,calc(70vw / var(--name-length))); } }
 </style>

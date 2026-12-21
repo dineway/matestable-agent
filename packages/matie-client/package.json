@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-client-sdk",
-  "version": "0.3.1",
+  "version": "0.3.3",
   "description": "Native Astro components and typed HTTP clients for Matie Taste Agents",
   "license": "MIT",
   "type": "module",
