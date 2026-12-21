@@ -15,7 +15,7 @@ Use only public lookup data to build choices. Keep edits inside the private resp
 
 ## Browse official looks
 
-The hosted Skill supplies a private identity form with five embedded pictures. For an installed Skill use [first choices](https://matestable.com/api/matie/agent/first-choices) once per request. Each avatar option carries the original 192 × 208 WebP data URL in `imageData`. Use it directly. The canonical `image` URL is metadata only. Keep the returned order and the private mapping to each preset ID.
+Follow the [complete file check](../SKILL.md#official-looks-for-this-reply) in a network-enabled workspace before choosing controls. The hosted Skill supplies the form as the last HTML block in the raw Markdown. For an installed Skill read [first choices](https://matestable.com/api/matie/agent/first-choices) as a JSON file. Each avatar option carries the original 192 × 208 WebP data URL in `imageData`. Use it directly. The canonical `image` URL is metadata only. Keep the returned order and the private mapping to each preset ID.
 
 Put **Show 5 more** (换一批) next to the look heading. On a click or a typed request, the Agent fetches one new response with `exclude` set to the current five public IDs separated by commas. Use the supplied hosted Skill URL with its exclusions intact, or request first choices with those same exclusions. Never send name, city, account details or a selected answer to the lookup service. Do not make a network request from inside the preview.
 
@@ -27,7 +27,7 @@ When calling the generator with an existing `batch` and an `exclude` array, it r
 
 ## When the official lookup fails
 
-Try the absolute first-choices URL with a public GET from the Agent workspace if the browser cannot read it. If a previous response exists, keep it. Only if both the live lookup and a previous response are unavailable, label the following as backup names, offer **Retry official looks** and let the owner keep typing. Do not claim the API returned the backups or generate substitute art.
+After the single file retry, keep any previous response and the editable draft. Only if both the live lookup and a previous response are unavailable, label the following as backup names, offer **Retry official looks** and let the owner keep typing. Do not claim the API returned the backups or generate substitute art.
 
 The backup names are Shadebird (`bird/shadebird`), Dimo (`cat/dimo`), Milo (`dog/milo`), Capy (`exotic/capy`) and Junie (`animal/junie`). On retry fetch the official response again, preserving the draft.
 

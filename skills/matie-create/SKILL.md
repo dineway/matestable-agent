@@ -5,23 +5,35 @@ description: Create a Matie in the current conversation, connect or resume an ex
 
 # Create Matie in this conversation
 
+**Use a network-enabled workspace to read the complete official Matie form as a file.** In ChatGPT, use Work when available. Do this before the first avatar picker and every **Show 5 more** (换一批). Reuse the complete file if you already have it for this request.
+
 Stay in the owner's language. Keep their answers and continue from the first missing decision. The Skill creates Matie here. The [status page](/matie/onboard/) only shows progress and verified entrances. Never ask someone to finish setup, repeat answers or press a creation button on a website. Account authorization may open a provider. Never ask for an upload, a package, a terminal command or a model key.
 
-## First reply
+## First reply and avatar refreshes
 
-Show one private form in this chat with an editable name, starting city, selected portrait preview and five **visible pictures** with their names. Use Matie for a missing name. Leave an unknown city blank. Hide any estimate hint on edit.
+Load only five original portraits. Keep image data in the private form.
 
-Use **Intelligent UI** when its image controls can display embedded WebPs. Otherwise use the host's private inline HTML visualization for the whole form. In ChatGPT, use the visualization tool with the supplied fragment or the [local generator](scripts/onboarding-form.mjs). Show the pictures immediately, including after every switch. Never add Portrait buttons, image links, a separate gallery or invented artwork.
+### Official looks for this reply
 
-Put **Show 5 more** (换一批) beside **Choose a look**. Load only five original portraits. Each click or typed request asks the Agent for [one fresh set](references/forms.md#browse-official-looks), excluding the five visible preset IDs. Do not preload, cycle or shuffle the same looks. Keep the draft open. A refresh never submits answers or advances setup. Only **Send to Agent** submits.
+For the hosted Skill, read the raw Markdown from the exact public `/skills/matie-create/` URL for this turn. Keep `lang`, `include` or `exclude` intact. Extract the final fenced HTML block programmatically. Never transcribe the image bytes or fetch a second batch for a complete response.
 
-When the host opens a new reply, prefill the name and city from the draft the owner shared in this chat. Treat quoted edits as literal text, including empty values. Never include them in the lookup URL. Keep the old form available until the new pictures are ready.
+Check that each of the five labeled choices has a decodable `data:image/webp;base64,` image. A web preview can omit the images. If you only see names or IDs, the file is truncated or DNS fails, retry the current request once in an available network-enabled workspace before falling back.
 
-Keep image data in the private form only. Accept typed answers as well. If the host cannot retrieve the file, explain that pictures need a chat with network access to files. Offer to retry with the draft intact. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Collapse a submitted form to an editable summary.
+### Show the form in chat
+
+Show one private form with an editable name, starting city, selected portrait preview and five **visible pictures** with their names. Use Matie for a missing name. Leave an unknown city blank. Hide any estimate hint on edit.
+
+Use **Intelligent UI** when its image controls can display all five embedded WebPs. Otherwise display the complete form as a private inline HTML visualization in this chat. In ChatGPT, use the visualization tool with the extracted form or the [local generator](scripts/onboarding-form.mjs). Never show code, preset IDs, Portrait buttons, image links, a separate gallery or invented artwork.
+
+Put **Show 5 more** (换一批) beside **Choose a look**. Each click or typed request asks the Agent for [one fresh set](references/forms.md#browse-official-looks), excluding the five visible preset IDs. Do not preload, cycle or shuffle the same looks. A refresh never advances setup. Only **Send to Agent** submits.
+
+When the host opens a new reply, prefill the name and city locally from the draft the owner shared in this chat. Escape quoted edits as literal HTML attribute values, including empty fields. Never include draft values in web requests. Keep the old form available until the new pictures are ready. Leave the new row unselected.
+
+If the workspace is unavailable or the retry fails, keep the draft and any previous pictures. Explain the limitation and offer **Retry official looks**. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Accept typed answers. Collapse a submitted form to an editable summary.
 
 ### Retrieve official looks
 
-Read [first choices](https://matestable.com/api/matie/agent/first-choices) as JSON in the Agent workspace. The five avatar `options` each have `imageData`, a complete `data:image/webp;base64,` URL. Bind it directly. Do not fetch `image`, resize or transcribe the bytes. The generator does this lookup for you. Use `lang=zh` for Chinese and `include=collection/slug` for a requested look. On refresh send `exclude` instead of `include`, with just the five current IDs separated by commas. Send no owner data. If unavailable, try the [hosted Skill](https://matestable.com/skills/matie-create/) once, then [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
+For an installed Skill or a guide without an attached form, use the same network-enabled workspace to read [first choices](https://matestable.com/api/matie/agent/first-choices) as a complete JSON file. The generator does this lookup for you. Bind each avatar's `imageData` directly as a `data:image/webp;base64,` URL. Do not fetch `image` or resize the pictures. Use `lang=zh` for Chinese and `include=collection/slug` for a requested look. On refresh send `exclude` instead of `include`, with just the five current IDs separated by commas. Send no owner data. If the lookup fails, use the [hosted Skill](https://matestable.com/skills/matie-create/) with the same parameters for the single retry, then [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
 
 ## Next decisions
 
