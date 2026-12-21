@@ -57,6 +57,8 @@ const labels = {
   retryAsk: "Retry the five original WebP portraits in a private inline visualization.",
   review: "You can review your name and city in the chat message before requesting more looks.",
   prefill: "Prefill my draft in this chat only ({edits}).",
+  destination: "Show me clickable options for where to play. Keep the rest of setup interactive in this chat.",
+  next: "Keep the remaining setup choices clickable in this chat.",
   editable: "You can keep editing this draft.",
   unsent: "Your draft is still here. You can request more looks again.",
   unavailable: "The official looks couldn’t load. These are backup names.",
@@ -72,6 +74,8 @@ const labels = {
   retryAsk: "重试获取官网 Matie 头像，在当前对话中内嵌显示五张 WebP 原图。",
   review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
   prefill: "仅在当前对话中回填草稿（{edits}）。",
+  destination: "请让我在对话里点选在哪里玩，后续选择也用交互表单。",
+  next: "后续选择请继续让我在对话里点选。",
   editable: "你可以继续编辑当前草稿。",
   unsent: "草稿已保留，可以重新请求头像。",
   unavailable: "官网头像暂时无法加载，当前显示备用名字。",
@@ -166,7 +170,7 @@ function connectForm(rootId, reviewDraft) {
  const sendButton = form.querySelector('[data-action="submit"]');
  const amend = root.querySelector("[data-amend]");
  const controls = form.querySelector(".matie-choice-fields");
- const actions = form.querySelector(".viz-row");
+ const actions = sendButton.parentElement;
  const showSubmitted = sent => {
   controls.hidden = sent;
   actions.hidden = sent;
@@ -432,6 +436,7 @@ const css = `
 .matie-answered [role=status]:empty { display: none; }
 .matie-onboarding-form { container-type: inline-size; overflow-wrap: anywhere; color: var(--foreground, CanvasText); }
 .matie-onboarding-form form, .matie-choice-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--font-size-base, 1rem); }
+.matie-onboarding-form form > .viz-row { display: flex; gap: .6rem; flex-wrap: wrap; }
 .matie-onboarding-form header, .matie-onboarding-form ul { margin-block-end: var(--font-size-base, 1rem); }
 .matie-onboarding-form [data-preview] { display: flex; align-items: center; gap: 1rem; }
 .matie-onboarding-form [data-preview] img { inline-size: 5rem; block-size: 5rem; object-fit: contain; }
@@ -445,6 +450,12 @@ const css = `
 .matie-choice-fields--taste .matie-feedback { justify-content: end; }
 .matie-choice-fields--taste [data-clear] { font-size: .8rem; padding-block: .2rem; height: auto; }
 .matie-options { display: grid; grid-template-columns: minmax(0, 1fr); text-wrap: pretty; word-break: keep-all; }
+.matie-choice-field > .viz-row { display: flex; flex-wrap: wrap; gap: .25rem; }
+.matie-choice-field .form-check { display: flex; align-items: center; gap: .6rem; padding: .55rem .65rem; cursor: pointer; min-block-size: 44px; box-sizing: border-box; border-radius: .65rem; }
+.matie-choice-field .form-check input { flex-shrink: 0; margin: 0; }
+.matie-choice-field .form-check:has(:checked) { background: var(--accent, ButtonFace); }
+.matie-choice-field .form-check:has(:focus-visible) { outline: 2px solid var(--ring, Highlight); }
+.matie-choice-field .form-check-label { min-inline-size: 0; }
 .matie-feedback { display: flex; gap: .5rem; align-items: center; }
 .matie-feedback:not(:has([data-effect]:not(:empty), [data-clear]:not([hidden]))) { display: none; }
 .matie-feedback [data-effect] { flex: 1; }
@@ -554,7 +565,7 @@ export async function identityForm({ origin = "https://matestable.com", lang = "
  return spec;
 }
 
-export function accountForm({ name, lang = "en", playground, custody, signInOnly = false }) {
+export function accountForm({ name, lang = "en", playground, custody, signInOnly = false, collectEmail = true }) {
  const zh = lang === "zh";
  const destinations = [
   { value: "official", label: zh ? "在 Mate’s Table 玩" : "Play on Mate’s Table",
@@ -564,7 +575,8 @@ export function accountForm({ name, lang = "en", playground, custody, signInOnly
   { value: "self-hosted", label: zh ? "在自己的站点独立运行" : "Run everything on my site",
    detail: zh ? "游戏和口味都留在自己的站点。无需 Mate’s Table 账号，没有官方编号。" : "Your site keeps the game and your preferences. No Mate’s Table account or official number." },
  ];
- if (playground && !destinations.some(option => option.value === playground)) throw Error("Choose a supported Playground.");
+ const destination = destinations.find(option => option.value === playground);
+ if (playground && !destination) throw Error("Choose a supported Playground.");
  if (custody && !["hosted", "independent"].includes(custody)) throw Error("Choose where to save Taste.");
  if (playground === "self-hosted") throw Error("Independent play needs no sign-in. Continue directly to First Taste.");
  const fields = [];
@@ -580,17 +592,20 @@ export function accountForm({ name, lang = "en", playground, custody, signInOnly
   options: [{ value: "hosted", label: zh ? "我的 Mate’s Table 账号" : "My Mate’s Table account" },
    { value: "independent", label: zh ? "自己的站点" : "My own site" }],
  });
- fields.push(
-  { id: "setup", type: "radio", required: true, ...signedInModes, label: zh ? "登录 Mate’s Table" : "Sign in to Mate’s Table",
-   options: [
-    { value: "email", label: zh ? "邮箱验证码" : "Email code" },
-    { value: "x", label: zh ? "用 X 继续" : "Continue with X",
-     detail: zh ? "在网页完成登录。这里不需要填写邮箱。" : "Finish signing in on the website. No email needed here." },
-   ] },
-  { id: "email", type: "email", required: true, when: { field: "setup", value: "email" }, label: zh ? "你的邮箱" : "Your email address",
-   help: zh ? "已有账号请用注册邮箱。第一次使用？验证邮箱后会自动创建账号。" : "Already have an account? Use its email. New here? We’ll create an account when you verify your email." },
- );
- return { id: "account", lang, title: zh ? `设置 ${name}` : `Set up ${name}`, fields };
+ fields.push({
+  id: "setup", type: "radio", required: true, ...signedInModes, label: zh ? "登录 Mate’s Table" : "Sign in to Mate’s Table",
+  options: [
+   { value: "email", label: zh ? "邮箱验证码" : "Email code" },
+   { value: "x", label: zh ? "用 X 继续" : "Continue with X",
+    detail: zh ? "在网页完成登录。这里不需要填写邮箱。" : "Finish signing in on the website. No email needed here." },
+  ],
+ });
+ if (collectEmail) fields.push({
+  id: "email", type: "email", required: true, when: { field: "setup", value: "email" }, label: zh ? "你的邮箱" : "Your email address",
+  help: zh ? "已有账号请用注册邮箱。第一次使用？验证邮箱后会自动创建账号。" : "Already have an account? Use its email. New here? We’ll create an account when you verify your email.",
+ });
+ return { id: "account", lang, title: zh ? `设置 ${name}` : `Set up ${name}`,
+  ...(destination && {summary:[destination.label]}), fields };
 }
 
 export function rosterForm({name, city, pets, lang = "en"}) {
@@ -629,12 +644,13 @@ export function firstTasteForm({ title, summary, questions, lang = "en" }) {
  return { id: "first-taste", title, lang, summary, fields, allowSkip: true };
 }
 
-export function firstMealForm({name, questions, lang = "en"}) {
+export function firstMealForm({name, questions, lang = "en", chatDraft = false}) {
  if (!Array.isArray(questions) || questions.length < 2 || questions.length > 3 ||
      questions.some(q => typeof q !== "string" || !q.trim() || q.trim().length > 1000) || new Set(questions).size !== questions.length)
   throw Error("Write two or three distinct meal decisions from this owner’s current context.");
  const zh = lang === "zh";
- return {id:"first-meal",lang,summary:[zh ? "选中的问题也会放入专属聊天框。你可以修改，点发送后才会发出。" : "Your question will also open in your private chat as an editable, unsent draft."],title:zh ? `让 ${name} 帮你选一餐` : `Plan a meal with ${name}`,
+ return {id:"first-meal",lang,title:zh ? `让 ${name} 帮你选一餐` : `Plan a meal with ${name}`,
+  ...(chatDraft && {summary:[zh ? "选中的问题也会放入专属聊天框。你可以修改，点发送后才会发出。" : "Your question will also open in your private chat as an editable, unsent draft."]}),
   fields:[{id:"meal",type:"radio",maxLength:1000,label:zh ? "这次想解决什么？" : "What would help right now?",required:true,
    options:questions.map((label,index)=>({value:String(index+1),label})),otherLabel:zh ? "我有别的想法" : "I have something else in mind"}]};
 }
@@ -650,6 +666,9 @@ export function renderOnboardingForm(spec, { reviewRefresh = false } = {}) {
   : spec.summary?.length ? `<ul>${spec.summary.map(line => `<li>${textEscape(line)}</li>`).join("")}</ul>` : "";
  const skip = spec.allowSkip ? `<button class="btn" type="button" data-action="skip" disabled>${copy.skip}</button>` : "";
  const identity = spec.id === "identity";
+ const continuing = ["account", "profile", "roster", "first-taste"].includes(spec.id);
+ const prompt = identity ? copy.destination : continuing ? copy.next : copy.prompt;
+ const skipped = continuing ? copy.skipped + " " + copy.next : copy.skipped;
  const review = identity && reviewRefresh
   ? `<p class="text-small text-muted" data-prefill="${copy.prefill}" hidden>${copy.review}</p>` : "";
  const script = `(${connectForm.toString()})(${JSON.stringify(rootId)}${review ? ", " + chatDraft.toString() : ""});`;
@@ -659,7 +678,7 @@ export function renderOnboardingForm(spec, { reviewRefresh = false } = {}) {
   ? `<header data-preview><img alt="" hidden><div>${title}<p class="text-muted"></p></div></header>`
   : `<header>${title}</header>`;
  const replaces = identity && spec.replaces?.length === 5 ? ` data-replaces="${textEscape(spec.replaces.join(","))}"` : "";
- const html = `<section class="matie-onboarding-form" id="${rootId}" lang="${lang}"${identity ? ` data-draft="${crypto.randomUUID()}"` : ""}${replaces} data-send="${copy.send}" data-copy="${copy.copy}" data-copied="${copy.copied}" data-sent="${copy.sent}" data-sending="${copy.sending}" data-blank="${copy.blank}" data-too-long="${copy.tooLong}" data-prompt="${copy.prompt}" data-skipped="${copy.skipped}" data-empty="${copy.empty}">
+ const html = `<section class="matie-onboarding-form" id="${rootId}" lang="${lang}"${identity ? ` data-draft="${crypto.randomUUID()}"` : ""}${replaces} data-send="${copy.send}" data-copy="${copy.copy}" data-copied="${copy.copied}" data-sent="${copy.sent}" data-sending="${copy.sending}" data-blank="${copy.blank}" data-too-long="${copy.tooLong}" data-prompt="${textEscape(prompt)}" data-skipped="${textEscape(skipped)}" data-empty="${copy.empty}">
  ${header}
  ${summary}
  <form method="dialog">

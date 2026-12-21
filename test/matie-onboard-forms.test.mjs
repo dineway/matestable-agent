@@ -70,7 +70,9 @@ test("a local draft survives remounts, ignores stale host values and sends only 
  const unrelated = mount(t, renderOnboardingForm(identity), { host: { widgetState } });
  assert.equal(unrelated.find("[name=name]").value, "Matie");
  await resumed.submit();
- assert.deepEqual(resumed.replies, ["Create your Matie\n\nHere are my answers.\n\n- City — Melbourne\n- Name — Nori\n- Look — Skillbit"]);
+ assert.equal(resumed.replies.length, 1);
+ assert.match(resumed.replies[0], /clickable.*where to play/);
+ assert.ok(resumed.replies[0].endsWith("- City — Melbourne\n- Name — Nori\n- Look — Skillbit"));
 });
 
 test("a long suggested name can be corrected without losing a choice whose image cannot load", async t => {
@@ -319,6 +321,7 @@ test("a destination reveals only its required choices and can be submitted with 
  await ui.submit();
  assert.match(ui.replies[0], /connected to Mate’s Table[\s\S]*My Mate’s Table account[\s\S]*Email code[\s\S]*owner@example.test/);
  assert.equal(ui.find(".matie-choice-fields").hidden, true);
+ assert.equal(ui.find("[data-action=submit]").parentElement.hidden, true);
  assert.equal(ui.find("[data-action=submit]").disabled, true);
  await ui.submit();
  assert.equal(ui.replies.length, 1);
@@ -347,6 +350,44 @@ test("a destination reveals only its required choices and can be submitted with 
  assert.deepEqual(signIn.fields.map(field => field.id), ["setup", "email"]);
  assert.deepEqual(signIn.fields[0].options.map(option => option.value), ["email", "x"]);
  assert.throws(() => accountForm({ name: "Nori", playground: "self-hosted" }), /no sign-in/);
+});
+
+test("a resumed official choice collects method and storage without requesting email in an unconnected host", async t => {
+ const spec = accountForm({name:"Figgy", playground:"official", collectEmail:false});
+ assert.deepEqual(spec.fields.map(f=>f.id),["custody","setup"]);
+ const ui = mount(t, renderOnboardingForm(spec));
+ assert.equal(ui.find("input:checked"),null);
+ ui.pick("setup","email");
+ await ui.submit();
+ assert.deepEqual(ui.replies, []);
+ ui.pick("custody","hosted");
+ await ui.submit();
+ assert.match(ui.replies[0], /clickable[\s\S]*My Mate’s Table account[\s\S]*Email code/);
+ assert.doesNotMatch(ui.replies[0], /@|Your email address|2A|Continue with X/);
+ assert.equal(ui.find("[data-action=submit]").parentElement.hidden, true);
+ ui.find("[data-amend]").click();
+ assert.equal(ui.find("[name=setup]:checked").value, "email");
+ assert.equal(ui.find("[data-action=submit]").parentElement.hidden, false);
+});
+
+test("a private interview keeps later decisions interactive and an unconnected meal stays in this chat", async t => {
+ const taste = firstTasteForm({title:"First Taste",lang:"zh",questions:[
+  {label:"午餐想吃什么？",options:["热汤","凉面","烤蔬菜"].map(label=>({label}))},
+ ]});
+ const ui = mount(t, renderOnboardingForm(taste));
+ await ui.submit("skip");
+ assert.match(ui.replies[0], /跳过/);
+ assert.match(ui.replies[0], /点选/);
+ assert.doesNotMatch(ui.replies[0], /热汤|凉面|烤蔬菜/);
+ const context = {name:"Figgy",questions:["What should I have for lunch?","Which soup travels well?"]};
+ const meal = firstMealForm(context);
+ assert.equal(meal.summary, undefined);
+ assert.match(firstMealForm({...context,chatDraft:true}).summary[0], /unsent draft/);
+ const pick = mount(t,renderOnboardingForm(meal));
+ pick.pick("meal","2");
+ await pick.submit();
+ assert.match(pick.replies[0], /Which soup travels well/);
+ assert.doesNotMatch(pick.replies[0], /clickable|where to play|unsent draft/);
 });
 
 test("same-name portraits use their visible position without revealing a catalogue path", async t => {

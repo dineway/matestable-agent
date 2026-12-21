@@ -15,7 +15,7 @@ When `matie-create` requests an initial interview, follow
 [Build First Taste](references/first-taste.md) before looking for a
 registered Matie connection. Run the interview in the
 same conversation, using the supplied owner context and optional preparation
-workspace. Give the calling skill the private result for the current setup.
+workspace. Keep the setup's interactive format. Present native answer choices or a private inline Visualizer with a write-in and a skip action. Give the calling skill the private result for the current setup.
 For a requested import, use the supplied destination and follow the
 [selective Taste import](references/memory.md#selective-import-during-onboarding)
 or [initial X setup](references/x-setup.md) instructions.
@@ -92,7 +92,7 @@ In the same private chat, offer two or three dining decisions the owner could ac
 
 For each choice, identify a real occasion, one decision that would change what the owner orders or where they go, and why that trade-off matters to this person. Write it in the owner’s voice. Make the choices lead to different actions. Check a local calendar or event source before bringing up a holiday or event; use it only when it changes the meal. Verify venues, dishes or opening times before promising them. When saved evidence is sparse, offer concrete local meal decisions with an editable condition rather than inventing a preference. If reading memory failed, say so briefly.
 
-Offer native choices in the conversation when available, then a private local form or a short numbered list. Include a free reply. Answer the owner's submitted question with live Taste and the catalogue. Lead with the deciding constraint in its original context. Give a concrete order and say what would make you switch, retaining exact thresholds when known. Answer each requested occasion separately. A comparison needs a fair way to try both choices. Check each part before replying. Do not make the owner audit what the Agent remembers, paste a generic sample, or answer another profile questionnaire. Skip this invitation if they already told you which meal to plan.
+Offer clickable native choices or Intelligent UI in this conversation. When needed, display a private inline Visualizer with the `first-meal` stage. Include a free reply. Use a text list only if the host has no interactive controls. Answer the owner's submitted question with live Taste and the catalogue. Lead with the deciding constraint in its original context. Give a concrete order and say what would make you switch, retaining exact thresholds when known. Answer each requested occasion separately. A comparison needs a fair way to try both choices. Check each part before replying. Do not make the owner audit what the Agent remembers, paste a generic sample, or answer another profile questionnaire. Skip this invitation if they already told you which meal to plan.
 
 When a verified official chat supports first-meal drafts, tell the owner that their chosen question also
 opens in this Matie’s private chat as an editable draft. Only after the owner

@@ -10,7 +10,7 @@ Resolve the confirmed city against [the registration directory](/api/matie/agent
 
 ## Connect the owner
 
-Ask for the destination first. Use only the currently visible answers.
+After identity submission, present one interactive destination picker. Prefer native in-chat choices. If the host cannot render them, use its private inline Visualizer with the [account form](forms.md#forms-by-stage). If a destination is already confirmed, omit the picker. Each subsequent choice stays interactive even when the owner typed the last answer.
 
 | Owner's choice | Game and trips | Private Taste | Mate account |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Write the chosen pair as `official` or `connected` with `hosted` or `independent
 
 Check the host's private storage and connection tools silently. An ordinary ChatGPT conversation can make the companion and use it here. Only claim persistence beyond this conversation after a successful readback. If private deployment is unavailable, explain this before collecting private notes. Let the owner skip the interview. Keep the same conversation, never direct them to a generic homepage.
 
-For a Mate account, follow [account setup](onboarding.md#connect-an-official-account) in this chat. If the account already has Taste, reuse it without another interview. Show the confirmed draft first, the active Matie with its city and number second if available, and **Connect a new account** last. Explain that activating a new Matie keeps the previous one available. An account change keeps the character draft and discards the previous authorization. Never move private answers to a different owner implicitly.
+For a Mate account, follow [account setup](onboarding.md#connect-an-official-account) in this chat. Show separate single-choice groups for storage and sign-in. Ask for an email only if the owner chose that method and a secure account connection is available. If the account already has Taste, reuse it without another interview. In the roster picker, show the confirmed draft first, the active Matie with its city and number second if available, and **Connect a new account** last. Explain that activating a new Matie keeps the previous one available. An account change keeps the character draft and discards the previous authorization. Never move private answers to a different owner implicitly.
 
 ## Delegate First Taste
 

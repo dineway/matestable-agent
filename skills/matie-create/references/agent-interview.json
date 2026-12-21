@@ -1,5 +1,7 @@
 {
   "title": "Set up your Matie",
+  "interaction": "Present each decision as native in-chat choices or a private inline Visualizer, including after a typed reply. Use text menus only when there are no interactive controls.",
+  "afterIdentity": "Use the account stage for the destination and applicable follow-ups. Then follow https://matestable.com/skills/matie-create/references/forms.md#forms-by-stage in the same chat.",
   "batches": [
     {
       "id": "matie",

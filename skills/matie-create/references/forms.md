@@ -157,6 +157,10 @@ publication or deletion.
 
 ## Forms by stage
 
+After identity submission, render the next decision in the same conversation. A typed answer also advances to interactive controls. Prefer native choices or Intelligent UI, then a private inline Visualizer or Artifact. Use the [standalone renderer](https://matestable.com/skills/matie-create/onboarding-form.mjs) in a private workspace if needed. Run the same stage with `--native` for field data or without it for inline HTML. Keep private inputs local. Do not send a form specification to a public URL.
+
+For `stage: "account"`, pass the confirmed `name` and `lang`. Omit `playground` to show the three destinations, or pass `official` or `connected` to start at storage and sign-in. Pass an existing `custody` to omit that group. Use `collectEmail: false` until the host can connect securely. A confirmed independent destination skips this form. For `roster` use the draft name, city and verified pets. For `first-taste` use the interview's questions. For `first-meal` use the name and two or three meal questions. Set `chatDraft: true` only when the verified private chat supports the draft handoff.
+
 | When the owner needs to decide | What to render |
 | --- | --- |
 | First identity | Show the [identity controls](quick-start.md#collect-setup-choices-and-first-taste) together. Keep the city and name editable. Show the selected look, name and city as they change. |
