@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 /** @typedef {{ value: string, label: string, image?: string, detail?: string }} Option */
 /** @typedef {{ id: string, label: string, type: "text" | "textarea" | "email" | "url" | "select" | "radio" | "checklist", required?: boolean, options?: Option[], source?: "first-choices" | "fallback", value?: string, help?: string, maxLength?: number, otherLabel?: string, when?: {field: string, value: string | string[]}, stacked?: boolean }} Field */
-/** @typedef {{ id: string, lang?: "en" | "zh", title: string, summary?: string[], fields: Field[], allowSkip?: boolean, replaces?: string[] }} OnboardingForm */
+/** @typedef {{ id: string, lang?: "en" | "zh", title: string, summary?: string[], fields: Field[], allowSkip?: boolean, pendingPlayground?: boolean, replaces?: string[] }} OnboardingForm */
 /** @typedef {{ sendFollowUpMessage?: (message: { prompt: string, title: string }) => Promise<unknown>, widgetState?: object, setWidgetState?: (state: object) => Promise<void> }} ChoiceHost */
 
 const textEscape = value => String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -57,7 +57,9 @@ const labels = {
   retryAsk: "Retry the five original WebP portraits in a private inline visualization.",
   review: "You can review your name and city in the chat message before requesting more looks.",
   prefill: "Prefill my draft in this chat only ({edits}).",
-  destination: "Show me clickable options for where to play. Keep the rest of setup interactive in this chat.",
+  destination: "Show me clickable options for where to play. If I need to sign in, let me choose Taste storage and email code or X together. Keep setup interactive.",
+  playground: "Continue private Playground setup",
+  resume: "Continue setting up my private Playground with the official Matie starter. Reuse my confirmed choices and any existing Site for this Matie. Verify my access before sharing a link with me.",
   next: "Keep the remaining setup choices clickable in this chat.",
   editable: "You can keep editing this draft.",
   unsent: "Your draft is still here. You can request more looks again.",
@@ -74,7 +76,9 @@ const labels = {
   retryAsk: "重试获取官网 Matie 头像，在当前对话中内嵌显示五张 WebP 原图。",
   review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
   prefill: "仅在当前对话中回填草稿（{edits}）。",
-  destination: "请让我在对话里点选在哪里玩，后续选择也用交互表单。",
+  destination: "请让我在对话里点选在哪里玩。如需登录，让我在同一步选择口味保存位置和登录方式（邮箱验证码或 X）。后续也请用可点选的表单。",
+  playground: "继续设置私密游乐场",
+  resume: "请用官方 Matie 模板继续设置我的私密游乐场。沿用已确认的选择和这只 Matie 已有的站点，验证我能访问后再把链接发给我。",
   next: "后续选择请继续让我在对话里点选。",
   editable: "你可以继续编辑当前草稿。",
   unsent: "草稿已保留，可以重新请求头像。",
@@ -370,12 +374,15 @@ function connectForm(rootId, reviewDraft) {
  const respond = async button => {
   if (sending || !amend.hidden) return;
   const action = button.dataset.action;
+  const keepsDraft = action === "refresh" || action === "playground";
   if (action === "submit" && !form.reportValidity()) return;
   const answers = action === "submit" ? readAnswers() : [];
   if (!answers) return;
   const reply = action === "skip" ? root.dataset.skipped
    : answers.length ? [root.dataset.prompt, answers.join("\n")].join("\n\n") : root.dataset.empty;
-  const prompt = action === "refresh" ? [button.dataset.request, draftMessage()].filter(Boolean).join("\n\n") : title + "\n\n" + reply;
+  const prompt = keepsDraft
+   ? [button.dataset.request, action === "refresh" && draftMessage()].filter(Boolean).join("\n\n")
+   : title + "\n\n" + reply;
   const submitted = revision;
   const actionTitle = button.textContent.trim();
   manual.hidden = true;
@@ -389,8 +396,8 @@ function connectForm(rootId, reviewDraft) {
     await client.sendFollowUpMessage({ prompt, title: actionTitle });
     if (submitted === revision) {
      // A host can resolve the request even when the owner closes its confirmation.
-     status.textContent = action === "refresh" ? button.dataset.editable : root.dataset.sent;
-     if (action !== "refresh") {
+     status.textContent = keepsDraft ? button.dataset.editable : root.dataset.sent;
+     if (!keepsDraft) {
       showSubmitted(true);
       amend.focus();
      }
@@ -644,12 +651,13 @@ export function firstTasteForm({ title, summary, questions, lang = "en" }) {
  return { id: "first-taste", title, lang, summary, fields, allowSkip: true };
 }
 
-export function firstMealForm({name, questions, lang = "en", chatDraft = false}) {
+export function firstMealForm({name, questions, lang = "en", chatDraft = false, pendingPlayground = false}) {
  if (!Array.isArray(questions) || questions.length < 2 || questions.length > 3 ||
      questions.some(q => typeof q !== "string" || !q.trim() || q.trim().length > 1000) || new Set(questions).size !== questions.length)
   throw Error("Write two or three distinct meal decisions from this owner’s current context.");
  const zh = lang === "zh";
  return {id:"first-meal",lang,title:zh ? `让 ${name} 帮你选一餐` : `Plan a meal with ${name}`,
+  ...(pendingPlayground === true && { pendingPlayground: true }),
   ...(chatDraft && {summary:[zh ? "选中的问题也会放入专属聊天框。你可以修改，点发送后才会发出。" : "Your question will also open in your private chat as an editable, unsent draft."]}),
   fields:[{id:"meal",type:"radio",maxLength:1000,label:zh ? "这次想解决什么？" : "What would help right now?",required:true,
    options:questions.map((label,index)=>({value:String(index+1),label})),otherLabel:zh ? "我有别的想法" : "I have something else in mind"}]};
@@ -665,6 +673,8 @@ export function renderOnboardingForm(spec, { reviewRefresh = false } = {}) {
  const summary = spec.summary?.length === 1 ? `<p class="matie-summary">${textEscape(spec.summary[0])}</p>`
   : spec.summary?.length ? `<ul>${spec.summary.map(line => `<li>${textEscape(line)}</li>`).join("")}</ul>` : "";
  const skip = spec.allowSkip ? `<button class="btn" type="button" data-action="skip" disabled>${copy.skip}</button>` : "";
+ const playground = spec.id === "first-meal" && spec.pendingPlayground === true
+  ? `<button class="btn" type="button" data-action="playground" data-request="${textEscape(copy.resume)}" data-editable="${textEscape(copy.editable)}" disabled>${copy.playground}</button>` : "";
  const identity = spec.id === "identity";
  const continuing = ["account", "profile", "roster", "first-taste"].includes(spec.id);
  const prompt = identity ? copy.destination : continuing ? copy.next : copy.prompt;
@@ -683,7 +693,7 @@ export function renderOnboardingForm(spec, { reviewRefresh = false } = {}) {
  ${summary}
  <form method="dialog">
   <div class="matie-choice-fields${layout}">${fields}${review}</div>
-  <div class="viz-row"><button class="btn btn-primary" type="button" data-action="submit" disabled>${copy.send}</button>${skip}</div>
+  <div class="viz-row"><button class="btn btn-primary" type="button" data-action="submit" disabled>${copy.send}</button>${skip}${playground}</div>
   <div class="matie-answered"><p class="text-small" role="status"></p>
    <button type="button" class="btn btn-ghost" data-amend hidden>${copy.edit}</button>
   </div>

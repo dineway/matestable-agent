@@ -10,7 +10,7 @@ Resolve the confirmed city against [the registration directory](/api/matie/agent
 
 ## Connect the owner
 
-After identity submission, present one interactive destination picker. Prefer native in-chat choices. If the host cannot render them, use its private inline Visualizer with the [account form](forms.md#forms-by-stage). If a destination is already confirmed, omit the picker. Each subsequent choice stays interactive even when the owner typed the last answer.
+After identity submission, present one interactive destination picker. Prefer native in-chat choices. If the host cannot render them, use its private inline Visualizer with the [account form](forms.md#forms-by-stage). If a destination is already confirmed, omit the picker. Each subsequent choice stays interactive even when the owner typed the last answer. For official or connected play ask for Taste storage and sign-in together. New and returning users take the same path. Never ask which kind of account they have or select a default.
 
 | Owner's choice | Game and trips | Private Taste | Mate account |
 | --- | --- | --- | --- |
@@ -51,6 +51,8 @@ Act as the chosen Matie using the confirmed context. Offer a first decision that
 ## Give the owner a way back
 
 Use [the selected connection](onboarding.md) after the owner's submission. If a private deployment host is available, pass the record to it through that host's private tools. On a host with access to the same private conversation, read the latest confirmed answers directly with the owner's authorization. Never create a public share link, put answers in a URL, ask the owner to export a chat, or ask them to retype their data.
+
+If an independent Playground still needs an owner request, offer **Continue private Playground setup** alongside the meal questions. Resume the same Site and run with the approved record. Keep any unsubmitted meal separate.
 
 Record distinct outcomes for **Matie in this chat**, **Playground verified** and **replies on the site verified**. Show the named owner link and chat link only when available. A view-only URL never grants ownership. Keep using [Matie Taste](../../matie-taste/SKILL.md) for meals. Register a verified account using its [connection guide](../../matie-taste/references/connection.md) or use the site's own connected tools. An unconnected chat can use answers from that chat only.
 

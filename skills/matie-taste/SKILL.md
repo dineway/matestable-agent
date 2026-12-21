@@ -15,7 +15,7 @@ When `matie-create` requests an initial interview, follow
 [Build First Taste](references/first-taste.md) before looking for a
 registered Matie connection. Run the interview in the
 same conversation, using the supplied owner context and optional preparation
-workspace. Keep the setup's interactive format. Present native answer choices or a private inline Visualizer with a write-in and a skip action. Give the calling skill the private result for the current setup.
+workspace. Keep the setup's interactive format. Present native answer choices or a private inline Visualizer with a write-in and a skip action. Return each selected label or write-in verbatim to the calling skill. Preserve conditions like the time or occasion. Do not turn a possible inference into a remembered preference.
 For a requested import, use the supplied destination and follow the
 [selective Taste import](references/memory.md#selective-import-during-onboarding)
 or [initial X setup](references/x-setup.md) instructions.

@@ -72,6 +72,7 @@ test("a local draft survives remounts, ignores stale host values and sends only 
  await resumed.submit();
  assert.equal(resumed.replies.length, 1);
  assert.match(resumed.replies[0], /clickable.*where to play/);
+ assert.match(resumed.replies[0], /Taste storage.*email code or X/);
  assert.ok(resumed.replies[0].endsWith("- City — Melbourne\n- Name — Nori\n- Look — Skillbit"));
 });
 
@@ -382,12 +383,33 @@ test("a private interview keeps later decisions interactive and an unconnected m
  const context = {name:"Figgy",questions:["What should I have for lunch?","Which soup travels well?"]};
  const meal = firstMealForm(context);
  assert.equal(meal.summary, undefined);
+ assert.equal(mount(t, renderOnboardingForm(meal)).find("[data-action=playground]"), null);
  assert.match(firstMealForm({...context,chatDraft:true}).summary[0], /unsent draft/);
  const pick = mount(t,renderOnboardingForm(meal));
  pick.pick("meal","2");
  await pick.submit();
  assert.match(pick.replies[0], /Which soup travels well/);
  assert.doesNotMatch(pick.replies[0], /clickable|where to play|unsent draft/);
+});
+
+test("a pending Playground has a separate action that never submits the meal draft", async t => {
+ for (const lang of ["en", "zh"]) {
+  const form = firstMealForm({ name:"Cedar", lang, pendingPlayground:true,
+   questions:["Noodles or rice?", "How much time do I need?"] });
+  assert.equal(form.pendingPlayground, true);
+  const ui = mount(t, renderOnboardingForm(form));
+  ui.pick("meal","__other__");
+  ui.fill("[data-other] input","Private lunch note");
+  await ui.submit("playground");
+  assert.equal(ui.replies.length, 1);
+  assert.match(ui.replies[0], lang === "zh" ? /私密游乐场/ : /private Playground/);
+  assert.doesNotMatch(ui.replies[0], /Private lunch note|Noodles|https?:|A\$|@/);
+  assert.equal(ui.find("[data-other] input").value, "Private lunch note");
+  assert.equal(ui.find("[data-amend]").hidden, true);
+  await ui.submit();
+  assert.equal(ui.replies.length, 2);
+  assert.ok(ui.replies[1].endsWith("Private lunch note"));
+ }
 });
 
 test("same-name portraits use their visible position without revealing a catalogue path", async t => {

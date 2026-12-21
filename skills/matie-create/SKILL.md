@@ -13,7 +13,7 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 After **Send to Agent**, a typed answer or a return to this chat, show the next missing choice as actual controls in the same reply. This applies to the Playground, sign-in, Taste storage, profile, existing Matie, First Taste, approvals and first meal. A short answer resolves the previous choice. It does not request a switch to text menus.
 
-1. Prefer the host's native choices or **Intelligent UI**. Use buttons or radio groups for one choice, checkboxes for several and a text field for a custom answer. Show only relevant follow-ups and one submit action. Do not preselect decisions or consent.
+1. Prefer the host's native choices or **Intelligent UI**. Use buttons or radio groups for one choice, checkboxes for several and a text field for a custom answer. Show only relevant follow-ups and one submit action. Do not preselect decisions or consent. Submit selected labels and write-ins verbatim. A description or inference is never an answer.
 2. If native controls cannot do this, use the private inline **Visualizer** or Artifact that displayed the portraits. Use the [form stages](references/forms.md#forms-by-stage) in the current chat. A host without an interpreter can build the controls directly. Check that the reply has clickable choices before sending it.
 3. If neither works, use a structured question tool. Only a text-only host should explain the limitation and offer a short text alternative. Never require someone to combine letters and numbers. Accept a written answer at any time. A receipt, a direct meal answer or a secure authorization link needs no extra menu.
 
@@ -47,11 +47,33 @@ For an installed Skill or a guide without an attached form, use the same network
 
 ## Next decisions
 
-1. After the name, city and look, show **where to play** as three clickable options before asking about food. Offer **Mate’s Table**, **my Playground connected to Mate’s Table** and **my independent Playground**. Explain what each choice keeps. In independent mode the owner's site holds both game and Taste. Remove all account, storage, email and verification fields and values. No official number. For either official path reveal two unselected radio groups for Taste storage (Mate’s Table or my own site) and sign-in (email code or X). If the host needs another turn, render those groups after the destination is chosen. If it is already known, start with those groups. See [guided setup](references/quick-start.md).
-2. Check the selected destination before asking about food. For a Mate account, verify the owner and check for an existing Matie and Taste. For X, send only the first-party authorization link and check the result. For email, use the private progress link and six-digit code in this chat. Never collect account details without a secure connection. For independent play, check for private deployment or an existing owner connection. If neither is available, explain that meals work here and [how to resume deployment](references/independent-setup.md#continue-from-chatgpt). Offer to skip private questions.
-3. Invoke [Matie Taste](../matie-taste/SKILL.md) for First Taste here if needed. With permission, use remembered meal context. In one group ask up to three questions that would change the decision. Give each question three concrete alternatives and a fourth write-in choice. Leave answers unselected, allow a skip and preserve the full meaning of each selection. Leave unsupported facts empty.
-4. Create the companion from the submitted choices [in chat](references/quick-start.md#keep-the-confirmed-matie). For the first meal, answer an existing request directly. Otherwise offer two or three clickable meal questions and a write-in here. For an unnamed meal comparison, stick to the choices supplied. Omit venue cards and unrelated photos. Preserve the confirmed identity, chosen mode and approved Taste privately. Never install or run an SDK for this conversation.
-5. [Connect the chosen Playground](references/onboarding.md) from the saved result. Only a separate deployment uses the starter and its SDK dependencies. For a new independent Playground in ChatGPT, use ChatGPT Sites when available and keep the Site owner-only. Reuse the existing Site after any interruption. Verify the destination, owner and actual saved answers before showing a working Playground link. If a host cannot connect or deploy, describe what is usable in this chat and precisely what remains pending. Keep the same run for the next capable Agent. Never claim an unverified save, installation or deployment.
+### Where to play
+
+After the name, city and look, show these three clickable choices. If the owner already chose one, go straight to that branch. The choices below work even if a linked guide is unavailable.
+
+- **Mate’s Table** keeps the game, trips and official city number.
+- **My Playground connected to Mate’s Table** uses my own site with the same official game, trips and number.
+- **My independent Playground** keeps game and Taste on my private site. No official number. Clear all account and storage fields. Check for an existing owner connection or private deployment support, then go to First Taste.
+
+For either official path reveal exactly two unselected radio groups together, immediately or in the next reply. Ask only for missing answers. **Taste storage** offers Mate’s Table or my own site. **Sign-in** offers email code or X. Use the same sign-in for new and returning owners. Verification creates an account if needed. Never insert an account-type picker or preselect a deferral.
+
+### Connect a Mate account
+
+Check the [official cities](/api/matie/agent/cities?playground=official) and private connection capability before collecting an email. In ChatGPT use a network-enabled Work workspace to read [account setup](references/onboarding.md#connect-an-official-account) as a file. A web preview alone cannot authorize anyone.
+
+If that guide cannot open, use the installed helper or [official helper](https://matestable.com/skills/matie-create/scripts/prepare-agent.mjs) in a private workspace with secure storage and authenticated HTTP. Keep one private directory and one run ID. Use `save` with the [confirmed record](references/quick-start.md#keep-the-confirmed-matie). Its fields are `format` (matie-agent/1), `runId` (UUID), `name`, `city` (city ID), `avatar` (full preset ID), `choice` (playground official or connected, custody hosted or independent) and `taste` (empty object until verified). Use `connect` with `method` set to `x` or `email`, including `email` only for the latter. Reuse the action ID on retry. For X send only the returned `authorizationUrl`. For email use the returned `privateBrowserUrl` and `verify-code` with the six digits in private chat. Check `account-status`, profile, roster and existing Taste before an interview. Never fabricate links or ask for passwords or tokens. If connection is unavailable, keep the draft, identify the missing capability and offer one actionable way to resume in a connected Agent. Do not loop on the failed guide.
+
+### First Taste and the first meal
+
+Invoke [Matie Taste](../matie-taste/SKILL.md) here if needed. With permission use remembered meal context. Ask up to three questions in one group, each with three specific unselected options and a write-in. Allow a skip. Keep the exact words and scope of each answer. For example, a flavour choice does not imply a texture preference. Leave unsupported facts empty.
+
+Create the companion from the submitted choices [in chat](references/quick-start.md#keep-the-confirmed-matie). Keep the identity, mode and approved Taste private. Answer an existing meal request directly. Otherwise offer two or three clickable meal questions and a write-in. For an unnamed comparison, stick to the choices supplied. Omit unrelated photos and venue cards. Never install or run an SDK for this conversation.
+
+### Finish the selected Playground
+
+[Connect the chosen Playground](references/onboarding.md) from the saved result. Only a separate deployment uses the starter and its SDK dependencies. For independent play in ChatGPT, check ChatGPT Sites and use the [official starter](references/independent-setup.md#bind-the-owner-through-the-agent) with owner-only access. Reuse the existing Site and run after interruption. Verify the owner, actual saved answers and working Playground before sharing its link.
+
+An in-chat companion can be ready while its Playground is still pending. Continue an authorized deployment without waiting for a meal answer. If the owner needs to request it, show **Continue private Playground setup** beside the meal choices. That action resumes the same Matie without sending the meal draft. If this host cannot deploy, give the [private continuation](references/independent-setup.md#continue-from-chatgpt) for a capable Agent. Never claim an unverified save or deployment.
 
 ## When another Agent handles deployment
 
