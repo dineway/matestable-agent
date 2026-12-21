@@ -123,8 +123,11 @@ test("native world setup and packing use the real API, settle one trip and expos
   assert.equal(h.host.querySelector("matie-pendant"), pendant);
   assert.match(new URL(location.href).searchParams.get("travel")!, /^[a-f0-9-]{36}$/);
   assert.equal(f.sqlite.prepare("SELECT coins FROM matie_game_account").get()!.coins, 92);
-  assert.ok(h.host.querySelector(".travel-roamer"));
-  assert.ok(h.host.querySelector(".travel-follow"));
+  assert.equal(h.host.querySelectorAll(".travel-roamer").length, 0, "the travelling pet stays on the pendant");
+  assert.equal(h.host.querySelectorAll("matie-pendant [data-swing-pet] [data-matie-avatar]").length, 1);
+  assert.equal(h.host.querySelectorAll(".travel-follow").length, 1);
+  assert.match(h.host.querySelector(".travel-home-status")!.textContent!, /Out exploring/);
+  assert.ok(h.host.querySelector("[data-home-clock]"));
   assert.equal(h.host.querySelector("[data-open-packing]"), null);
   const status = h.host.querySelector("matie-trip-status") as InstanceType<typeof MatieTripStatus>;
   assert.equal(status.querySelectorAll(".travel-ticket").length, 1);

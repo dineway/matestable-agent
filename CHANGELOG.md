@@ -1,5 +1,9 @@
 # Changelog
 
+## Client SDK 0.3.1
+
+- Keep Matie on the pendant during travel and remove the duplicate character crossing the park. Both Playground starters use client 0.3.1 with server and contracts 0.3.0. No database migration is required.
+
 ## 0.3.0
 
 - Create Matie in the Agent conversation using native choices where available. The optional helper runs with Node built-ins. No owner upload is needed.

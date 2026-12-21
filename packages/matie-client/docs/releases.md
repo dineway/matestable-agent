@@ -3,6 +3,11 @@
 Verify registry availability for the exact version before installing. Historical
 preview versions below were local candidates, not registry releases.
 
+## 0.3.1
+
+- Keep Matie on the interactive pendant throughout every trip. Follow the journey from the status link or map.
+- Remove the second character that ran across the park. Trip timing, rewards and saved data stay unchanged.
+
 ## 0.3.0
 
 - Start with an in-chat Matie creation instruction and an optional suggested look.

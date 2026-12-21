@@ -8,20 +8,6 @@
 .travel-return__bag::before { content:""; position:absolute; top:-5px; right:-5px; width:17px; height:17px; background:#d97836; clip-path:polygon(50% 0%,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%); }
 .matie-viewer .travel-return button { background:transparent; color:var(--ink-soft); border:none; box-shadow:none; text-decoration:underline; text-underline-offset:4px; font-size:13px; min-width:44px; min-height:44px; padding:8px; }
 .matie-viewer .travel-follow { display:inline-flex; align-items:center; gap:8px; padding:12px 21px; background:var(--purple); color:#fff; border-radius:999px; font-weight:550; text-decoration:none; }
-.matie-viewer__stage:has(.travel-roamer) .pendant-pet { visibility:hidden; }
-.matie-viewer__stage:has(.travel-roamer) .pendant-thread { display:none; }
-.matie-viewer__stage:has(.travel-roamer) .pendant-cord:not(.pendant-thread) { visibility:hidden; }
-.matie-viewer__stage:has(.travel-roamer) matie-pendant::after {
- content:""; position:absolute; bottom:50%; left:50%; height:90vh; width:2px; transform-origin:50% top;
- background:linear-gradient(#93816b,#78644b);
-}
-.matie-viewer__stage:has(.travel-roamer) matie-pendant::before {
- content:""; position:absolute; z-index:1; bottom:calc(50% - 13px); left:calc(50% - 6px); width:9px; height:10px;
- border:2.5px solid #8e724b; border-radius:50%; box-shadow:inset 0 1px 1px #e7b566;
-}
-.matie-viewer .travel-roamer { position:absolute; bottom:calc(12px - var(--matie-park-height) * .76); left:8%; z-index:3; display:block; width:70px; height:70px; filter:drop-shadow(0 4px 1px #3f282c33); }
-.travel-roamer .travel-art { position:absolute; left:-5px; bottom:7px; }
-.travel-roamer[data-returning] .travel-art { right:0; left:auto; }
 .travel-unpacked { display:flex; flex-direction:column; align-items:center; width:min(100%,620px); gap:18px; }
 .travel-greeting { display:flex; align-items:center; justify-content:center; gap:18px; text-align:left; }
 .travel-greeting > div { min-width:0; }
@@ -43,15 +29,11 @@
  .travel-return__bag img { max-width:52px; max-height:52px; }
 }
 @media (prefers-reduced-motion:no-preference) {
- .matie-viewer .travel-roamer { animation:matie-cross-park 14s linear infinite; }
- .matie-viewer .travel-roamer[data-returning] { animation-direction:reverse; }
- .matie-viewer .travel-roamer[data-stopped] { animation:none; left:25%; }
  .travel-return__bag { animation:matie-tap-bag .75s ease-out 2; transform-origin:50% 95%; }
  .travel-highlight { animation:matie-open-bag .42s cubic-bezier(.24,.82,.35,1.27); }
  .travel-stow .travel-art { animation:matie-stow .58s ease-in both; }
  .travel-stow .travel-art + .travel-art { animation-delay:.12s; }
 }
-@keyframes matie-cross-park { from { left:-74px; } to { left:100%; } }
 @keyframes matie-tap-bag { 0%,100% { transform:none; } 25% { transform:rotate(8deg); } 66% { transform:translateY(-7px) rotate(-7deg); } }
 @keyframes matie-open-bag { from { opacity:0; transform:translateY(15px) scale(.93); } }
 @keyframes matie-stow { 0% { transform:translateY(-28px) scale(.75); opacity:0; } 22% { opacity:1; } 100% { transform:translate(var(--pack-x,96px),100px) scale(.16) rotate(18deg); opacity:0; } }

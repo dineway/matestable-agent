@@ -2085,6 +2085,12 @@
       "version": "0.3.0",
       "file": "matestable-matie-client-sdk-0.3.0.tgz",
       "sha256": "888241ed0c94e9847a00678bf8da2b0b58aae0b0ac9ab9ccb21e3a1613ccd972"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.3.1",
+      "file": "matestable-matie-client-sdk-0.3.1.tgz",
+      "sha256": "031ead3eb7bd809f626a004d25aaea773ebfe172fdfe0ba99e51c4cf71206fe8"
     }
   ]
 }

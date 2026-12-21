@@ -4,7 +4,6 @@ import type { TravelState, TravelTrip } from "@matestable/matie-contracts/travel
 import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
 import { recentTravelActivity } from "@matestable/matie-contracts/travel/activity";
 import TravelArt from "./TravelArt.astro";
-import MatieMascot from "../avatar/MatieMascot.astro";
 import { remainingTime, homeFind, findHref } from "./presentation.ts";
 import type { MatieClient } from "../http.ts";
 import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
@@ -28,18 +27,12 @@ const away = state.status !== "at-home";
 const returned = state.owner && !away && state.history?.[0];
 const lastFind = returned && homeFind(state.rewards.filter(item => item.tripId === returned.id));
 const current = state.activeTrip;
-const visiting = current?.stage === "exploring";
-const returning = state.status === "returning";
 const remaining = state.owner && state.activeTrip ? Date.parse(state.activeTrip.plan.returnsAt) - Date.parse(state.serverTime) : null;
 ---
 <matie-travel-playground data-matie-environment data-matie-region="travel-playground" data-owner={state.owner} data-travel-updating={away || state.rewards.some(item => item.status === "pending") || undefined}>
  <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.owner })} />
  {state.owner && <div class="travel-wallet" title={`Travel coins. Daily supplies: ${state.dailySupplies?.amount ?? 20} coins, once per UTC day. No missed-day accumulation.`}><TravelIcon name="coin" size={24} /><span data-wallet-coins>{state.coins ?? "—"}</span><span class="sr-only"> travel coins</span></div>}
  <nav class="travel-utilities" aria-label="Travel controls"><a class="travel-icon-button" title="Trips status" aria-label="Trips status" href={travelHref(environment, "status")}><TravelIcon name="status" size={28} /></a><a class="travel-icon-button" title="View rewards" aria-label="View rewards" href={travelHref(environment, "rewards")}><TravelIcon name="rewards" size={28} /></a><slot name="utilities" /></nav>
- {away && <a class="travel-roamer" aria-label={`Follow ${state.name}`} href={travelHref(environment,"status")} data-returning={returning || undefined} data-stopped={visiting || undefined}>
-  <MatieMascot image={current?.plan.character ?? image} name={state.name} state={visiting ? "working" : returning ? "running-left" : "running-right"} size={66} />
-  <TravelArt name={visiting && current ? current.bag.luckyItem : "collectors-satchel"} size={24} />
- </a>}
  {returned && <div class="travel-return" data-returned={returned.id} data-highlight={lastFind ? findHref(environment, lastFind) : undefined} hidden>
   <a class="travel-return__open" data-unpack href={travelHref(environment,"status")}>
    <span class="travel-return__bag"><TravelArt name="collectors-satchel" size={64} /></span>
