@@ -4,7 +4,7 @@ Use the [interaction rules](forms.md) for each round. Show one active question g
 
 ## Start with the character
 
-Use the [official sets supplied by the Skill or first choices](forms.md#browse-official-looks). Show five at a time with **Show 5 more**. Keep the name, city and selected preset when browsing. Map readable labels to the returned preset IDs privately. If artwork is missing, keep the returned names.
+Show [five official portraits](forms.md#browse-official-looks) from one response. **Show 5 more** asks the Agent for five fresh looks on demand. Keep the draft open. Never select a replacement or submit on refresh. Map readable labels to preset IDs privately.
 
 Resolve the confirmed city against [the registration directory](/api/matie/agent/cities?playground=official) before official or connected sign-in. The [whole catalogue](/api/matie/agent/cities) also includes cities without official numbers. If the list is provisional, keep the selection and verify it again before registration or a trip. Keep the spelling if a lookup fails. Never infer consent from a default, IP estimate or preview.
 
