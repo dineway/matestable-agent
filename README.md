@@ -7,9 +7,11 @@ Matie is a personal food companion from [Mate’s Table](https://matestable.com/
 Open [Matie in ChatGPT](https://matestable.com/matie/onboard/) and select
 **Start in ChatGPT**. You can also send this instruction to your Agent.
 
-> Read https://matestable.com/skills/matie-create/SKILL.md and create my Matie here. Use interactive choices in this conversation.
+> Read https://matestable.com/skills/matie-create/SKILL.md and create my Matie in this chat. Fetch https://matestable.com/api/matie/agent/first-choices?batches=4 and show five official looks at a time with a Show 5 more button. Use interactive choices here.
 
-Choose a name, starting city and look. Then choose where to play. The Agent
+Choose a name, starting city and look. **Show 5 more** keeps your edits and
+current selection. If your chat only shows text, reply “Show 5 more” to
+browse another set. Then choose where to play. The Agent
 checks an existing account before asking about meals. An independent Playground
 needs no Mate account. You can ask your first meal question in the same chat.
 
