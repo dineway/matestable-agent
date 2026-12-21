@@ -1,4 +1,4 @@
 interface:
   display_name: "Create your Matie"
   short_description: "Choose your Matie’s city, name and look in chat"
-  default_prompt: "Use $matie-create in this chat with Intelligent UI when available. Fetch https://matestable.com/api/matie/agent/first-choices?batches=4 and show five official looks at a time. Let me edit my name and starting city and use Show 5 more without losing my choices."
+  default_prompt: "Create my Matie with $matie-create."

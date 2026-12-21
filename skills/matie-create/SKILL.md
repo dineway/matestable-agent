@@ -9,11 +9,11 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 ## First reply
 
-Before composing the form, **fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4)**. Use the actual response for this run. Reading this guide or loading pictures does not fetch the options. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If browsing fails, try a public GET from the Agent workspace. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
+Use **Official looks for this reply** below when present. The hosted Skill has already fetched them. Start with the first set immediately, without a second lookup. If no sets are attached, fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) from the Agent workspace. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If direct access fails, try the [hosted Skill](https://matestable.com/skills/matie-create/) once. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
 
 Show one **Intelligent UI** form in chat. Keep the name and starting city editable, with the selected portrait above. Use Matie for a missing name. Label a city estimate and leave an unknown city blank. The starting city determines any official number.
 
-Show the avatar field’s five `options` in order. Put a **Show 5 more** button (换一批 in Chinese) beside **Choose a look**. Each click replaces all five with the next set in `moreOptions`. Keep the name, city and selected preview until the owner chooses another look. Never submit, advance setup or reshuffle the same five on a swap. Offer the previous set and [fetch more](references/forms.md#browse-official-looks) when needed. Use only returned portraits. Keep their names usable if pictures fail.
+Show five looks in the order supplied. Put a **Show 5 more** button (换一批 in Chinese) beside **Choose a look**. Each click replaces all five with the next set in the same form. The API calls the first set `options` and later sets `moreOptions`. Keep the name, city and selected preview until the owner chooses another look. Never submit, advance setup or reshuffle the same five on a swap. Offer the previous set and [fetch more](references/forms.md#browse-official-looks) when needed. Use only returned portraits. Keep their names usable if pictures fail.
 
 Include one ordinary chat sentence with the same five opening names. Accept a name, city and look together, or “Show 5 more” by itself to browse in chat. Never tell the owner to find a form above.
 

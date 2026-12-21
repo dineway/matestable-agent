@@ -540,13 +540,16 @@ export async function identityForm({ origin = "https://matestable.com", lang = "
  }
  if (!embedPortraits) return spec;
  const embed = async ({ value, label, image }) => {
-  try {
-   const response = await fetch(new URL(image), { credentials: "omit", redirect: "error", signal: AbortSignal.timeout(3500) });
-   if (response.ok && response.headers.get("content-type")?.startsWith("image/webp")) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+   try {
+    const response = await fetch(new URL(image), { credentials: "omit", redirect: "error", signal: AbortSignal.timeout(5000) });
+    if (response.status >= 500) continue;
+    if (!response.ok || !response.headers.get("content-type")?.startsWith("image/webp")) break;
     const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length && bytes.length <= 120000) return { value, label, image: "data:image/webp;base64," + bytes.toString("base64") };
-   }
-  } catch { /* A missing picture leaves a usable named choice. */ }
+    if (!bytes.length || bytes.length > 120000) break;
+    return { value, label, image: "data:image/webp;base64," + bytes.toString("base64") };
+   } catch { /* Retry this portrait only. Its official label works even without an image. */ }
+  }
   return { value, label };
  };
  const [first, ...more] = await Promise.all(sets.map(set => Promise.all(set.map(embed))));

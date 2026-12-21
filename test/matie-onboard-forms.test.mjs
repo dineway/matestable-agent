@@ -107,7 +107,8 @@ test("the identity renderer makes a single public lookup, keeps owner overrides 
   return new Response(new Uint8Array([1, 2, 3]), { headers: { "content-type": "image/webp" } });
  });
  const spec = await identityForm({ origin, avatar: "kawaii/skillbit", lang: "zh", name: "Owner choice", city: "Melbourne" });
- assert.equal(requests.length, 6);
+ assert.equal(requests.length, 7);
+ assert.equal(requests.filter(url => url === options[1].image).length, 2);
  assert.equal(requests[0], origin + "/api/matie/agent/first-choices?lang=zh&batches=4&include=kawaii%2Fskillbit");
  assert.doesNotMatch(requests.join("\n"), /Owner|Melbourne/);
  assert.equal(spec.fields[0].value, "Melbourne");
