@@ -57,7 +57,7 @@ const labels = {
   retryAsk: "Retry the five original WebP portraits in a private inline visualization.",
   review: "You can review your name and city in the chat message before requesting more looks.",
   prefill: "Prefill my draft in this chat only ({edits}).",
-  requested: "Requested new looks. Your draft is still here.",
+  editable: "You can keep editing this draft.",
   unsent: "Your draft is still here. You can request more looks again.",
   unavailable: "The official looks couldn’t load. These are backup names.",
   edit: "Edit", choose: "Choose an option", send: "Send to Agent", copy: "Copy reply", copied: "Copied. Paste your reply into the Agent chat.",
@@ -72,7 +72,7 @@ const labels = {
   retryAsk: "重试获取官网 Matie 头像，在当前对话中内嵌显示五张 WebP 原图。",
   review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
   prefill: "仅在当前对话中回填草稿（{edits}）。",
-  requested: "已请求新头像，当前草稿已保留。",
+  editable: "你可以继续编辑当前草稿。",
   unsent: "草稿已保留，可以重新请求头像。",
   unavailable: "官网头像暂时无法加载，当前显示备用名字。",
   edit: "修改", choose: "请选择", send: "发送给 Agent", copy: "复制回复", copied: "已复制，请粘贴到 Agent 对话。",
@@ -118,7 +118,7 @@ function renderField(field, rootId, copy, interview) {
     next.searchParams.set("exclude", choices.map(option => option.value).join(","));
    }
    const request = [copy.load, retry ? copy.retryAsk : copy.ask, next.href].join(" ");
-   const browse = field.source ? `<button type="button" class="btn btn-ghost matie-browse" data-action="refresh" data-request="${textEscape(request)}" data-requested="${copy.requested}" data-unsent="${copy.unsent}" disabled>
+   const browse = field.source ? `<button type="button" class="btn btn-ghost matie-browse" data-action="refresh" data-request="${textEscape(request)}" data-editable="${copy.editable}" data-unsent="${copy.unsent}" disabled>
     <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span>${retry ? copy.retry : copy.more}</span>
    </button>` : "";
    return `<fieldset class="matie-choice-field" ${fieldAttributes}${helpAttr} aria-labelledby="${id}-title">
@@ -384,7 +384,8 @@ function connectForm(rootId, reviewDraft) {
     status.textContent = root.dataset.sending;
     await client.sendFollowUpMessage({ prompt, title: actionTitle });
     if (submitted === revision) {
-     status.textContent = action === "refresh" ? button.dataset.requested : root.dataset.sent;
+     // A host can resolve the request even when the owner closes its confirmation.
+     status.textContent = action === "refresh" ? button.dataset.editable : root.dataset.sent;
      if (action !== "refresh") {
       showSubmitted(true);
       amend.focus();

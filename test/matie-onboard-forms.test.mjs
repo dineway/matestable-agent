@@ -222,6 +222,13 @@ test("a reviewable chat refresh carries only edited fields outside the public UR
  assert.equal(plain.find("[data-prefill]").hidden, true);
  await plain.submit("refresh");
  assert.equal(plain.find("[data-manual] textarea").value, request);
+ const dismissed = mount(t, form, {host:{async sendFollowUpMessage() {}}});
+ dismissed.pick("avatar", "bird/pet-1");
+ await dismissed.submit("refresh");
+ assert.equal(dismissed.find("[role=status]").textContent, "You can keep editing this draft.");
+ assert.equal(dismissed.find("[name=avatar]:checked").value, "bird/pet-1");
+ assert.equal(dismissed.find("[data-action=refresh]").disabled, false);
+ assert.equal(dismissed.find("[data-amend]").hidden, true);
  const cancelled = mount(t, form, {host:{sendFollowUpMessage() { throw Error("Cancelled"); }}});
  cancelled.fill("[name=city]", "Hobart");
  await cancelled.submit("refresh");
@@ -259,6 +266,7 @@ test("retry uses only public look IDs, marks backups only when needed and keeps 
  assert.equal(ui.find("[data-more]"), null);
  await ui.submit("refresh");
  assert.match(ui.replies[0], /^请用联网工作区.*ChatGPT.*Work.*完整.*表单文件.*重试获取官网 Matie 头像.*WebP/);
+ assert.equal(ui.find("[role=status]").textContent, "你可以继续编辑当前草稿。");
  assert.doesNotMatch(ui.replies[0], /Aya|Brisbane|Milo/);
  assert.equal(ui.find("[name=city]").value, "Brisbane");
  assert.equal(ui.find("[data-amend]").hidden, true);
