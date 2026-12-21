@@ -16,7 +16,8 @@ import { planner, start, fixture as gameFixture, bag } from "./helpers/personal-
 const server = await dev({ root: resolve("test/fixtures/matie-astro"), server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" });
 const origin = `http://127.0.0.1:${server.address.port}`;
 const window = new Window({ url: `${origin}/game/`, settings: { disableJavaScriptFileLoading: true, disableJavaScriptEvaluation: true } });
-for (const name of ["document", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLButtonElement", "HTMLFormElement", "HTMLDialogElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "AbortController", "customElements", "DOMParser", "CSS"]) {
+// Astro's server requests need the native AbortSignal produced by Node's AbortController.
+for (const name of ["document", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLButtonElement", "HTMLFormElement", "HTMLDialogElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "customElements", "DOMParser", "CSS"]) {
  Object.defineProperty(globalThis, name, { configurable: true, value: (window as any)[name] });
 }
 Object.assign(globalThis, { window, requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) });
