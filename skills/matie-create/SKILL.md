@@ -25,7 +25,7 @@ Show one private form with an editable name, starting city, selected portrait pr
 
 Use **Intelligent UI** when its image controls can display all five embedded WebPs. Otherwise display the complete form as a private inline HTML visualization in this chat. In ChatGPT, use the visualization tool with the extracted form or the [local generator](scripts/onboarding-form.mjs). Never show code, preset IDs, Portrait buttons, image links, a separate gallery or invented artwork.
 
-Put **Show 5 more** (换一批) beside **Choose a look**. Each click or typed request asks the Agent for [one fresh set](references/forms.md#browse-official-looks), excluding the five visible preset IDs. Do not preload, cycle or shuffle the same looks. A refresh never advances setup. Only **Send to Agent** submits.
+Put **Show 5 more** (换一批) beside **Choose a look**. Start each refresh or retry message with the complete file request so the next turn knows to use the network-enabled workspace. Request [one fresh set](references/forms.md#browse-official-looks), excluding the five visible preset IDs. Do not preload, cycle or shuffle the same looks. A refresh never advances setup. Only **Send to Agent** submits.
 
 When the host opens a new reply, prefill the name and city locally from the draft the owner shared in this chat. Escape quoted edits as literal HTML attribute values, including empty fields. Never include draft values in web requests. Keep the old form available until the new pictures are ready. Leave the new row unselected.
 

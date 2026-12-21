@@ -199,6 +199,7 @@ test("a reviewable chat refresh carries only edited fields outside the public UR
  assert.equal(ui.find("[data-prefill]").hidden, true);
  await ui.submit("refresh");
  const request = ui.replies[0];
+ assert.match(request, /^Use a network-enabled workspace .*complete .*form file.*WebP/);
  assert.doesNotMatch(request, /Original|Sydney/);
  const name = 'Fig "$&" <3';
  ui.fill("[name=name]", name);
@@ -206,8 +207,10 @@ test("a reviewable chat refresh carries only edited fields outside the public UR
  assert.equal(ui.find("[data-prefill]").hidden, false);
  assert.equal(ui.replies.length, 1);
  await ui.submit("refresh");
- assert.ok(ui.replies[1].includes(JSON.stringify(name)));
- assert.ok(ui.replies[1].endsWith(request));
+ const [lookup, draft] = ui.replies[1].split("\n\n");
+ assert.equal(lookup, request);
+ assert.ok(draft.includes(JSON.stringify(name)));
+ assert.doesNotMatch(draft, /https?:\/\//);
  assert.doesNotMatch(ui.replies[1], /Sydney|Look 1-1|data:image|answers/i);
  ui.fill("[name=city]", "");
  await ui.submit("refresh");
@@ -255,7 +258,7 @@ test("retry uses only public look IDs, marks backups only when needed and keeps 
  assert.equal(ui.find("[data-action=refresh]").textContent.trim(), "重试官网");
  assert.equal(ui.find("[data-more]"), null);
  await ui.submit("refresh");
- assert.match(ui.replies[0], /重试获取官网 Matie 头像/);
+ assert.match(ui.replies[0], /^请用联网工作区.*完整.*表单文件.*重试获取官网 Matie 头像.*WebP/);
  assert.doesNotMatch(ui.replies[0], /Aya|Brisbane|Milo/);
  assert.equal(ui.find("[name=city]").value, "Brisbane");
  assert.equal(ui.find("[data-amend]").hidden, true);

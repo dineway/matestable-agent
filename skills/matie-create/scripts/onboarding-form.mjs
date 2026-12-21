@@ -51,9 +51,12 @@ function validate(spec) {
 
 const labels = {
  en: {
-  more: "Show 5 more", retry: "Retry official looks", ask: "Show 5 more Matie looks with", retryAsk: "Retry the official Matie looks with",
+  more: "Show 5 more", retry: "Retry official looks",
+  load: "Use a network-enabled workspace to read the complete official Matie form file.",
+  ask: "Show five new original WebP portraits in a private inline visualization.",
+  retryAsk: "Retry the five original WebP portraits in a private inline visualization.",
   review: "You can review your name and city in the chat message before requesting more looks.",
-  prefill: "Prefill my draft in this chat only ({edits}). ",
+  prefill: "Prefill my draft in this chat only ({edits}).",
   requested: "Requested new looks. Your draft is still here.",
   unsent: "Your draft is still here. You can request more looks again.",
   unavailable: "The official looks couldn’t load. These are backup names.",
@@ -63,7 +66,10 @@ const labels = {
   prompt: "Here are my answers.", skipped: "I’d like to skip this step for now.", clear: "Clear answer", sending: "Sending…",
  },
  zh: {
-  more: "换一批", retry: "重试官网", ask: "换一批 Matie 头像", retryAsk: "重试获取官网 Matie 头像",
+  more: "换一批", retry: "重试官网",
+  load: "请用联网工作区读取完整的官网 Matie 表单文件。",
+  ask: "换一批头像，在当前对话中内嵌显示五张 WebP 原图。",
+  retryAsk: "重试获取官网 Matie 头像，在当前对话中内嵌显示五张 WebP 原图。",
   review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
   prefill: "仅在当前对话中回填草稿（{edits}）。",
   requested: "已请求新头像，当前草稿已保留。",
@@ -111,7 +117,7 @@ function renderField(field, rootId, copy, interview) {
     if (choices.length !== 5 || choices.some(option => !presetId.test(option.value))) throw Error("Expected five public preset IDs.");
     next.searchParams.set("exclude", choices.map(option => option.value).join(","));
    }
-   const request = (retry ? copy.retryAsk : copy.ask) + " " + next.href;
+   const request = [copy.load, retry ? copy.retryAsk : copy.ask, next.href].join(" ");
    const browse = field.source ? `<button type="button" class="btn btn-ghost matie-browse" data-action="refresh" data-request="${textEscape(request)}" data-requested="${copy.requested}" data-unsent="${copy.unsent}" disabled>
     <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span>${retry ? copy.retry : copy.more}</span>
    </button>` : "";
@@ -365,7 +371,7 @@ function connectForm(rootId, reviewDraft) {
   if (!answers) return;
   const reply = action === "skip" ? root.dataset.skipped
    : answers.length ? [root.dataset.prompt, answers.join("\n")].join("\n\n") : root.dataset.empty;
-  const prompt = action === "refresh" ? draftMessage() + button.dataset.request : title + "\n\n" + reply;
+  const prompt = action === "refresh" ? [button.dataset.request, draftMessage()].filter(Boolean).join("\n\n") : title + "\n\n" + reply;
   const submitted = revision;
   const actionTitle = button.textContent.trim();
   manual.hidden = true;
