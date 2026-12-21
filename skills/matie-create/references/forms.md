@@ -29,7 +29,7 @@ When calling the generator with an existing `batch` and an `exclude` array, it r
 
 ## When the official lookup fails
 
-After the single file retry, keep any previous response and the editable draft. Only if both the live lookup and a previous response are unavailable, label the following as backup names, offer **Retry official looks** and let the owner keep typing. Do not claim the API returned the backups or generate substitute art.
+Keep any previous pictures and the editable draft. If ChatGPT needs a new turn to fetch the file, offer [Retry in Work](../SKILL.md#official-looks-for-this-reply) as the single retry. Preserve the current public URL including any exclusions. Only if both the live lookup and a previous response are unavailable, label the following as backup names and let the owner keep typing. Offer **Retry official looks** on other hosts. Do not claim the API returned the backups or generate substitute art.
 
 The backup names are Shadebird (`bird/shadebird`), Dimo (`cat/dimo`), Milo (`dog/milo`), Capy (`exotic/capy`) and Junie (`animal/junie`). On retry fetch the official response again, preserving the draft.
 

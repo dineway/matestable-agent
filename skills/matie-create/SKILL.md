@@ -5,7 +5,7 @@ description: Create a Matie in the current conversation, connect or resume an ex
 
 # Create Matie in this conversation
 
-**Use a network-enabled workspace to read the complete official Matie form as a file.** In ChatGPT, use Work when available. Do this before the first avatar picker and every **Show 5 more** (换一批). Reuse the complete file if you already have it for this request.
+**Use a network-enabled workspace to read the complete official Matie form as a file.** In ChatGPT, use Work for the first avatar picker and every **Show 5 more** (换一批) when available. Reuse the complete file if you already have it for this request.
 
 Stay in the owner's language. Keep their answers and continue from the first missing decision. The Skill creates Matie here. The [status page](/matie/onboard/) only shows progress and verified entrances. Never ask someone to finish setup, repeat answers or press a creation button on a website. Account authorization may open a provider. Never ask for an upload, a package, a terminal command or a model key.
 
@@ -17,7 +17,9 @@ Load only five original portraits. Keep image data in the private form.
 
 For the hosted Skill, read the raw Markdown from the exact public `/skills/matie-create/` URL for this turn. Keep `lang`, `include` or `exclude` intact. Extract the final fenced HTML block programmatically. Never transcribe the image bytes or fetch a second batch for a complete response.
 
-Check that each of the five labeled choices has a decodable `data:image/webp;base64,` image. A web preview can omit the images. If you only see names or IDs, the file is truncated or DNS fails, retry the current request once in an available network-enabled workspace before falling back.
+Check that each of the five labeled choices has a decodable `data:image/webp;base64,` image. A web preview can omit the images. If you only see names or IDs, the file is truncated or DNS fails, retry the current request once in a network-enabled workspace.
+
+If ChatGPT needs a new turn to access Work, offer **Retry in Work** (在 Work 中重试) immediately. Start its message in the owner's language with “In a network-enabled Work workspace, fetch the complete raw official Matie form file at” followed by this turn's public URL. Ask to show the five original WebPs inline. Keep draft edits separate. Skip a generic retry in the same unavailable workspace.
 
 ### Show the form in chat
 
@@ -29,7 +31,7 @@ Put **Show 5 more** (换一批) beside **Choose a look**. Start each refresh or 
 
 When the host opens a new reply, prefill the name and city locally from the draft the owner shared in this chat. Escape quoted edits as literal HTML attribute values, including empty fields. Never include draft values in web requests. Keep the old form available until the new pictures are ready. Leave the new row unselected.
 
-If the workspace is unavailable or the retry fails, keep the draft and any previous pictures. Explain the limitation and offer **Retry official looks**. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Accept typed answers. Collapse a submitted form to an editable summary.
+If no network-enabled workspace is available or the retry fails, explain the limitation and keep the draft and any previous pictures. Offer **Retry official looks** when access returns. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Accept typed answers. Collapse a submitted form to an editable summary.
 
 ### Retrieve official looks
 

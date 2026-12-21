@@ -52,7 +52,7 @@ function validate(spec) {
 const labels = {
  en: {
   more: "Show 5 more", retry: "Retry official looks",
-  load: "Use a network-enabled workspace to read the complete official Matie form file.",
+  load: "Use a network-enabled workspace (Work in ChatGPT) to fetch the complete raw Matie form file.",
   ask: "Show five new original WebP portraits in a private inline visualization.",
   retryAsk: "Retry the five original WebP portraits in a private inline visualization.",
   review: "You can review your name and city in the chat message before requesting more looks.",
@@ -67,7 +67,7 @@ const labels = {
  },
  zh: {
   more: "换一批", retry: "重试官网",
-  load: "请用联网工作区读取完整的官网 Matie 表单文件。",
+  load: "请用联网工作区（在 ChatGPT 中使用 Work）读取完整的官网 Matie 表单文件。",
   ask: "换一批头像，在当前对话中内嵌显示五张 WebP 原图。",
   retryAsk: "重试获取官网 Matie 头像，在当前对话中内嵌显示五张 WebP 原图。",
   review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
