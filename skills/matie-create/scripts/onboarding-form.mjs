@@ -52,7 +52,10 @@ function validate(spec) {
 const labels = {
  en: {
   more: "Show 5 more", retry: "Retry official looks", ask: "Show 5 more Matie looks with", retryAsk: "Retry the official Matie looks with",
+  review: "You can review your name and city in the chat message before requesting more looks.",
+  prefill: "Prefill my draft in this chat only ({edits}). ",
   requested: "Requested new looks. Your draft is still here.",
+  unsent: "Your draft is still here. You can request more looks again.",
   unavailable: "The official looks couldn’t load. These are backup names.",
   edit: "Edit", choose: "Choose an option", send: "Send to Agent", copy: "Copy reply", copied: "Copied. Paste your reply into the Agent chat.",
   manual: "Copy this reply into the Agent chat", skip: "Skip for now", blank: "Enter a value.", tooLong: "Use {limit} characters or fewer.",
@@ -61,7 +64,10 @@ const labels = {
  },
  zh: {
   more: "换一批", retry: "重试官网", ask: "换一批 Matie 头像", retryAsk: "重试获取官网 Matie 头像",
+  review: "换一批时，可在发送前确认聊天消息里的名字和城市。",
+  prefill: "仅在当前对话中回填草稿（{edits}）。",
   requested: "已请求新头像，当前草稿已保留。",
+  unsent: "草稿已保留，可以重新请求头像。",
   unavailable: "官网头像暂时无法加载，当前显示备用名字。",
   edit: "修改", choose: "请选择", send: "发送给 Agent", copy: "复制回复", copied: "已复制，请粘贴到 Agent 对话。",
   manual: "将这条回复复制到 Agent 对话", skip: "暂时跳过", blank: "请输入内容。", tooLong: "请将内容缩短到 {limit} 个字符以内。",
@@ -106,7 +112,7 @@ function renderField(field, rootId, copy, interview) {
     next.searchParams.set("exclude", choices.map(option => option.value).join(","));
    }
    const request = (retry ? copy.retryAsk : copy.ask) + " " + next.href;
-   const browse = field.source ? `<button type="button" class="btn btn-ghost matie-browse" data-action="refresh" data-request="${textEscape(request)}" data-requested="${copy.requested}" disabled>
+   const browse = field.source ? `<button type="button" class="btn btn-ghost matie-browse" data-action="refresh" data-request="${textEscape(request)}" data-requested="${copy.requested}" data-unsent="${copy.unsent}" disabled>
     <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span>${retry ? copy.retry : copy.more}</span>
    </button>` : "";
    return `<fieldset class="matie-choice-field" ${fieldAttributes}${helpAttr} aria-labelledby="${id}-title">
@@ -137,7 +143,16 @@ function renderField(field, rootId, copy, interview) {
  return `<div class="matie-choice-field" ${fieldAttributes}><label class="form-label" for="${id}">${label}</label>${control}${help}${custom}</div>`;
 }
 
-function connectForm(rootId) {
+// A new chat reply has its own widget state. Only the hosted form can
+// offer edits in a reviewable message, separate from the public URL.
+function chatDraft(form, note) {
+ const edits = [form.querySelector('[name="name"]'), form.querySelector('[name="city"]')]
+  .filter(input => input.value !== input.defaultValue && input.value.length <= input.maxLength)
+  .map(input => input.closest("[data-field]").dataset.label + " " + JSON.stringify(input.value.trim()));
+ return edits.length ? note.dataset.prefill.replace("{edits}", () => edits.join(note.closest("[lang]").lang === "zh" ? "，" : ", ")) : "";
+}
+
+function connectForm(rootId, reviewDraft) {
  const root = document.getElementById(rootId);
  const form = root.querySelector("form");
  const fields = [...form.querySelectorAll("[data-field]")];
@@ -164,6 +179,8 @@ function connectForm(rootId) {
  const messageField = manual.querySelector("textarea");
  const host = () => /** @type {Window & { openai?: ChoiceHost }} */ (window).openai;
  const direct = () => typeof host()?.sendFollowUpMessage === "function";
+ const review = root.querySelector("[data-prefill]");
+ const draftMessage = () => review && direct() ? reviewDraft(form, review) : "";
  const choice = field => field.querySelector('select, input[type="radio"]:checked');
  const label = input => input.closest("label").querySelector("[data-option]").textContent.trim();
  let sending = false;
@@ -202,6 +219,7 @@ function connectForm(rootId) {
 
  const refresh = () => {
   if (!sending) sendButton.textContent = direct() ? root.dataset.send : root.dataset.copy;
+  if (review) review.hidden = !draftMessage();
   const visible = new Map();
   for (const field of fields) {
    if (field.dataset.when) {
@@ -347,7 +365,7 @@ function connectForm(rootId) {
   if (!answers) return;
   const reply = action === "skip" ? root.dataset.skipped
    : answers.length ? [root.dataset.prompt, answers.join("\n")].join("\n\n") : root.dataset.empty;
-  const prompt = action === "refresh" ? button.dataset.request : title + "\n\n" + reply;
+  const prompt = action === "refresh" ? draftMessage() + button.dataset.request : title + "\n\n" + reply;
   const submitted = revision;
   const actionTitle = button.textContent.trim();
   manual.hidden = true;
@@ -372,6 +390,10 @@ function connectForm(rootId) {
    }
   } catch {
    if (submitted !== revision) return;
+   if (action === "refresh" && direct()) {
+    status.textContent = button.dataset.unsent;
+    return;
+   }
    messageField.value = prompt;
    manual.hidden = false;
    messageField.focus();
@@ -408,7 +430,7 @@ const css = `
 .matie-onboarding-form [data-preview] img { inline-size: 5rem; block-size: 5rem; object-fit: contain; }
 .matie-onboarding-form [data-preview] h2 { margin: 0; }
 .matie-choice-fields--identity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.matie-choice-fields--identity fieldset { grid-column: 1 / -1; }
+.matie-choice-fields--identity :is(fieldset, [data-prefill]) { grid-column: 1 / -1; }
 .matie-choice-field { display: grid; align-content: start; gap: .4rem; min-inline-size: 0; }
 .matie-edit.btn { display: flex; justify-content: space-between; gap: 1rem; width: 100%; height: auto; white-space: normal; text-align: start; }
 .matie-edit [data-answer] { color: var(--foreground, CanvasText); flex: 1; }
@@ -611,7 +633,7 @@ export function firstMealForm({name, questions, lang = "en"}) {
 }
 
 /** @param {OnboardingForm} spec */
-export function renderOnboardingForm(spec) {
+export function renderOnboardingForm(spec, { reviewRefresh = false } = {}) {
  validate(spec);
  const rootId = `matie-onboarding-${spec.id}`;
  const lang = spec.lang === "zh" ? "zh" : "en";
@@ -620,8 +642,10 @@ export function renderOnboardingForm(spec) {
  const summary = spec.summary?.length === 1 ? `<p class="matie-summary">${textEscape(spec.summary[0])}</p>`
   : spec.summary?.length ? `<ul>${spec.summary.map(line => `<li>${textEscape(line)}</li>`).join("")}</ul>` : "";
  const skip = spec.allowSkip ? `<button class="btn" type="button" data-action="skip" disabled>${copy.skip}</button>` : "";
- const script = `(${connectForm.toString()})(${JSON.stringify(rootId)});`;
  const identity = spec.id === "identity";
+ const review = identity && reviewRefresh
+  ? `<p class="text-small text-muted" data-prefill="${copy.prefill}" hidden>${copy.review}</p>` : "";
+ const script = `(${connectForm.toString()})(${JSON.stringify(rootId)}${review ? ", " + chatDraft.toString() : ""});`;
  const layout = identity ? " matie-choice-fields--identity" : spec.id === "first-taste" ? " matie-choice-fields--taste" : "";
  const title = `<h2>${textEscape(spec.title)}</h2>`;
  const header = identity
@@ -632,7 +656,7 @@ export function renderOnboardingForm(spec) {
  ${header}
  ${summary}
  <form method="dialog">
-  <div class="matie-choice-fields${layout}">${fields}</div>
+  <div class="matie-choice-fields${layout}">${fields}${review}</div>
   <div class="viz-row"><button class="btn btn-primary" type="button" data-action="submit" disabled>${copy.send}</button>${skip}</div>
   <div class="matie-answered"><p class="text-small" role="status"></p>
    <button type="button" class="btn btn-ghost" data-amend hidden>${copy.edit}</button>

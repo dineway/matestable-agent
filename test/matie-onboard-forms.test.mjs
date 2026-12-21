@@ -192,6 +192,42 @@ test("Show 5 more requests a new set without submitting answers or disclosing dr
  assert.doesNotMatch(second.replies[0],/base64|exclude|pet-2/);
 });
 
+test("a reviewable chat refresh carries only edited fields outside the public URL", async t => {
+ const spec = await identityForm({ batch: identitySet(), name: "Original", city: "Sydney" });
+ const form = renderOnboardingForm(spec, { reviewRefresh: true });
+ const ui = mount(t, form);
+ assert.equal(ui.find("[data-prefill]").hidden, true);
+ await ui.submit("refresh");
+ const request = ui.replies[0];
+ assert.doesNotMatch(request, /Original|Sydney/);
+ const name = 'Fig "$&" <3';
+ ui.fill("[name=name]", name);
+ ui.pick("avatar", "bird/pet-1");
+ assert.equal(ui.find("[data-prefill]").hidden, false);
+ assert.equal(ui.replies.length, 1);
+ await ui.submit("refresh");
+ assert.ok(ui.replies[1].includes(JSON.stringify(name)));
+ assert.ok(ui.replies[1].endsWith(request));
+ assert.doesNotMatch(ui.replies[1], /Sydney|Look 1-1|data:image|answers/i);
+ ui.fill("[name=city]", "");
+ await ui.submit("refresh");
+ assert.match(ui.replies[2], /City ""/);
+ assert.equal(ui.snapshots.at(-1).modelContent, null);
+ assert.equal(ui.find("[data-amend]").hidden, true);
+ const plain = mount(t, form, {host:{sendFollowUpMessage:undefined}});
+ plain.fill("[name=name]", "Private");
+ assert.equal(plain.find("[data-prefill]").hidden, true);
+ await plain.submit("refresh");
+ assert.equal(plain.find("[data-manual] textarea").value, request);
+ const cancelled = mount(t, form, {host:{sendFollowUpMessage() { throw Error("Cancelled"); }}});
+ cancelled.fill("[name=city]", "Hobart");
+ await cancelled.submit("refresh");
+ assert.equal(cancelled.find("[data-manual]").hidden, true);
+ assert.equal(cancelled.find("[name=city]").value, "Hobart");
+ assert.equal(cancelled.find("[data-action=refresh]").disabled, false);
+ assert.match(cancelled.find("[role=status]").textContent, /draft/);
+});
+
 test("a failed or repeated refresh leaves the earlier set available", async t => {
  const initial = await identityForm({batch:identitySet(),name:"Finn",city:"Canberra"});
  const exclude=initial.fields[2].options.map(o=>o.value);

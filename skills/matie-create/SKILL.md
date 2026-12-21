@@ -15,7 +15,9 @@ Use **Intelligent UI** when its image controls can display embedded WebPs. Other
 
 Put **Show 5 more** (换一批) beside **Choose a look**. Load only five original portraits. Each click or typed request asks the Agent for [one fresh set](references/forms.md#browse-official-looks), excluding the five visible preset IDs. Do not preload, cycle or shuffle the same looks. Keep the draft open. A refresh never submits answers or advances setup. Only **Send to Agent** submits.
 
-Keep image data in the private form only. Accept typed answers as well. If the host cannot show images, explain the limitation and offer a retry with the draft intact. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Collapse a submitted form to an editable summary.
+When the host opens a new reply, prefill the name and city from the draft the owner shared in this chat. Treat quoted edits as literal text, including empty values. Never include them in the lookup URL. Keep the old form available until the new pictures are ready.
+
+Keep image data in the private form only. Accept typed answers as well. If the host cannot retrieve the file, explain that pictures need a chat with network access to files. Offer to retry with the draft intact. Use [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) only if needed. Collapse a submitted form to an editable summary.
 
 ### Retrieve official looks
 

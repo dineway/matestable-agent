@@ -25,7 +25,7 @@
           "id": "avatar",
           "title": "What should your Matie look like?",
           "type": "radio",
-          "help": "Display the five original embedded WebP imageData values above their labels. Show 5 more requests a fresh set with exclude set to the five current public preset IDs. Keep the draft open. Do not send owner fields or submit a choice."
+          "help": "Display the five original embedded WebP imageData values above their labels. Show 5 more requests a fresh set with exclude set to the five current public preset IDs. Prefill the new form from the draft shared in chat. Never send owner fields to the lookup service or submit a choice on refresh."
         }
       ]
     }

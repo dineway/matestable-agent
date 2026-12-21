@@ -9,10 +9,14 @@ Open [Matie in ChatGPT](https://matestable.com/matie/onboard/) and select
 
 > Create my Matie with https://matestable.com/skills/matie-create/
 
-Choose a name, starting city and look. The five original portraits come
-with the form. **Show 5 more** asks the Agent for five new looks without
-submitting your answers. If the chat opens another reply, your original
-draft stays in its message. Then choose where to play. The Agent
+Choose a name, starting city and look. **Show 5 more** requests five fresh
+portraits. In ChatGPT, review any name or city edits in the message before
+sending it. The public lookup receives only the five previous IDs and
+the language. **Send to Agent** confirms the identity.
+
+The pictures need a chat that can open a complete file from the web.
+If you only see names, retry in a chat with that capability.
+Then choose where to play. The Agent
 checks an existing account before asking about meals. An independent Playground
 needs no Mate account. You can ask your first meal question in the same chat.
 
