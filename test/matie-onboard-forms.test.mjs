@@ -72,7 +72,8 @@ test("a local draft survives remounts, ignores stale host values and sends only 
  await resumed.submit();
  assert.equal(resumed.replies.length, 1);
  assert.match(resumed.replies[0], /clickable.*where to play/);
- assert.match(resumed.replies[0], /Taste storage.*email code or X/);
+ assert.match(resumed.replies[0], /No defaults or extra images/);
+ assert.match(resumed.replies[0], /only about Taste storage.*email code or X/);
  assert.ok(resumed.replies[0].endsWith("- City — Melbourne\n- Name — Nori\n- Look — Skillbit"));
 });
 

@@ -13,6 +13,8 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 After **Send to Agent**, a typed answer or a return to this chat, show the next missing choice as actual controls in the same reply. This applies to the Playground, sign-in, Taste storage, profile, existing Matie, First Taste, approvals and first meal. A short answer resolves the previous choice. It does not request a switch to text menus.
 
+After avatar selection, recap the name, city and look in text only. Never search for a replacement thumbnail or add decorative images. For both Mate’s Table modes, the next form has only the missing storage and sign-in groups. Keep them unselected unless the owner answered them explicitly.
+
 1. Prefer the host's native choices or **Intelligent UI**. Use buttons or radio groups for one choice, checkboxes for several and a text field for a custom answer. Show only relevant follow-ups and one submit action. Do not preselect decisions or consent. Submit selected labels and write-ins verbatim. A description or inference is never an answer.
 2. If native controls cannot do this, use the private inline **Visualizer** or Artifact that displayed the portraits. Use the [form stages](references/forms.md#forms-by-stage) in the current chat. A host without an interpreter can build the controls directly. Check that the reply has clickable choices before sending it.
 3. If neither works, use a structured question tool. Only a text-only host should explain the limitation and offer a short text alternative. Never require someone to combine letters and numbers. Accept a written answer at any time. A receipt, a direct meal answer or a secure authorization link needs no extra menu.
