@@ -6,12 +6,26 @@ Choose the lightest interaction that lets the owner make this decision in the cu
 
 Use native inline controls first when this session can display them privately. In ChatGPT this may be Intelligent UI. Use the host's actual capabilities. Do not emit JSX, invent a tool call, assume a model supports forms or ask the owner to change models. A chat that can show controls may still lack the workspace needed for setup.
 
-1. Build a short batch from what is missing now. Use the [first choices](/api/matie/agent/first-choices) for the opening turn, the [stage rules](#forms-by-stage) afterwards, and Matie Taste's own questions for the interview. Keep field IDs and option values stable. Let the owner correct known values without making them re-enter those values.
+1. Build a short batch from what is missing now. Use the [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) for the opening turn, the [stage rules](#forms-by-stage) afterwards, and Matie Taste's own questions for the interview. Keep field IDs and option values stable. Let the owner correct known values without making them re-enter those values.
 2. Put the decision first. Use the host's text fields, image choices, single choices or checklists. Start with usable controls as the reply appears. For identity, show the current look beside the name and city. Add portraits to the original choices as available. Always offer a label if a picture fails. Update only the affected preview, hint or follow-up. Preserve typing, focus, selections and write-ins through updates.
 3. Show what changes at the point of choice. Reveal only the selected branch. Exclude hidden fields from validation and replies. An option's `detail` explains the consequence locally. It is never an answer or evidence. Keep optional questions clearable and offer a skip for optional rounds. Never preselect consent, account changes, publishing, transfers or deletion.
 4. Use one **Send to Agent** action. Disable double submission, then keep one compact summary with **Edit** if the host supports updates. Ignore a repeat of an already applied answer. Validate visible answers and return a [readable reply](#interpret-the-reply) immediately, without a review step. Use the host's documented reply action. When controls can only update a local view, provide a copyable reply on that action. Wait for the message. Accept a natural-language answer instead at any time.
 
 Use only public lookup data to build choices. Keep edits inside the private response. The Agent performs verified operations after an explicit reply. Do not run network requests, account operations or storage transfers from a rendered control. Never put private answers, credentials, images, codes or approval state in shared UI state, URLs or progress. A host's private widget state may restore the editable character draft only.
+
+## Browse official looks
+
+Fetch the official first-choices response before building the identity controls. Use the avatar field's `options` first and its `moreOptions` arrays one at a time. The Agent can fetch and embed their public WebP portraits ahead of time for a private preview. A missing image keeps its returned label. Keep the exact order and the private mapping to each preset ID.
+
+Put **Show 5 more** (换一批) next to the look heading. Change only the five visible choices. Keep the selected look in the preview and valid for submission even when it belongs to another set. Provide **Previous 5** to return. Browsing never selects a look, sends an answer or moves to the next decision. A text reply asking for more works the same way.
+
+After the last set, let the owner request more from the Agent. Fetch a fresh response with `batches=4` and `exclude` set to the last five public preset IDs separated by commas. Omit the old `include` unless the owner asks for that look again. Use only public IDs in the query. Keep the original draft available and the selected preset valid. If the request fails, keep all existing choices and offer to retry. A request for more is never a submission. Do not interpret it as a name, a city or an avatar.
+
+## When the official lookup fails
+
+Try the absolute first-choices URL with a public GET from the Agent workspace if the browser cannot read it. If a previous response exists, keep it. Only if both the live lookup and a previous response are unavailable, label the following as backup names, offer **Retry official looks** and let the owner keep typing. Do not claim the API returned the backups or generate substitute art.
+
+The backup names are Shadebird (`bird/shadebird`), Dimo (`cat/dimo`), Milo (`dog/milo`), Capy (`exotic/capy`) and Junie (`animal/junie`). On retry fetch the official response again, preserving the draft.
 
 ## Use the host's own controls
 
@@ -19,7 +33,7 @@ Choose controls per decision. A previous HTML portrait picker does not determine
 
 The native host can compose the first reply straight from the public lookup and later replies from these field rules. In a private workspace the same stage generator can also supply data without HTML. Run `node onboarding-form.mjs --native <stage.json> <private-batch.json>`. Use the returned field types, option labels, selected consequences, conditions and required flags to compose the native reply. This file is data for the Agent. Keep internal keys and raw JSON out of the conversation. Never run the HTML renderer when native controls cover the batch.
 
-For identity, retain the ordered mapping from the five labels to preset IDs privately. Submit just the chosen label, adding its visible position A–E only to disambiguate a duplicate. For First Taste, keep answered questions compact and editable. Keep numbers stable as branches change. For account setup, show the destination before any login question. An independent Playground fixes its own storage, clears prior account answers and omits sign-in. If conditions cannot be expressed, ask only for the destination first. Each outcome should explain where the game, number and private preferences live.
+For identity, submit just the chosen label. Only for a duplicate, add the position A–E and, if browsing several sets, prefix that position with the set number. For First Taste, keep answered questions compact and editable. Keep numbers stable as branches change. For account setup, show the destination before any login question. An independent Playground fixes its own storage, clears prior account answers and omits sign-in. If conditions cannot be expressed, ask only for the destination first. Each outcome should explain where the game, number and private preferences live.
 
 ## Create a native Artifact
 
@@ -65,7 +79,7 @@ If structured input is unavailable, ask the whole batch in one chat message.
 Number the questions, letter the choices, state any suggested values, and
 accept a single natural-language reply. For the first batch, keep the five look
 labels in their original order (A–E). Accept replies such as `1 Sydney, 2 Pepper, 3 B`.
-Keep the preset ID for the actual B option. Do not resample the looks.
+Keep the preset ID for B in the set the owner answered. Only change sets on request.
 
 ## Interpret the reply
 

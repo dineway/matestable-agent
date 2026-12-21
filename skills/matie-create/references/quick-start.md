@@ -4,7 +4,9 @@ Use the [interaction rules](forms.md) for each round. Show one active question g
 
 ## Start with the character
 
-Use [first choices](/api/matie/agent/first-choices) relative to this Skill's site. Keep any explicit name, city and valid preset. Map readable labels to preset IDs privately. Show five Matie portraits from different collections or keep five named choices if artwork is missing. Resolve the confirmed city against [the registration directory](/api/matie/agent/cities?playground=official) before official or connected sign-in. The [whole catalogue](/api/matie/agent/cities) also includes cities without official numbers. If the list is provisional, keep the selection and verify it again before registration or a trip. Keep the spelling if a lookup fails. Never infer consent from a default, IP estimate or preview.
+Fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4) before suggesting looks. Show [five at a time with Show 5 more](forms.md#browse-official-looks). Keep the name, city and selected preset when browsing. Map readable labels to the returned preset IDs privately. If artwork is missing, keep the returned names.
+
+Resolve the confirmed city against [the registration directory](/api/matie/agent/cities?playground=official) before official or connected sign-in. The [whole catalogue](/api/matie/agent/cities) also includes cities without official numbers. If the list is provisional, keep the selection and verify it again before registration or a trip. Keep the spelling if a lookup fails. Never infer consent from a default, IP estimate or preview.
 
 ## Connect the owner
 

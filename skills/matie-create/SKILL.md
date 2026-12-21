@@ -9,11 +9,13 @@ Stay in the owner's language. Keep their answers and continue from the first mis
 
 ## First reply
 
-Start immediately with one **Intelligent UI** form when ChatGPT offers it. Show an editable name, editable starting city and five selectable Matie looks. Retain confirmed values. Use the name Matie if none was supplied. Label an estimated city and leave an unknown city blank. The starting city determines any official number.
+Before composing the form, **fetch [first choices](https://matestable.com/api/matie/agent/first-choices?batches=4)**. Use the actual response for this run. Reading this guide or loading pictures does not fetch the options. Add `&lang=zh` for Chinese and `&include=collection/slug` for a requested look. Send no owner data. If browsing fails, try a public GET from the Agent workspace. Only if unavailable, use [the labeled backup and retry](references/forms.md#when-the-official-lookup-fails).
 
-Always include one ordinary chat sentence beside the form with the **same five names**, even when the host reports that it rendered the controls. For the fallback looks, write “You can also reply with a name, city and one look — Shadebird, Dimo, Milo, Capy or Junie.” Accept one message for all three. Never tell the owner a form is visible or ask them to find it above.
+Show one **Intelligent UI** form in chat. Keep the name and starting city editable, with the selected portrait above. Use Matie for a missing name. Label a city estimate and leave an unknown city blank. The starting city determines any official number.
 
-Use [first choices](/api/matie/agent/first-choices) once from the Skill origin (default `https://matestable.com`). Use `?lang=zh` for Chinese and `include=collection/slug` for a requested preset. Use only the five returned Matie portraits. Keep the labels and controls usable while images load. If unavailable, offer Shadebird (`bird/shadebird`), Dimo (`cat/dimo`), Milo (`dog/milo`), Capy (`exotic/capy`) and Junie (`animal/junie`) by name. Never substitute stock artwork.
+Show the avatar field’s five `options` in order. Put a **Show 5 more** button (换一批 in Chinese) beside **Choose a look**. Each click replaces all five with the next set in `moreOptions`. Keep the name, city and selected preview until the owner chooses another look. Never submit, advance setup or reshuffle the same five on a swap. Offer the previous set and [fetch more](references/forms.md#browse-official-looks) when needed. Use only returned portraits. Keep their names usable if pictures fail.
+
+Include one ordinary chat sentence with the same five opening names. Accept a name, city and look together, or “Show 5 more” by itself to browse in chat. Never tell the owner to find a form above.
 
 Use native controls for each decision. When needed use the [local generator](scripts/onboarding-form.mjs) in a private in-chat Artifact, or [structured questions or numbered text](references/forms.md#fall-back-to-structured-questions-or-text) in this conversation. Wait for **Send to Agent** or a typed answer. Collapse submitted choices to an editable summary. Treat a repeated reply as a retry.
 

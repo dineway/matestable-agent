@@ -4,7 +4,7 @@
     {
       "id": "matie",
       "replyBatch": "identity",
-      "lookup": "/api/matie/agent/first-choices",
+      "lookup": "https://matestable.com/api/matie/agent/first-choices?batches=4",
       "questions": [
         {
           "id": "city",
@@ -25,8 +25,7 @@
           "id": "avatar",
           "title": "What should your Matie look like?",
           "type": "radio",
-          "lookup": "/api/matie/agent/avatars",
-          "help": "Show the five returned portraits and labels, one per collection. Keep the selected value as the preset ID."
+          "help": "Use the avatar field from the first-choices response. Show five options at a time. Show 5 more switches to the next set in moreOptions without submitting or changing the name, city or chosen preset."
         }
       ]
     }

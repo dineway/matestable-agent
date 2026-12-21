@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 
 /** @typedef {{ value: string, label: string, image?: string, detail?: string }} Option */
-/** @typedef {{ id: string, label: string, type: "text" | "textarea" | "email" | "url" | "select" | "radio" | "checklist", required?: boolean, options?: Option[], value?: string, help?: string, maxLength?: number, otherLabel?: string, when?: {field: string, value: string | string[]}, stacked?: boolean }} Field */
+/** @typedef {{ id: string, label: string, type: "text" | "textarea" | "email" | "url" | "select" | "radio" | "checklist", required?: boolean, options?: Option[], moreOptions?: Option[][], source?: "first-choices" | "fallback", value?: string, help?: string, maxLength?: number, otherLabel?: string, when?: {field: string, value: string | string[]}, stacked?: boolean }} Field */
 /** @typedef {{ id: string, lang?: "en" | "zh", title: string, summary?: string[], fields: Field[], allowSkip?: boolean }} OnboardingForm */
 /** @typedef {{ sendFollowUpMessage?: (message: { prompt: string, title: string }) => Promise<unknown>, widgetState?: object, setWidgetState?: (state: object) => Promise<void> }} ChoiceHost */
 
@@ -10,6 +10,15 @@ const identifier = /^[a-z][a-z0-9-]{0,49}$/;
 const fieldTypes = new Set(["text", "textarea", "email", "url", "select", "radio", "checklist"]);
 const otherChoice = "__other__";
 const imageData = /^data:image\/(?:webp|png|jpeg);base64,[a-zA-Z0-9+/]+={0,2}$/;
+const presetId = /^[a-z0-9-]+\/[a-z0-9-]+$/;
+
+function lookSets(field) {
+ const rest = field?.moreOptions ?? [];
+ if (!Array.isArray(rest) || rest.length > 3 || !Array.isArray(field?.options) ||
+     (rest.length && field.options.length !== 5) || rest.some(set => !Array.isArray(set) || set.length !== 5))
+  throw Error("Use up to four sets of five official looks.");
+ return [field.options, ...rest];
+}
 
 /** @param {OnboardingForm} spec */
 function validate(spec, native = false) {
@@ -30,13 +39,14 @@ function validate(spec, native = false) {
   }
   previous.set(field.id, field);
   if (field.type === "select" || field.type === "radio" || field.type === "checklist") {
-   if (!Array.isArray(field.options) || !field.options.length || (spec.id !== "roster" && field.options.length > 32) ||
-       field.options.some(option => !option || typeof option.value !== "string" || !option.value || option.value === otherChoice || typeof option.label !== "string" || !option.label.trim()) ||
-       new Set(field.options.map(option => option.value)).size !== field.options.length)
+   const options = spec.id === "identity" && field.id === "avatar" ? lookSets(field).flat() : field.options;
+   if (!Array.isArray(options) || !options.length || (spec.id !== "roster" && options.length > 32) ||
+       options.some(option => !option || typeof option.value !== "string" || !option.value || option.value === otherChoice || typeof option.label !== "string" || !option.label.trim()) ||
+       new Set(options.map(option => option.value)).size !== options.length)
     throw new Error(`Supply distinct options for ${field.id}.`);
-   if (field.options.some(option => option.image !== undefined && (field.type !== "radio" || typeof option.image !== "string" || !(imageData.test(option.image) || native && spec.id === "identity" && field.id === "avatar" && /^https?:\/\//.test(option.image)))))
+   if (options.some(option => option.image !== undefined && (field.type !== "radio" || typeof option.image !== "string" || !(imageData.test(option.image) || native && spec.id === "identity" && field.id === "avatar" && /^https?:\/\//.test(option.image)))))
     throw new Error("Use embedded PNG, WebP, or JPEG images for radio choices.");
-   if (field.options.some(option => option.detail !== undefined && (field.type !== "radio" || typeof option.detail !== "string")))
+   if (options.some(option => option.detail !== undefined && (field.type !== "radio" || typeof option.detail !== "string")))
     throw new Error("Use text for the effect of a single choice.");
   }
   if (field.maxLength !== undefined && (!Number.isInteger(field.maxLength) || field.maxLength < 1 || field.maxLength > 2000))
@@ -49,12 +59,18 @@ function validate(spec, native = false) {
 
 const labels = {
  en: {
+  more: "Show 5 more", previous: "Previous 5", first: "First 5", keeping: "Keeping {look} until you choose another look.",
+  retry: "Retry official looks", request: "Ask for more looks", ask: "Please fetch more Matie looks from the official first-choices API. Keep this draft open. I haven’t submitted it.",
+  unavailable: "The official looks couldn’t load. These are backup names.",
   edit: "Edit", choose: "Choose an option", send: "Send to Agent", copy: "Copy reply", copied: "Copied. Paste your reply into the Agent chat.",
   manual: "Copy this reply into the Agent chat", skip: "Skip for now", blank: "Enter a value.", tooLong: "Use {limit} characters or fewer.",
   custom: "Your answer", sent: "Check your chat for the reply.", empty: "I haven’t answered this step yet.",
   prompt: "Here are my answers.", skipped: "I’d like to skip this step for now.", clear: "Clear answer", sending: "Sending…",
  },
  zh: {
+  more: "换一批", previous: "上一批", first: "回到首批", keeping: "已保留 {look}，可直接发送或改选。",
+  retry: "重试官网", request: "请 Agent 获取更多", ask: "请从官网 first-choices 接口再取一批 Matie 头像。保留当前草稿，暂不提交。",
+  unavailable: "官网头像暂时无法加载，当前显示备用名字。",
   edit: "修改", choose: "请选择", send: "发送给 Agent", copy: "复制回复", copied: "已复制，请粘贴到 Agent 对话。",
   manual: "将这条回复复制到 Agent 对话", skip: "暂时跳过", blank: "请输入内容。", tooLong: "请将内容缩短到 {limit} 个字符以内。",
   custom: "你的答案", sent: "请在对话中查看回复。", empty: "这一步我暂时没有要补充的。",
@@ -82,14 +98,30 @@ function renderField(field, rootId, copy, interview) {
   const radio = field.type === "radio";
   const portraits = radio && field.id === "avatar" && !otherLabel;
   const choices = otherLabel ? [...field.options, { value: otherChoice, label: otherLabel }] : field.options;
-  const options = choices.map(option => {
+  const renderOptions = choices => choices.map(option => {
    const detail = option.detail ? ` data-detail="${textEscape(option.detail)}"` : "";
    const control = `<input class="form-check-input" type="${radio ? "radio" : "checkbox"}" name="${name}" value="${textEscape(option.value)}"${detail}${required}${radio && option.value === field.value ? " checked" : ""}>`;
    const image = option.image ? `<img alt="" class="matie-choice-image" src="${textEscape(option.image)}">` : "";
    if (portraits) return `<label class="matie-look cursor-interaction">${image}<span class="text-small" data-option>${textEscape(option.label)}</span>${control}</label>`;
    return `<label class="form-check">${control}${image}<span class="form-check-label" data-option>${textEscape(option.label)}</span></label>`;
   }).join("");
-  const layout = portraits ? "matie-looks" : radio && !otherLabel && !field.stacked ? "viz-row" : "matie-options";
+  if (portraits) {
+   const sets = lookSets(field);
+   const multiple = sets.length > 1;
+   const browse = multiple ? `<span class="matie-browse">
+    <button type="button" class="btn btn-ghost" data-previous hidden>${copy.previous}</button>
+    <button type="button" class="btn btn-ghost" data-more><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/></svg><span>${copy.more}</span><span hidden>${copy.first}</span></button>
+   </span>` : "";
+   const pages = sets.map((set, i) => `<div class="matie-looks" data-look-set="${i}"${i ? " hidden" : ""}>${renderOptions(set)}</div>`).join("");
+   const request = multiple || field.source ? `<button type="button" class="btn btn-ghost" data-action="refresh" data-request="${textEscape(copy.ask)}"${multiple ? " hidden" : ""}>${field.source === "fallback" ? copy.retry : copy.request}</button>` : "";
+   return `<fieldset class="matie-choice-field" ${fieldAttributes}${helpAttr} aria-labelledby="${id}-title">
+    <legend class="matie-look-title"><span><span id="${id}-title">${label}</span>${browse}</span></legend>
+    ${pages}${help}
+    <div class="matie-look-note"><p class="text-small" data-keeping="${copy.keeping}" aria-live="polite"></p>${request}</div>
+   </fieldset>`;
+  }
+  const options = renderOptions(choices);
+  const layout = radio && !otherLabel && !field.stacked ? "viz-row" : "matie-options";
   const detail = choices.some(option => option.detail) ? '<p class="text-small" data-effect aria-live="polite"></p>' : "";
   const clear = radio && !field.required ? `<button type="button" class="btn btn-ghost" data-clear hidden>${copy.clear}</button>` : "";
   const edit = interview ? `<button type="button" class="matie-edit btn btn-ghost" data-edit hidden><span data-answer></span>${copy.edit}</button>` : "";
@@ -116,7 +148,7 @@ function connectForm(rootId) {
  const form = root.querySelector("form");
  const fields = [...form.querySelectorAll("[data-field]")];
  const buttons = [...form.querySelectorAll("button[data-action]")];
- const sendButton = buttons[0];
+ const sendButton = form.querySelector('[data-action="submit"]');
  const amend = root.querySelector("[data-amend]");
  const controls = form.querySelector(".matie-choice-fields");
  const actions = form.querySelector(".viz-row");
@@ -163,10 +195,13 @@ function connectForm(rootId) {
    let prefix = "";
    if (checked[0]?.name === "avatar") {
     const looks = [...field.querySelectorAll("input")];
-    if (looks.filter(look => label(look) === value).length > 1)
-     prefix = String.fromCharCode(65 + looks.indexOf(checked[0])) + ". ";
+    if (looks.filter(look => label(look) === value).length > 1) {
+     const index = looks.indexOf(checked[0]);
+     const set = looks.length > 5 ? String(Math.floor(index / 5) + 1) : "";
+     prefix = set + String.fromCharCode(65 + index % 5) + ". ";
+    }
    }
-   const question = field.querySelector("legend")?.textContent ?? field.dataset.label;
+   const question = field.dataset.label;
    answers.push(`- ${question} — ${prefix}${value.replaceAll("\n", "\n  ")}`);
   }
   return answers;
@@ -208,10 +243,27 @@ function connectForm(rootId) {
   const name = form.querySelector('input[name="name"]');
   const city = form.querySelector('input[name="city"]');
   const looks = [...form.querySelectorAll('input[name="avatar"]')];
+  const sets = [...form.querySelectorAll("[data-look-set]")];
+  const more = form.querySelector("[data-more]");
+  const previous = form.querySelector("[data-previous]");
+  const request = form.querySelector('[data-action="refresh"]');
+  const keeping = form.querySelector("[data-keeping]");
+  let page = Math.max(0, sets.findIndex(set => set.querySelector("input:checked")));
   const portrait = preview.querySelector("img");
   const touched = new Set();
   const draw = () => {
    const look = looks.find(input => input.checked);
+   if (more) {
+    sets.forEach((set, i) => { set.hidden = i !== page; });
+    previous.hidden = page === 0;
+    const last = page === sets.length - 1;
+    request.hidden = !last;
+    more.querySelector("span").hidden = last;
+    more.lastElementChild.hidden = !last;
+    const offPage = look && !sets[page].contains(look);
+    const note = offPage ? keeping.dataset.keeping.replace("{look}", label(look)) : "";
+    if (keeping.textContent !== note) keeping.textContent = note;
+   }
    const src = look?.closest("label").querySelector("img")?.src;
    portrait.hidden = !src;
    if (src && portrait.src !== src) portrait.src = src;
@@ -232,14 +284,24 @@ function connectForm(rootId) {
    }
    const saved = looks.find(input => input.value === draft.avatar);
    if (saved && !touched.has("avatar")) saved.checked = true;
+   if (!touched.has("page") && Number.isInteger(draft.page) && sets[draft.page]) page = draft.page;
   };
   const save = async () => {
-   const privateContent = { id: root.dataset.draft, name: name.value, city: city.value, avatar: looks.find(input => input.checked)?.value ?? null };
+   const privateContent = { id: root.dataset.draft, name: name.value, city: city.value, avatar: looks.find(input => input.checked)?.value ?? null, ...(more && { page }) };
    try { await host()?.setWidgetState?.({ modelContent: null, privateContent }); }
    catch { /* Private state is optional. The form remains editable in this reply. */ }
   };
   restore(host()?.widgetState);
   draw();
+  const browse = delta => {
+   touched.add("page");
+   page = (page + delta + sets.length) % sets.length;
+   draw();
+   if (delta < 0 && !page) more.focus();
+   void save();
+  };
+  more?.addEventListener("click", () => browse(1));
+  previous?.addEventListener("click", () => browse(-1));
   for (const image of form.querySelectorAll(".matie-look img")) {
    const missing = () => { image.remove(); draw(); };
    if (image.complete && !image.naturalWidth) missing();
@@ -251,6 +313,7 @@ function connectForm(rootId) {
   });
   form.addEventListener("input", event => {
    touched.add(event.target.name);
+   if (event.target.name === "avatar") touched.add("page");
    draw();
    if (!event.isComposing) void save();
   });
@@ -317,7 +380,7 @@ function connectForm(rootId) {
   if (!answers) return;
   const reply = action === "skip" ? root.dataset.skipped
    : answers.length ? [root.dataset.prompt, answers.join("\n")].join("\n\n") : root.dataset.empty;
-  const prompt = title + "\n\n" + reply;
+  const prompt = action === "refresh" ? button.dataset.request : title + "\n\n" + reply;
   const submitted = revision;
   const actionTitle = button.textContent.trim();
   manual.hidden = true;
@@ -331,8 +394,10 @@ function connectForm(rootId) {
     await client.sendFollowUpMessage({ prompt, title: actionTitle });
     if (submitted === revision) {
      status.textContent = root.dataset.sent;
-     showSubmitted(true);
-     amend.focus();
+     if (action !== "refresh") {
+      showSubmitted(true);
+      amend.focus();
+     }
     }
    } else {
     await navigator.clipboard.writeText(prompt);
@@ -393,74 +458,100 @@ const css = `
 .matie-onboarding-form .matie-summary { margin-block-end: .75rem; }
 .matie-onboarding-form [data-manual] { margin-block-start: .75rem; }
 .matie-onboarding-form :is([role=status], [data-effect]):empty, .matie-onboarding-form [hidden] { display: none; }
+.matie-look-title { width: 100%; padding: 0; }
+.matie-look-title > span, .matie-look-note, .matie-browse { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
+.matie-look-title > span, .matie-look-note { justify-content: space-between; }
+.matie-look-note:not(:has(p:not(:empty), button:not([hidden]))) { display: none; }
+.matie-browse, .matie-look-note button { margin-inline-start: auto; }
+.matie-browse .btn, .matie-look-note .btn { display: inline-flex; gap: .35rem; align-items: center; min-block-size: 2.4rem; padding-inline: .55rem; font-size: var(--font-size-sm, .9rem); }
+.matie-browse [data-more] { background: var(--secondary, ButtonFace); color: var(--secondary-foreground, ButtonText); }
+.matie-browse [data-more]:hover { background: var(--accent, ButtonFace); }
+.matie-look-note p:empty { display: none; }
 .matie-looks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .4rem; }
-.matie-look { display: grid; justify-items: center; align-items: center; gap: .35rem; border-radius: .75rem; padding: .55rem .15rem .85rem; text-align: center; }
+.matie-look { display: grid; min-width: 0; grid-row: span 3; grid-template-rows: subgrid; justify-items: center; align-items: center; gap: .35rem; border-radius: .75rem; padding: .55rem .15rem .85rem; text-align: center; }
+.matie-look [data-option] { grid-row: 2; max-width: 100%; }
 .matie-look:has(:checked) { background: var(--accent, ButtonFace); }
 .matie-look:has(:focus-visible) { outline: 2px solid var(--ring, Highlight); }
 .matie-choice-image { display: block; inline-size: min(100%, 4rem); aspect-ratio: 1; object-fit: contain; }
-.matie-look input { align-self: end; }
+.matie-look input { grid-row: 3; align-self: end; }
 @container (width >= 40rem) {
  .matie-choice-fields--taste { grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
  .matie-choice-fields--taste fieldset:nth-child(3 of :not([hidden])) { grid-column: 1 / -1; }
 }
-@container (width < 32rem) {
- .matie-looks { gap: .2rem; }
- .matie-look:has(img) [data-option] { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+@container (width < 27rem) {
+ .matie-looks { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .2rem; }
+ .matie-look { grid-column: span 2; }
+ .matie-look:nth-child(4) { grid-column: 2 / span 2; }
+ .matie-browse .btn { min-block-size: 44px; }
 }
 @container (width < 18rem) {
  .matie-choice-fields--identity { grid-template-columns: minmax(0, 1fr); }
- .matie-looks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 `.trim();
 
-function offlineIdentity(origin,lang) {
+function offlineIdentity(lang) {
  const zh=lang==="zh";
  const presets=[["bird/shadebird","Shadebird"],["cat/dimo","Dimo"],["dog/milo","Milo"],["exotic/capy","Capy"],["animal/junie","Junie"]];
  return {id:"identity",lang,title:zh?"创建你的 Matie":"Create your Matie",fields:[
   {id:"city",type:"text",label:zh?"出发城市":"Starting city",required:true,maxLength:100},
   {id:"name",type:"text",label:zh?"名字":"Matie name",required:true,maxLength:60,value:"Matie"},
-  {id:"avatar",type:"radio",label:zh?"选择形象":"Choose a look",required:true,
-   options:presets.map(([value,label])=>({value,label,image:new URL("/images/matie/avatar/"+value+"/avatar.webp",origin).href}))},
+  {id:"avatar",type:"radio",label:zh?"选择形象":"Choose a look",required:true,source:"fallback",help:labels[zh?"zh":"en"].unavailable,
+   options:presets.map(([value,label])=>({value,label}))},
  ]};
 }
 
 // Fetch only public choices. Names, city overrides and answers stay in the Agent workspace.
-export async function identityForm({ origin, lang = "en", avatar, name, city, batch }, { embedPortraits = true } = {}) {
+export async function identityForm({ origin = "https://matestable.com", lang = "en", avatar, name, city, batch, exclude = [] }, { embedPortraits = true } = {}) {
  const base = new URL(origin);
  if (base.href !== base.origin + "/" || (base.protocol !== "https:" && !(base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))))
   throw Error("Use the official HTTPS origin or a local development origin.");
  const url = new URL("/api/matie/agent/first-choices", base);
  url.searchParams.set("lang", lang === "zh" ? "zh" : "en");
+ url.searchParams.set("batches", "4");
  if (avatar) {
-  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(avatar)) throw Error("Use a public collection/slug for the look.");
+  if (!presetId.test(avatar)) throw Error("Use a public collection/slug for the look.");
   url.searchParams.set("include", avatar);
  }
- let spec = batch && structuredClone(batch);
- if (!spec) {
-  const result = await fetch(url, {redirect:"error",signal:AbortSignal.timeout(4000)}).catch(()=>null);
+ if (!Array.isArray(exclude) || exclude.length > 5 || exclude.some(id => typeof id !== "string" || !presetId.test(id)))
+  throw Error("Exclude only the last five public preset IDs.");
+ if (exclude.length) url.searchParams.set("exclude", exclude.join(","));
+ let spec = batch && batch.fields?.[2]?.source !== "fallback" && structuredClone(batch);
+ for (let attempt = 0; !spec && attempt < 2; attempt++) {
+  const result = await fetch(url, { cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(4000) }).catch(() => null);
   if (result?.ok) spec = await result.json().catch(()=>null);
-  if (!spec) spec = offlineIdentity(base,lang);
+  else if (result && result.status < 500) break;
  }
+ const offline = !spec;
+ if (offline) spec = offlineIdentity(lang);
  const [start, pet, look] = spec.fields ?? [];
  if (spec.id !== "identity" || spec.fields?.length !== 3 || start?.id !== "city" || pet?.id !== "name" || look?.id !== "avatar" || !Array.isArray(look.options) || look.options.length !== 5)
   throw Error("Expected the starting city, name and five available looks.");
  if (city !== undefined) { start.value = city; delete start.help; }
  if (name !== undefined) pet.value = name;
- if (avatar && look.options.some(option => option.value === avatar)) look.value = avatar;
+ const sets = lookSets(look);
+ if (avatar && sets.flat().some(option => option.value === avatar)) look.value = avatar;
  else if (avatar) delete look.value;
- look.options = await Promise.all(look.options.map(async ({ value, label, image }) => {
-  const portrait = new URL("/images/matie/avatar/" + value + "/avatar.webp", base);
-  if (!/^[a-z0-9-]+\/[a-z0-9-]+$/.test(value) || image !== portrait.href) throw Error("Invalid avatar choice.");
-  if (!embedPortraits) return { value, label, image };
+ if (offline) return spec;
+ look.source = "first-choices";
+ validate(spec, true);
+ for (const { value, image } of sets.flat()) {
+  if (!presetId.test(value) || image !== new URL("/images/matie/avatar/" + value + "/avatar.webp", base).href)
+   throw Error("Invalid avatar choice.");
+ }
+ if (!embedPortraits) return spec;
+ const embed = async ({ value, label, image }) => {
   try {
-   const response = await fetch(portrait, { redirect: "error", signal: AbortSignal.timeout(2500) });
+   const response = await fetch(new URL(image), { credentials: "omit", redirect: "error", signal: AbortSignal.timeout(3500) });
    if (response.ok && response.headers.get("content-type")?.startsWith("image/webp")) {
     const bytes = Buffer.from(await response.arrayBuffer());
     if (bytes.length && bytes.length <= 120000) return { value, label, image: "data:image/webp;base64," + bytes.toString("base64") };
    }
   } catch { /* A missing picture leaves a usable named choice. */ }
   return { value, label };
- }));
+ };
+ const [first, ...more] = await Promise.all(sets.map(set => Promise.all(set.map(embed))));
+ look.options = first;
+ if (more.length) look.moreOptions = more;
  return spec;
 }
 

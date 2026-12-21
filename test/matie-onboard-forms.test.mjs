@@ -108,7 +108,7 @@ test("the identity renderer makes a single public lookup, keeps owner overrides 
  });
  const spec = await identityForm({ origin, avatar: "kawaii/skillbit", lang: "zh", name: "Owner choice", city: "Melbourne" });
  assert.equal(requests.length, 6);
- assert.equal(requests[0], origin + "/api/matie/agent/first-choices?lang=zh&include=kawaii%2Fskillbit");
+ assert.equal(requests[0], origin + "/api/matie/agent/first-choices?lang=zh&batches=4&include=kawaii%2Fskillbit");
  assert.doesNotMatch(requests.join("\n"), /Owner|Melbourne/);
  assert.equal(spec.fields[0].value, "Melbourne");
  assert.equal(spec.fields[0].help, undefined);
@@ -128,6 +128,126 @@ test("the identity renderer makes a single public lookup, keeps owner overrides 
  options[0].image = "https://other.example/portrait.webp";
  await assert.rejects(identityForm({ origin }), /Invalid avatar/);
  assert.ok(requests.every(url => new URL(url).origin === origin));
+});
+
+function identitySets() {
+ const spec = structuredClone(identity);
+ const group = index => ["dog", "bird", "cat", "animal", "exotic"].map((collection, i) => {
+  const value = `${collection}/pet-${index}`;
+  return { value, label: `Look ${index}-${i}`, image: `https://matestable.com/images/matie/avatar/${value}/avatar.webp` };
+ });
+ Object.assign(spec.fields[2], { options: group(1), moreOptions: [group(2), group(3), group(4)], value: "dog/pet-1" });
+ return spec;
+}
+
+test("switching sets never submits and preserves the draft, chosen look and current set across edits", async t => {
+ const calls = [];
+ t.mock.method(globalThis, "fetch", async (url, init) => {
+  calls.push(url.href);
+  assert.equal(init.credentials, "omit");
+  if (url.pathname.endsWith("/first-choices")) return Response.json(identitySets());
+  return new Response(new Uint8Array([1,2,3]), {headers:{"content-type":"image/webp"}});
+ });
+ const spec = await identityForm({ name: "Private name", city: "Perth" });
+ assert.equal(calls.length, 21);
+ assert.equal(calls[0], "https://matestable.com/api/matie/agent/first-choices?lang=en&batches=4");
+ assert.doesNotMatch(calls.join(" "), /Private|Perth/);
+ const form = renderOnboardingForm(spec);
+ assert.doesNotMatch(form.html, /https?:\/\/|fetch\(|XMLHttpRequest|localStorage|sessionStorage/);
+ const ui = mount(t, form);
+ const visible = ui => [...ui.find("form").querySelectorAll("[data-look-set]:not([hidden]) input")].map(r => r.value);
+ const first = visible(ui);
+ assert.equal(first.length, 5);
+ assert.equal(ui.find("[data-previous]").hidden, true);
+ ui.fill("[name=city]", "");
+ ui.find("[data-more]").click();
+ assert.equal(ui.find("[name=city]").value, "");
+ assert.equal(visible(ui).length, 5);
+ assert.ok(visible(ui).every(id => !first.includes(id)));
+ assert.match(ui.find("[data-keeping]").textContent, /Look 1-0/);
+ ui.fill("[name=city]", "Dunedin");
+ ui.fill("[name=name]", "Butter");
+ ui.pick("avatar", "bird/pet-2");
+ assert.equal(ui.find("[data-keeping]").textContent, "");
+ ui.find("[data-more]").click();
+ assert.equal(ui.find("[data-preview] p").textContent, "Look 2-1 · Dunedin");
+ assert.deepEqual(ui.replies, []);
+ const state = ui.snapshots.at(-1);
+ assert.equal(state.modelContent, null);
+ assert.equal(state.privateContent.page, 2);
+ assert.doesNotMatch(JSON.stringify(state), /data:image|moreOptions/);
+ const resumed = mount(t, form, {host: {widgetState: state}});
+ assert.deepEqual(visible(resumed), visible(ui));
+ assert.equal(resumed.find("[name=name]").value, "Butter");
+ assert.equal(resumed.find("[name=city]").value, "Dunedin");
+ resumed.find("[data-previous]").click();
+ assert.equal(resumed.find("[data-look-set]:not([hidden]) :checked").value, "bird/pet-2");
+ resumed.globals(state);
+ assert.equal(visible(resumed)[0], "dog/pet-2");
+ resumed.find("[data-more]").click();
+ await resumed.submit();
+ assert.match(resumed.replies[0], /City — Dunedin\n- Name — Butter\n- Look — Look 2-1$/);
+ assert.doesNotMatch(resumed.replies[0], /more|Previous|pet-2/);
+ resumed.find("[data-amend]").click();
+ resumed.find("[data-more]").click();
+ assert.equal(resumed.find("[data-action=refresh]").hidden, false);
+ assert.equal(resumed.find("[data-more] span:not([hidden])").textContent, "First 5");
+ await resumed.submit("refresh");
+ assert.match(resumed.replies[1], /first-choices/);
+ assert.doesNotMatch(resumed.replies[1], /Dunedin|Butter|Look 2-1/);
+ assert.equal(resumed.find(".matie-choice-fields").hidden, false);
+ assert.equal(resumed.find("[name=name]").value, "Butter");
+ resumed.find("[data-more]").click();
+ assert.deepEqual(visible(resumed), first);
+ assert.equal(resumed.find("[data-action=refresh]").hidden, true);
+ assert.equal(calls.length, 21);
+});
+
+test("retry uses only public look IDs, marks backups only when needed and keeps the form editable", async t => {
+ const urls = [];
+ t.mock.method(globalThis, "fetch", async url => {
+  urls.push(url);
+  return urls.length === 4 ? Response.json(identitySets()) : new Response(null, {status: 503});
+ });
+ const input = { name: "Aya", city: "Brisbane", avatar: "dog/milo", lang: "zh" };
+ const backup = await identityForm(input);
+ assert.equal(urls.length, 2);
+ assert.equal(backup.fields[2].source, "fallback");
+ assert.equal(backup.fields[2].value, "dog/milo");
+ const ui = mount(t, renderOnboardingForm(backup));
+ assert.match(ui.find("[data-field=avatar]").textContent, /备用名字/);
+ assert.equal(ui.find("[data-action=refresh]").textContent, "重试官网");
+ assert.equal(ui.find("[data-more]"), null);
+ await ui.submit("refresh");
+ assert.match(ui.replies[0], /first-choices/);
+ assert.doesNotMatch(ui.replies[0], /Aya|Brisbane|Milo/);
+ assert.equal(ui.find("[name=city]").value, "Brisbane");
+ assert.equal(ui.find("[data-amend]").hidden, true);
+ const exclude = backup.fields[2].options.map(option => option.value);
+ const live = await identityForm({ ...input, avatar: undefined, exclude, batch: backup }, {embedPortraits:false});
+ assert.equal(live.fields[2].source, "first-choices");
+ assert.equal(live.fields[2].moreOptions.length, 3);
+ assert.equal(urls.length, 4);
+ assert.equal(urls.at(-1).searchParams.get("exclude"), exclude.join(","));
+ assert.doesNotMatch(urls.join("|"), /Brisbane|Aya/);
+ await assert.rejects(identityForm({exclude:["email@example.test"]}), /public preset/);
+ assert.equal(urls.length, 4);
+});
+
+test("validate every later set before using a single image and preserve the public response", async t => {
+ t.mock.method(globalThis, "fetch", async () => { throw Error("Unexpected network access"); });
+ const batch = identitySets();
+ const look = batch.fields[2];
+ const retained = await identityForm({ batch }, {embedPortraits:false});
+ assert.deepEqual(retained.fields[2].moreOptions, look.moreOptions);
+ assert.equal(look.source, undefined);
+ look.moreOptions[2][4].image = "https://other.example/a.webp";
+ await assert.rejects(identityForm({batch}), /Invalid avatar/);
+ look.moreOptions[2][4] = look.options[0];
+ await assert.rejects(identityForm({batch}), /distinct/);
+ look.moreOptions[2].pop();
+ await assert.rejects(identityForm({batch}), /sets of five/);
+ assert.equal(globalThis.fetch.mock.callCount(), 0);
 });
 
 test("a destination reveals only its required choices and can be submitted with sign-in", async t => {
