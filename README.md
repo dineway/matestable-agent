@@ -63,7 +63,7 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-Both Playground starters pin client 0.3.5, server 0.3.1 and contracts 0.3.0 from npm. Their
+Both Playground starters pin client 0.3.6, server 0.3.2 and contracts 0.3.0 from npm. Their
 [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
 records the verified download URLs and integrity checks. The chat workflow
 uses the Skills directly and needs no package installation.
@@ -71,7 +71,7 @@ uses the Skills directly and needs no package installation.
 For a custom Playground deployment, run this in the site project.
 
 ```sh
-npm install --save-exact @matestable/matie-contracts@0.3.0 @matestable/matie-client-sdk@0.3.5 @matestable/matie-server-sdk@0.3.1
+npm install --save-exact @matestable/matie-contracts@0.3.0 @matestable/matie-client-sdk@0.3.6 @matestable/matie-server-sdk@0.3.2
 ```
 
 | npm | Source and usage |

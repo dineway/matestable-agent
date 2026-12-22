@@ -1,5 +1,12 @@
 # Changelog
 
+## Client SDK 0.3.6 and server SDK 0.3.2
+
+- Keep the character visible when a fast throw pulls the pendant toward a screen edge. Dragging also respects reduced motion.
+- Prepare the public Takeaway menu while the Playground is idle. Data saver and slow connections skip automatic loading. Opening Takeaway still checks the owner's current wallet and orders.
+- Load shared browser code together in both Astro starters. The independent Playground checks available features alongside the owner's settings and makes fewer sequential reads when opening the wallet.
+- Both starters retain contracts 0.3.0. Existing Sites can upgrade in place without a database migration. Rebuild and deploy the upgraded Site to apply the changes.
+
 ## Client SDK 0.3.3
 
 - Keep the nameplate above the hanging Matie on short screens and separate trip updates from the controls. Both starters use the new client. No data migration is needed.
