@@ -75,7 +75,7 @@
     "src/styles.css",
     "theme.css",
     "tsconfig.json",
-    "vendor/matestable-matie-client-sdk-0.3.9.tgz",
+    "vendor/matestable-matie-client-sdk-0.3.10.tgz",
     "vendor/matestable-matie-contracts-0.3.0.tgz",
     "vendor/matestable-matie-server-sdk-0.3.4.tgz",
     "worker/chat.ts",

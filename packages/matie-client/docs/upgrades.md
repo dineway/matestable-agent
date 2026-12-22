@@ -13,10 +13,11 @@ Worker handler.
 ## Update prompts in ChatGPT Sites
 
 The independent and connected starters check the published SDK set after the
-owner opens the Playground. A notice at the bottom right copies an upgrade
-prompt for ChatGPT. If the browser blocks copying, select the text and copy it
-manually. The notice is hidden for visitors and when the installed set is
-current. Dismissing a release hides it in that tab until another version arrives.
+owner opens the Playground. Select **Update available** in the bottom right
+to copy the prompt. A check mark and a brief message confirm success.
+Paste the prompt in ChatGPT and send it. If copying is blocked, enable
+clipboard access or open the Site in its own tab and try again.
+Visitors and up-to-date Sites see no notice.
 
 When an owner sends the prompt, resolve the exact Site URL and confirm its
 existing audience, source revision and template type. Use its recorded

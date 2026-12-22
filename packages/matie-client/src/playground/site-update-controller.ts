@@ -22,64 +22,67 @@ async function check(signal: AbortSignal) {
  return available;
 }
 
+// Some embedded Sites expose the user-initiated copy event but not async clipboard access.
+async function copyPrompt(text: string) {
+ try {
+  await navigator.clipboard.writeText(text);
+  return true;
+ } catch {
+  let written = false;
+  const onCopy = (event: ClipboardEvent) => {
+   if (!event.clipboardData) return;
+   event.clipboardData.setData("text/plain", text);
+   event.preventDefault();
+   written = true;
+  };
+  document.addEventListener("copy", onCopy, { once: true });
+  try { return document.execCommand("copy") && written; }
+  catch { return false; }
+  finally { document.removeEventListener("copy", onCopy); }
+ }
+}
+
 class MatieSiteUpdate extends HTMLElement {
  private lifecycle?: AbortController;
  connectedCallback() {
   this.lifecycle?.abort();
   const { signal } = this.lifecycle = new AbortController();
-  const copy = this.querySelector<HTMLButtonElement>("[data-copy-update]")!;
-  const title = this.querySelector<HTMLElement>("[data-update-title]")!;
-  const version = this.querySelector<HTMLElement>("[data-update-version]")!;
-  const action = this.querySelector<HTMLElement>("[data-update-action]")!;
-  const manual = this.querySelector<HTMLTextAreaElement>("textarea")!;
-  const storageKey = "matie:declined-update";
-  let busy = false, dismissed = "";
+  const button = this.querySelector<HTMLButtonElement>("[data-copy-update]")!;
+  const tip = this.querySelector<HTMLElement>("[role=status]")!;
+  let busy = false, copying = false, timer = 0, clearTip = 0;
   const refresh = async () => {
    if (signal.aborted || document.hidden || busy) return;
    busy = true;
    try {
     const next = await check(signal);
     if (signal.aborted) return;
-    try { dismissed = sessionStorage.getItem(storageKey) ?? ""; } catch {}
-    this.hidden = !next || next === dismissed;
-    if (version.textContent !== next) {
-     version.textContent = next;
-     title.textContent = "SDK update available";
-     action.textContent = "Copy upgrade prompt for ChatGPT";
-     manual.hidden = true;
-    }
+    this.hidden = !next;
+    button.setAttribute("aria-label", "Update available. Copy upgrade prompt for ChatGPT. " + next);
    } catch { /* A release check must never interrupt the game. */ }
    finally { busy = false; }
   };
-  copy.addEventListener("click", async () => {
-   const text = upgradePrompt(location.origin, this.hasAttribute("data-connected"));
-   try {
-    await navigator.clipboard.writeText(text);
-    manual.hidden = true;
-    title.textContent = "Upgrade prompt copied";
-    action.textContent = "Paste it into ChatGPT and send it.";
-   } catch {
-    title.textContent = "Copy the prompt below";
-    action.textContent = "Paste it into ChatGPT and send it.";
-    manual.value = text;
-    manual.hidden = false;
-    manual.focus({ preventScroll: true });
-    manual.select();
-    manual.scrollTop = 0;
-   }
+  const reset = () => {
+   clearTimeout(clearTip);
+   tip.textContent = "";
+   button.removeAttribute("data-copied");
+  };
+  button.addEventListener("click", async () => {
+   if (copying) return;
+   copying = true;
+   const copied = await copyPrompt(upgradePrompt(location.origin, this.hasAttribute("data-connected")));
+   copying = false;
+   if (signal.aborted) return;
+   reset();
+   button.toggleAttribute("data-copied", copied);
+   tip.textContent = copied ? "Copied. Paste into ChatGPT." : "Copy blocked. Try a new tab.";
+   clearTip = window.setTimeout(reset, 3500);
   }, { signal });
-  this.querySelector("[data-dismiss-update]")!.addEventListener("click", () => {
-   this.hidden = true;
-   dismissed = version.textContent ?? "";
-   try { sessionStorage.setItem(storageKey, dismissed); } catch {}
-  }, { signal });
-  let timer = 0;
   const initial = window.setTimeout(() => {
    void refresh();
    timer = window.setInterval(refresh, checkInterval);
   }, 2500);
   document.addEventListener("visibilitychange", refresh, { signal });
-  signal.addEventListener("abort", () => { clearTimeout(initial); clearInterval(timer); }, { once: true });
+  signal.addEventListener("abort", () => { clearTimeout(initial); clearInterval(timer); reset(); }, { once: true });
  }
  disconnectedCallback() { this.lifecycle?.abort(); }
 }
