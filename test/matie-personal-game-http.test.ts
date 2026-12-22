@@ -27,7 +27,8 @@ test("HTTP and MCP use one independent world while visitors and foreign origins 
   const diary = await personalRequest(request(`travel/trips/${departure.tripId}/diary`), context);
   const savedDiary = await diary.json(); assert.ok(travelDiarySchema.safeParse(savedDiary).success); assert.equal(savedDiary.trip.stage, "completed");
   for (const userId of [null, "visitor"]) {
-   assert.equal((await personalRequest(request("travel/state"), { ...context, userId })).status, userId ? 403 : 401);
+   for (const path of ["travel/state", "travel/takeaway", "travel/takeaway-game"])
+    assert.equal((await personalRequest(request(path), { ...context, userId })).status, userId ? 403 : 401, path);
    assert.equal((await personalRequest(request("travel/start", bag()), { ...context, userId })).status, userId ? 403 : 401);
    assert.equal((await personalMcp(rpc("matie_game_depart", bag()), { ...context, userId })).status, userId ? 403 : 401);
   }

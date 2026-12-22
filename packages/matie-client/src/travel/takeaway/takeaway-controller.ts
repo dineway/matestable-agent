@@ -12,6 +12,9 @@ type Screen = keyof typeof titles;
 const plural = (n: number, one: string, many = one + "s") => n + " " + (n === 1 ? one : many);
 const dishes = (order: Receipt) => order.items.map(item => item.dish + (item.quantity > 1 ? " × " + item.quantity : "")).join(" · ");
 const date = (order: Receipt) => new Date(order.placed).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const menuLifetime = 120_000;
+// Travel refreshes replace the dialog. Retain only the public home menu for this Playground.
+const homeMenus = new WeakMap<Element, { scope: string; city: string; page: TakeawayMenu; at: number }>();
 
 export class MatieTakeaway extends HTMLElement {
  private scope = "";
@@ -26,6 +29,7 @@ export class MatieTakeaway extends HTMLElement {
  private orders!: TakeawayState;
  private rows!: MenuRows;
  private opener!: HTMLButtonElement;
+ private playground!: Element;
  private lifecycle?: AbortController;
  private loading?: AbortController;
  private stopTracking?: () => void;
@@ -53,18 +57,31 @@ export class MatieTakeaway extends HTMLElement {
   const { signal } = this.lifecycle;
   const environment = browserEnvironment(this);
   this.scope = "matie-takeaway:v1:" + environment.draftScope;
-  this.opener = this.closest("matie-travel-playground")!.querySelector("[data-open-takeaway]")!;
+  this.playground = this.closest("matie-travel-playground")!;
+  this.opener = this.playground.querySelector("[data-open-takeaway]")!;
   this.rows = new MenuRows(this, environment.apiBase === "/api/mate/matie/");
   this.table = new TakeawayTable(this, this.rows);
   this.orders = readOrders(this.scope);
   this.badge();
-  // Start only the public menu on intent. Wallet and order reads wait for the dialog.
+  // Touch screens often have no hover time. Wallet and order reads still wait for a tap.
   const previewMenu = () => {
-   if (!this.orders.delivery && !this.loading && !this.menu && !this.dialog.open && !this.search.value)
+   if (!signal.aborted && !this.orders.delivery && !this.loading && !this.menu && !this.dialog.open && !this.search.value)
     void this.load(this.city.value || this.dataset.city);
   };
-  this.opener.addEventListener("pointerenter", previewMenu, { signal, once: true });
-  this.opener.addEventListener("focus", previewMenu, { signal, once: true });
+  for (const type of ["pointerenter", "pointerdown", "focus"]) this.opener.addEventListener(type, previewMenu, { signal, once: true });
+  const connection = (window.navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (!connection?.saveData && !connection?.effectiveType?.includes("2g") && !this.hasAttribute("data-open")) {
+   const warm = () => {
+    if (!document.hidden && this.opener.getClientRects().length && !this.playground.querySelector("dialog[open]")) previewMenu();
+   };
+   if (window.requestIdleCallback) {
+    const idle = window.requestIdleCallback(warm, { timeout: 900 });
+    signal.addEventListener("abort", () => window.cancelIdleCallback(idle), { once: true });
+   } else {
+    const timeout = window.setTimeout(warm, 250);
+    signal.addEventListener("abort", () => clearTimeout(timeout), { once: true });
+   }
+  }
   this.addEventListener("click", event => {
    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-action]") : null;
    if (event.target instanceof Element && event.target.closest("[data-gift]")) {
@@ -118,6 +135,7 @@ export class MatieTakeaway extends HTMLElement {
   this.lifecycle?.abort();
   this.refresh?.abort();
   this.loading?.abort();
+  this.loading = undefined;
   this.stopTracking?.();
   clearTimeout(this.badgeTimer);
   clearTimeout(this.toastTimer);
@@ -204,7 +222,7 @@ export class MatieTakeaway extends HTMLElement {
 
  private browse() {
   this.show("market");
-  if (!this.loading && (!this.menu || Date.now() - this.fetchedAt > 120_000)) void this.load(this.city.value || this.dataset.city, this.search.value.trim());
+  if (!this.loading && (!this.menu || Date.now() - this.fetchedAt > menuLifetime)) void this.load(this.city.value || this.dataset.city, this.search.value.trim());
  }
 
  private visible() {
@@ -264,14 +282,18 @@ export class MatieTakeaway extends HTMLElement {
   this.list();
   try {
    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]);
-   const page = await browserClient(this).request<TakeawayMenu>("travel/takeaway/?" + params.toString().replaceAll("+", "%20").replaceAll("*", "%2A").replaceAll(".", "%2E"), undefined, signal);
+   const home = !offset && !query && city === (this.dataset.city ?? "");
+   const cached = home ? homeMenus.get(this.playground) : undefined;
+   const fresh = cached && cached.city === city && cached.scope === this.scope && Date.now() - cached.at <= menuLifetime ? cached : undefined;
+   const page = fresh?.page ?? await browserClient(this).request<TakeawayMenu>("travel/takeaway/?" + params.toString().replaceAll("+", "%20").replaceAll("*", "%2A").replaceAll(".", "%2E"), undefined, signal);
    if (controller.signal.aborted || !this.isConnected) return;
    if (offset && this.menu) {
     const existing = new Set(this.menu.shops.map(shop => shop.id));
     page.shops = [...this.menu.shops, ...page.shops.filter(shop => !existing.has(shop.id))];
    }
    this.menu = page;
-   this.fetchedAt = Date.now();
+   this.fetchedAt = fresh?.at ?? Date.now();
+   if (home && !fresh && page.shops.length) homeMenus.set(this.playground, { scope: this.scope, city, page, at: this.fetchedAt });
    if (!offset) {
     this.city.replaceChildren(...page.cities.map(city => {
      const option = document.createElement("option");

@@ -172,6 +172,11 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		const transfer = new PersonalTasteTransfer(context.db, context.userId, url.origin, avatarOptions);
 		if (path === "state" && !post && url.searchParams.get("scope") === "playground")
 			return json({ ...await settings.workspace(), draftScope: context.userId, modelKeyAvailable: context.modelKeyAvailable });
+		// These reads verify the owner inside the game before reading any personal state.
+		if (path === "travel/state" && !post)
+			return json(await new PersonalGame(context.db, context.userId, context.game?.now, context.game?.initialConfig, context.basePath).state());
+		if (path === "travel/takeaway-game" && !post)
+			return json(await personalTakeaway(context.db, context.userId, undefined, { ...context.game, content: context.content, signal: request.signal }));
 		if (path !== "setup") await personalTasteOwner(context.db, context.userId);
 		const avatars = new PersonalAvatars(context.db, context.userId, avatarOptions);
 		if (path === "avatars" && !post) return json(await avatars.list());
@@ -221,9 +226,8 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 				return new Response(new Uint8Array(file.bytes).buffer, { headers: { ...headers, "Content-Type": file.mime, "Content-Disposition": "inline; filename=matie-travel.png" } });
 			}
 			if (retry && post) return json(await media.run({ id: decodedRewardId(retry[1]), retry: true }, request.signal));
-			if (path === "travel/state" && !post) return json(await game.state());
-			if (path === "travel/takeaway-game")
-				return json(await personalTakeaway(context.db, context.userId, post ? input : undefined, { ...context.game, content: context.content, signal: request.signal }));
+			if (path === "travel/takeaway-game" && post)
+				return json(await personalTakeaway(context.db, context.userId, input, { ...context.game, content: context.content, signal: request.signal }));
 			if (path === "travel/takeaway" && !post)
 				return json(await (context.content ?? new MatestableContentClient()).call("matie_takeaway_menu", takeawayQuery(url), request.signal));
 			if (path === "travel/config") return json(post ? await game.configure(input) : (await game.state()).config);

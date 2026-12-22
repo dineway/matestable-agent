@@ -25,28 +25,30 @@ export async function personalDishBook(db: PersonalDatabase) {
 export async function personalTakeaway(db: PersonalDatabase, owner: string, input: unknown, options: {
  now?: () => Date; content?: MatestableContentClient; signal?: AbortSignal; initialConfig?: PersonalGameConfig;
 } = {}) {
- await personalTasteOwner(db, owner);
- const ready = await Promise.all([personalGameAvailable(db), personalTakeawayAvailable(db)]);
+ const [, ...ready] = await Promise.all([personalTasteOwner(db, owner), personalGameAvailable(db), personalTakeawayAvailable(db)]);
  if (!ready.every(Boolean)) throw new ApiError(503, "TAKEAWAY_STORAGE_REQUIRED", "Finish updating this Site’s Takeaway storage. Your saved game is safe.");
  const clock = options.now ?? (() => new Date());
- const [settings, taste, visits, [last]] = await Promise.all([
+ const readTable = () => Promise.all([
+  db.all<{ coins: number; revision: number; version: number | null; state_json: string | null }>({
+   sql: `SELECT a.coins,a.version AS revision,s.version,s.state_json FROM matie_game_account a
+    LEFT JOIN matie_takeaway_state s ON s.pet_id=a.id WHERE a.id='personal'`,
+  }), personalDishBook(db),
+ ] as const);
+ // Only a read-only request can reuse the first snapshot. A mutation must reread on every retry.
+ const [settings, taste, visits, [last], initial] = await Promise.all([
   new PersonalSettingsStore(db, owner).read(), new PersonalTasteStore(db, owner).publicSections(),
   db.all<TakeawayView["visits"][number]>({ sql: `SELECT json_extract(s.value,'$.venue.id') AS id,
    json_extract(s.value,'$.venue.name') AS name, json_extract(s.value,'$.venue.city') AS city
    FROM matie_game_trips t, json_each(t.plan_json,'$.stops') s WHERE s.key<t.processed_stops
    ORDER BY t.departed_at DESC,s.key DESC LIMIT 24` }),
   db.all<{ departed_at: string }>({ sql: "SELECT departed_at FROM matie_game_trips ORDER BY departed_at DESC LIMIT 1" }),
+  input === undefined ? readTable() : undefined,
  ]);
  const flavours = foodFlavours(taste, settings.character.personality, settings.character.name);
  let accountVersion: number | undefined;
  return takeawayGame({
   async read() {
-   const [[row], book] = await Promise.all([
-    db.all<{ coins: number; revision: number; version: number | null; state_json: string | null }>({
-     sql: `SELECT a.coins,a.version AS revision,s.version,s.state_json FROM matie_game_account a
-      LEFT JOIN matie_takeaway_state s ON s.pet_id=a.id WHERE a.id='personal'`,
-    }), personalDishBook(db),
-   ]);
+   const [[row], book] = initial ?? await readTable();
    accountVersion = row?.revision;
    return { state: row?.state_json ? JSON.parse(row.state_json) : emptyTakeaway(), version: row?.version ?? 0,
     coins: row?.coins ?? 0, book, flavours, lastDeparture: last ? Date.parse(last.departed_at) : 0,

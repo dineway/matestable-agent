@@ -597,3 +597,54 @@ test("Takeaway separates receipt rewards from payment and exchanges only the cho
   assert.equal(find("[data-transfers]").childElementCount, 2);
  } finally { await h.close(); f.sqlite.close(); }
 });
+
+test("idle Takeaway prepares only the visible home menu and reuses it across travel refreshes", async () => {
+ const f = await gameFixture();
+ const requests: string[] = [];
+ const h = await harness(request => {
+  const url = new URL(request.url);
+  if (url.pathname.endsWith("/travel/takeaway/")) {
+   requests.push(request.method + " " + url.searchParams.toString());
+   return Promise.resolve(Response.json({ city: "sydney", cities: [{ id: "sydney", name: "Sydney" }], nextOffset: null,
+    shops: [{ id: "kitchen", name: "Neighbourhood Kitchen", cuisine: "Cafe", suburb: "Sydney", href: "https://matestable.com/restaurant/australia/sydney/kitchen/",
+     image: null, dishes: [{ name: "Fresh pasta", category: "Lunch" }] }] }));
+  }
+  if (url.pathname.endsWith("/travel/takeaway-game/")) requests.push("wallet");
+  return personalRequest(request, { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false, game: { now: f.now } });
+ });
+ const scheduler = Object.getOwnPropertyDescriptor(window, "requestIdleCallback");
+ const cancel = Object.getOwnPropertyDescriptor(window, "cancelIdleCallback");
+ const connection = Object.getOwnPropertyDescriptor(window.navigator, "connection");
+ const callbacks: (() => void)[] = [];
+ Object.defineProperty(window, "requestIdleCallback", { configurable: true, value: (fn: () => void) => callbacks.push(fn) });
+ Object.defineProperty(window, "cancelIdleCallback", { configurable: true, value: () => {} });
+ try {
+  Object.defineProperty(window.navigator, "connection", { configurable: true, value: { saveData: true } });
+  await h.load(h.home + "&playground=1");
+  assert.equal(callbacks.length, 0, "honor data saver");
+  Object.defineProperty(window.navigator, "connection", { configurable: true, value: {} });
+  await h.load(h.home + "&playground=1");
+  const open = h.host.querySelector<HTMLButtonElement>("[data-open-takeaway]")!;
+  const dialog = () => h.host.querySelector("matie-takeaway")!;
+  const pristine = dialog().cloneNode(true);
+  Object.defineProperty(open, "getClientRects", { value: () => [{}] });
+  assert.deepEqual(requests, []);
+  callbacks.shift()!();
+  open.dispatchEvent(new Event("pointerdown"));
+  await until(() => dialog().querySelector(".tk-card"));
+  assert.deepEqual(requests, ["GET city=sydney&query=&offset=0"]);
+  assert.equal(dialog().querySelector("dialog[open]"), null);
+  dialog().replaceWith(pristine);
+  open.click();
+  assert.ok(dialog().querySelector("dialog[open] .tk-card"), "the first card is immediately usable");
+  await until(() => requests.includes("wallet"));
+  assert.deepEqual(requests, ["GET city=sydney&query=&offset=0", "wallet"]);
+  callbacks.shift()!();
+  assert.equal(requests.length, 2);
+ } finally {
+  await h.close(); f.sqlite.close();
+  if (cancel) Object.defineProperty(window, "cancelIdleCallback", cancel); else Reflect.deleteProperty(window, "cancelIdleCallback");
+  if (scheduler) Object.defineProperty(window, "requestIdleCallback", scheduler); else Reflect.deleteProperty(window, "requestIdleCallback");
+  if (connection) Object.defineProperty(window.navigator, "connection", connection); else Reflect.deleteProperty(window.navigator, "connection");
+ }
+});

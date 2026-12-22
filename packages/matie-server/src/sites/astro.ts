@@ -2,6 +2,18 @@ import { readFile, writeFile, access } from "node:fs/promises";
 import { resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** Share the controllers used by multiple Astro entries without pulling in the map renderer or chat. */
+const sharedControllers = {
+  name: "matie-playground",
+  minShareCount: 2,
+  test: /\/matie-client-sdk\/(?:src|dist)\/(?:playground|travel|avatar|maps|browser|http|personal\/(?:world|game-panel))/,
+};
+export const playgroundClientBuild = {
+ client: {
+  build: { rolldownOptions: { output: { codeSplitting: { groups: [sharedControllers] } } } },
+ },
+};
+
 /** Adapt the Cloudflare build entry to Sites' Worker ESM hosting contract. */
 export function prepareAstroSites() {
  return {

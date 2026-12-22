@@ -44,3 +44,30 @@ test("a sprite below the frame centre hangs upright from its opaque area", async
  assert(body.settled);
  assert(Math.cos(body.angle) > .99);
 });
+
+test("fast throws and reduced-motion dragging keep the whole pendant in the viewer", () => {
+ for (const direction of [-1, 1]) {
+  for (const fps of [30, 60, 120]) {
+   const body = new HangingPet(140, {x: 0, y: -53}, 284);
+   const centre = {x: -4, y: 5};
+   const bounds = {left: -195, top: -150, right: 195, bottom: 420, centre};
+   body.bounds = bounds;
+   const inside = () => {
+    for (const x of [-70,70]) for (const y of [-70,70]) {
+     const corner = body.point({x: x + centre.x, y: y + centre.y});
+     assert.ok(corner.x >= bounds.left - 1e-6 && corner.x <= bounds.right + 1e-6);
+     assert.ok(corner.y >= bounds.top - 1e-6 && corner.y <= bounds.bottom + 1e-6);
+    }
+   };
+   body.x = direction * 600; body.y = -800;
+   body.contain(); inside();
+   body.reset();
+   const grip = {local:{x: 12, y: -8}, target:{x: direction * 550, y: -180}};
+   for (let i = 0; i < fps * 12; i++) {
+    for (let n = 0; n < 960 / fps; n++) body.step(1 / 960, i < fps / 5 ? grip : undefined);
+    inside();
+   }
+   assert.ok(body.settled);
+  }
+ }
+});

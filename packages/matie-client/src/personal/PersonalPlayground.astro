@@ -11,11 +11,11 @@ import TravelPlayground from "../travel/TravelPlayground.astro";
 import IdentityIcon from "../IdentityIcon.astro";
 import PersonalGameMenu from "./PersonalGameMenu.astro";
 import PersonalGamePanel from "./PersonalGamePanel.astro";
-interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment; showSetup?: boolean }
+interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment; showSetup?: boolean; capabilities?: Promise<{ capabilities: string[] }> }
 const { state, client, environment, showSetup = true } = Astro.props;
 let game: PersonalGameState | undefined, error = "", supported = false, mediaAvailable = false;
 try {
- const { capabilities } = await client.request<{ capabilities: string[] }>("capabilities");
+ const { capabilities } = await (Astro.props.capabilities ?? client.request<{ capabilities: string[] }>("capabilities"));
  supported = capabilities.includes("local-travel"); mediaAvailable = capabilities.includes("game-media");
  if (supported) game = await client.request<PersonalGameState>("travel/state/");
 } catch (reason) { error = errorMessage(reason); }
