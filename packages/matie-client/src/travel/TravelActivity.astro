@@ -1,4 +1,5 @@
 ---
+import TravelScripts from "./TravelScripts.astro";
 import "./elements.css";
 import { activityDuration, type TravelActivityItem } from "@matestable/matie-contracts/travel/activity";
 import TravelIcon from "./TravelIcon.astro";
@@ -21,4 +22,4 @@ const href = (item?: TravelActivityItem) => travelHref(environment, canReadDiary
   <button type="button" class="travel-activity__control travel-activity__pause" aria-label="Pause recent activity" title="Pause recent activity" data-pause-activity><span data-pause-icon><TravelIcon name="pause" size={16} /></span><span data-play-icon hidden><TravelIcon name="play" size={16} /></span></button>
  </div>
 </matie-travel-activity>
-<script>import "./activity-controller.ts";</script>
+<TravelScripts />

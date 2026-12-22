@@ -2,6 +2,7 @@
 @import "./Table.css";
 
 matie-takeaway { display:contents; }
+matie-takeaway:not(:defined) .tk-dialog :is(.tk-journal,.tk-search,.tk-orders,.tk-section,.tk-lucky) { display:none; }
 .matie-viewer button.takeaway-open {
  display:inline-flex; align-items:center; justify-content:center; position:relative;
  padding:11px 20px; border:1px solid #eeb15f; border-radius:999px;

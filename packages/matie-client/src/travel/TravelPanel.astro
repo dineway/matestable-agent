@@ -1,4 +1,5 @@
 ---
+import TravelScripts from "./TravelScripts.astro";
 import IdentityIcon from "../IdentityIcon.astro";
 interface Props { title: string; id: string; wide?: boolean; open?: boolean; name?: string }
 const { title, id, name, wide = false, open = false } = Astro.props;
@@ -9,4 +10,4 @@ const { title, id, name, wide = false, open = false } = Astro.props;
   <div class="travel-panel__body"><p class="travel-error" role="alert" data-panel-error hidden></p><slot /></div>
  </dialog>
 </matie-travel-panel>
-<script>import "./panel-controller.ts";</script>
+<TravelScripts />

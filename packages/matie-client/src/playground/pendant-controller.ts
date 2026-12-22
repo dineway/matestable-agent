@@ -97,7 +97,9 @@ class MatiePendant extends HTMLElement {
    paint();
   };
   const artwork = () => {
-   const image = pet.querySelector("img");
+   const image = pet.querySelector<HTMLImageElement>(".matie-mascot img");
+   const poster = pet.querySelector(".pendant-poster");
+   if (poster && image?.complete && image.naturalWidth) poster.remove();
    if (image) {
     balance = portraitBalance(image, image.parentElement?.dataset.sprite);
     pet.style.setProperty("--eye-x", `${balance.x * 100}%`);

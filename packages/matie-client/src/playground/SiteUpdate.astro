@@ -1,0 +1,42 @@
+---
+interface Props { connected?: boolean }
+const { connected = false } = Astro.props;
+---
+<matie-site-update hidden data-connected={connected || undefined} role="region" aria-label="Playground update">
+ <button type="button" data-copy-update>
+  <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">
+   <rect x="8" y="8" width="13" height="13" rx="3" /><path d="M16 5V4a1 1 0 0 0-1-1H6a3 3 0 0 0-3 3v9a1 1 0 0 0 1 1h1" />
+  </svg>
+  <span aria-live="polite"><strong data-update-title>SDK update available</strong><span data-update-version></span><span data-update-action>Copy upgrade prompt for ChatGPT</span></span>
+ </button>
+ <button type="button" data-dismiss-update aria-label="Dismiss update">
+  <svg aria-hidden="true" viewBox="0 0 20 20" width="17" height="17" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.8"><path d="m5 5 10 10M15 5 5 15" /></svg>
+ </button>
+ <textarea aria-label="Upgrade prompt" readonly hidden rows="4" cols="1"></textarea>
+</matie-site-update>
+<style>
+ matie-site-update:not([hidden]) {
+  position:fixed; z-index:8; right:max(14px,env(safe-area-inset-right)); bottom:max(14px,env(safe-area-inset-bottom));
+  display:grid; grid-template-columns:minmax(0,1fr) 40px; width:min(21rem,calc(100vw - 28px));
+  border-radius:19px; border:1px solid #ded7f4; color:#2c2541; background:#fffcf9;
+  box-shadow:0 5px 24px #39255224; text-align:left; pointer-events:auto;
+ }
+ matie-site-update[data-connected] { bottom:calc(max(16px,env(safe-area-inset-bottom)) + 46px); }
+ matie-site-update button { display:flex; align-items:center; gap:11px; padding:13px 0 13px 15px; text-align:left; font:inherit; border:none; background:none; color:inherit; border-radius:16px; cursor:pointer; }
+ matie-site-update button:hover { background:#7456cb0d; }
+ matie-site-update button:focus-visible { outline:3px solid #7252c8; }
+ matie-site-update [data-dismiss-update] { height:40px; padding:0; justify-content:center; align-self:start; color:#665b7a; }
+ svg { flex-shrink:0; }
+ [data-copy-update] svg, [data-update-action] { color:#5131aa; }
+ [data-copy-update] span { display:block; font-size:.875rem; line-height:1.35; }
+ [data-update-version] { font-size:.8125rem; margin:2px 0; color:#665b7a; }
+ [data-update-action] { font-weight:600; }
+ matie-site-update textarea { grid-column:1/-1; min-width:0; width:calc(100% - 24px); height:clamp(4rem,20dvh,7rem); box-sizing:border-box; margin:0 12px 12px; border:1px solid #b2a8ca; font:inherit; font-size:1rem; padding:8px; border-radius:9px; color:inherit; background:white; resize:none; }
+ :global(.matie-viewer:has(dialog[open],.personal-game-menu[open])) matie-site-update { display:none; }
+ @media (max-height:570px) {
+  matie-site-update:not([hidden]) { max-height:calc(100dvh - 80px); overflow:auto; }
+  matie-site-update:has(textarea:not([hidden])) [data-update-version] { display:none; }
+  matie-site-update [data-copy-update] { padding-block:7px; }
+  matie-site-update textarea { height:3.75rem; margin-bottom:9px; }
+ }
+</style>

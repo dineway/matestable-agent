@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-server-sdk",
-  "version": "0.3.2",
+  "version": "0.3.4",
   "description": "Matie independent Taste Agent runtime",
   "type": "module",
   "files": [
@@ -215,6 +215,10 @@
     "./sites/astro": {
       "types": "./dist/sites/astro.d.ts",
       "import": "./dist/sites/astro.js"
+    },
+    "./sites/release": {
+      "types": "./dist/sites/release.d.ts",
+      "import": "./dist/sites/release.js"
     },
     "./transfer/source": {
       "types": "./dist/taste/transfer-source.d.ts",

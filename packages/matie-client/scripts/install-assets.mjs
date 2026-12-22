@@ -21,6 +21,18 @@ async function checkParents(root, relative) {
   catch (error) { if (error.code !== "ENOENT") throw error; }
  }
 }
+/** A lossless first frame for the selected preset while its full animation is in flight. */
+export async function presetPreview(publicDirectory, preset, sharp) {
+ const look = avatarPreset(preset);
+ if (!look) return null;
+ const src = presetFolder(look) + "/" + look.sheet;
+ await checkParents(publicDirectory, src.slice(1));
+ const sheet = await existing(join(publicDirectory, src.slice(1)));
+ if (!sheet || digest(sheet) !== look.sha256) return null;
+ const bytes = await sharp(sheet).extract({ left: 0, top: 0, width: 192, height: 208 }).webp({ lossless: true }).toBuffer();
+ return { src, poster: "data:image/webp;base64," + bytes.toString("base64") };
+}
+
 export async function installMatieAssets(publicDirectory, { sourceRoot = packageRoot, preset, loadPreset } = {}) {
  const target = resolve(publicDirectory), manifest = JSON.parse(await readFile(join(sourceRoot, "asset-manifest.json"), "utf8"));
  const metadata = JSON.parse(await readFile(join(sourceRoot, "package.json"), "utf8"));

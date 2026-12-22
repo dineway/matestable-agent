@@ -16,6 +16,7 @@ type SavedTrip = { id: string; request_key: string; request_json: string; rules_
 type RewardRow = { id: string; trip_id: string | null; window_index: number; kind: TravelReward["kind"]; item_id: string | null; venue_id: string | null; title: string; text: string; rarity: TravelReward["rarity"]; status: TravelReward["status"]; image_json: string | null; context_json: string | null; created_at: string;
  attempts?: number; lease_token?: string | null; lease_until?: number; error_code?: string | null; error_message?: string | null };
 export type GamePlanner = (input: { bag: TravelBag; seed: string; now: Date; config: PersonalGameConfig; fitness: number; courage: number; resourcefulness: number; visited: Set<string>; visitCounts?: Map<string, number> }) => Promise<TravelPlan>;
+type RewardPage = { cursor?: string | null; kind?: string | null; tripId?: string; public?: boolean };
 const ownerGuard = "EXISTS(SELECT 1 FROM matie_personal_instance WHERE id='personal' AND owner_id=?)";
 const mutationGuard = "EXISTS(SELECT 1 FROM matie_game_account WHERE id='personal' AND last_mutation=?)";
 const configOf = (account: Account) => personalGameConfigSchema.parse(JSON.parse(account.config_json));
@@ -33,16 +34,21 @@ export class PersonalGame {
  constructor(private db: PersonalDatabase, private ownerId: string, private now: () => Date = () => new Date(), private initialConfig: PersonalGameConfig = defaultPersonalGameConfig, private basePath = "/api/personal") {}
 
  async initialize(initial = this.initialConfig) {
+  await this.ensureWorld(initial);
+ }
+
+ private async ensureWorld(initial: PersonalGameConfig) {
   const [, available] = await Promise.all([personalTasteOwner(this.db, this.ownerId), personalGameAvailable(this.db)]);
   if (!available) throw new ApiError(503, "TRAVEL_STORAGE_REQUIRED", "Ask Codex to finish updating this Site's game storage. Your existing data is kept.");
   const at = this.now().toISOString(), config = personalGameConfigSchema.parse(initial);
   const starters = LUCKY_ITEMS.filter(item => item.starter);
-  const [ready] = await this.db.all<{ ready: number }>({ sql: `SELECT 1 AS ready FROM matie_game_account WHERE id='personal'
+  const [ready] = await this.db.all<{ travelling: number }>({ sql: `SELECT EXISTS(SELECT 1 FROM matie_game_trips WHERE state='travelling') AS travelling
+   FROM matie_game_account WHERE id='personal'
    AND (SELECT count(DISTINCT item_id) FROM matie_game_rewards WHERE kind='lucky-item' AND item_id IN (${starters.map(() => "?").join(",")}))=?
    AND (EXISTS (SELECT 1 FROM matie_game_rewards WHERE kind='lucky-item' AND item_id='warm-thermos')
     OR (SELECT count(*) FROM matie_game_trips WHERE kind='ordinary' AND state='completed')<json_extract(config_json,'$.rules.expeditionUnlockTrips'))`,
    values: [...starters.map(item => item.id), starters.length] });
-  if (ready) return;
+  if (ready) return Boolean(ready.travelling);
   const thermos = luckyItem("warm-thermos")!;
   await this.db.batch([
    { sql: `INSERT OR IGNORE INTO matie_game_account(id,config_json,coins,supplies_day,created_at,updated_at) SELECT 'personal',?,?,?,?,? WHERE ${ownerGuard}`,
@@ -54,6 +60,8 @@ export class PersonalGame {
      AND (SELECT count(*) FROM matie_game_trips WHERE kind='ordinary' AND state='completed')>=json_extract(config_json,'$.rules.expeditionUnlockTrips')`,
     values: [thermos.id, thermos.name, thermos.effect, at, this.ownerId] },
   ]);
+  // The world was updated. Check for a journey again under the new state.
+  return true;
  }
 
  private async account() {
@@ -241,11 +249,15 @@ export class PersonalGame {
    stamina: row.stamina, events: events.map(event => JSON.parse(event.event_json)), progress: row.state === "completed" ? 1 : position.progress, currentStop: position.currentStop, visitedStops: row.processed_stops };
  }
 
- async rewards(options: { cursor?: string | null; kind?: string | null; tripId?: string; public?: boolean } = {}) {
+ async rewards(options: RewardPage = {}) {
   if (options.public) {
    await this.requireShowcase();
    if (options.tripId) throw new ApiError(403, "TRAVEL_PRIVATE_TRIP", "Trip history belongs to this world's owner.");
   } else await personalTasteOwner(this.db, this.ownerId);
+  return this.readRewards(options);
+ }
+
+ private async readRewards(options: RewardPage) {
   const clauses: string[] = [], values: SqlValue[] = [];
   let publicDate = "", publicOffset = 0;
   if (options.public || options.kind === "collection") clauses.push("kind IN ('lucky-item','specialty','collectible')");
@@ -300,7 +312,7 @@ export class PersonalGame {
  }
 
  async state(): Promise<PersonalGameState> {
-  await this.initialize(); await this.settleInitialized();
+  if (await this.ensureWorld(this.initialConfig)) await this.settleInitialized();
   return this.readState();
  }
 
@@ -308,12 +320,12 @@ export class PersonalGame {
   type RecentTrip = Pick<SavedTrip, "id" | "kind" | "state" | "departed_at" | "completed_at"> & {
    place: string | null; thumbnail: string | null; city: string | null; cityName: string | null;
   };
-  const [account, progress, settings, trips, rewards, events] = await Promise.all([
-   this.account(), this.progress(), new PersonalSettingsStore(this.db, this.ownerId).read(),
+  const [account, progress, { settings }, trips, rewards, events] = await Promise.all([
+   this.account(), this.progress(), new PersonalSettingsStore(this.db, this.ownerId).workspace(),
    this.db.all<RecentTrip>({ sql: `SELECT id,kind,state,departed_at,completed_at,json_extract(plan_json,'$.home.city') AS city,
     json_extract(plan_json,'$.home.cityName') AS cityName,json_extract(plan_json,'$.stops[0].venue.name') AS place,
     json_extract(plan_json,'$.stops[0].venue.image') AS thumbnail FROM matie_game_trips ORDER BY departed_at DESC,id DESC LIMIT 20` }),
-   this.rewards(),
+   this.readRewards({}),
    this.db.all<{ event_json: string; trip_id: string }>({ sql: "SELECT event_json,trip_id FROM matie_game_events ORDER BY created_at DESC,id DESC LIMIT 8" }),
   ]);
   const config = configOf(account);

@@ -117,6 +117,10 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (request.headers.has("Matie-API-Version") && request.headers.get("Matie-API-Version") !== "1")
 			throw new ApiError(426, "MATIE_API_VERSION_UNSUPPORTED", "This client requires an unsupported Matie API version. Update the client or connect a compatible server.");
 		if (path === "capabilities" && !post) {
+			if (url.searchParams.get("scope") === "playground") {
+				const [travel, media] = await Promise.all([personalGameAvailable(context.db), personalGameMediaAvailable(context.db)]);
+				return json({ apiVersion: "1", capabilities: [...(travel ? ["local-travel"] : []), ...(media ? ["game-media"] : [])] });
+			}
 			const [originalsAvailable, travel, takeaway, clientKeys, grants, consolidation, continuity, avatars, media, runner] = await Promise.all([
 				transcriptsAvailable(context.db), personalGameAvailable(context.db), personalTakeawayAvailable(context.db),
 				personalClientKeysAvailable(context.db), hostedChatGrantsAvailable(context.db), consolidationAvailable(context.db),

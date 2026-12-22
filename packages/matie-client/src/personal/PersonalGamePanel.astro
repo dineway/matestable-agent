@@ -1,4 +1,5 @@
 ---
+import GameScripts from "./GameScripts.astro";
 import IdentityIcon from "../IdentityIcon.astro";
 interface Props { title: string; returnHref: string; kind?: string }
 const { title, returnHref, kind = "settings" } = Astro.props;
@@ -9,4 +10,4 @@ const { title, returnHref, kind = "settings" } = Astro.props;
   <div class="personal-game-panel__body"><slot /></div>
  </dialog>
 </matie-personal-game-panel>
-<script>import "./game-panel-controller.ts";</script>
+<GameScripts />

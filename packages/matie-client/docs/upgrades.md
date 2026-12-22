@@ -10,6 +10,26 @@ or deploy. Use it from the selected target client SDK, not a floating `latest`.
 Git and Node 22 or later are required. Never import this entry into a browser or
 Worker handler.
 
+## Update prompts in ChatGPT Sites
+
+The independent and connected starters check the published SDK set after the
+owner opens the Playground. A notice at the bottom right copies an upgrade
+prompt for ChatGPT. If the browser blocks copying, select the text and copy it
+manually. The notice is hidden for visitors and when the installed set is
+current. Dismissing a release hides it in that tab until another version arrives.
+
+When an owner sends the prompt, resolve the exact Site URL and confirm its
+existing audience, source revision and template type. Use its recorded
+`sdk-artifacts.json` to identify the baseline. Use the published
+[release manifest](https://matestable.com/skills/matie-release.json) to verify
+the target. The [independent starter](https://github.com/dineway/matestable-agent/tree/main/skills/matie-create/assets/starter)
+and [connected starter](https://github.com/dineway/matestable-agent/tree/main/skills/matie-playground-build/assets/starter)
+must match their respective manifests. Follow the upgrade process below.
+Keep the current Site identity, authentication, storage, grants, visibility,
+custom assets and theme. Stop if the Site or baseline is ambiguous. Verify
+the published Site and its saved identity without placing an order or
+starting a trip.
+
 ## Inputs and preparation
 
 Obtain the existing Site checkout through the current Sites source helper. Keep

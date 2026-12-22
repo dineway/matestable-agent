@@ -11,14 +11,44 @@ interface D1Statement {
 }
 interface D1Database {
 	prepare(sql: string): D1Statement;
-	batch(statements: D1Statement[]): Promise<Array<{ meta: { changes: number } }>>;
+	batch(statements: D1Statement[]): Promise<Array<{ meta: { changes: number }; results?: unknown[] }>>;
+}
+
+// One request can ask for several independent projections in the same Promise.all.
+// Combine those reads in a single D1 round trip. Never queue writes or cache results.
+function groupedReads(db: D1Database, prepare: (statement: Statement) => D1Statement): PersonalDatabase["all"] {
+	type Read = { query: D1Statement; resolve: (rows: unknown[]) => void; reject: (error: unknown) => void };
+	let pending: Read[] = [];
+	async function flush() {
+		const group = pending;
+		pending = [];
+		try {
+			if (group.length === 1) {
+				group[0].resolve((await group[0].query.all()).results);
+				return;
+			}
+			const results = await db.batch(group.map(read => read.query));
+			if (results.length !== group.length || results.some(row => !Array.isArray(row.results)))
+				throw new Error("Incomplete Playground database response.");
+			group.forEach((read, i) => read.resolve(results[i].results!));
+		} catch (error) { group.forEach(read => read.reject(error)); }
+	}
+	return async <T extends Record<string, unknown>>(statement: Statement) => {
+		const query = prepare(statement);
+		if (!/^\s*SELECT\b/i.test(statement.sql)) return (await query.all<T>()).results;
+		return new Promise<T[]>((resolve, reject) => {
+			if (!pending.length) queueMicrotask(flush);
+			pending.push({ query, resolve: rows => resolve(rows as T[]), reject });
+		});
+	};
 }
 
 /** D1 batches are atomic; interactive BEGIN/COMMIT transactions are not supported. */
-export function personalD1Database(db: D1Database): PersonalDatabase {
+export function personalD1Database(db: D1Database, options: { batchReads?: boolean } = {}): PersonalDatabase {
 	const prepare = (statement: Statement) => db.prepare(statement.sql).bind(...(statement.values ?? []));
 	return {
-		all: async <T extends Record<string, unknown>>(statement: Statement) => (await prepare(statement).all<T>()).results,
+		all: options.batchReads ? groupedReads(db, prepare) :
+			async <T extends Record<string, unknown>>(statement: Statement) => (await prepare(statement).all<T>()).results,
 		batch: async statements => (await db.batch(statements.map(prepare))).map(result => ({ changes: result.meta.changes })),
 	};
 }

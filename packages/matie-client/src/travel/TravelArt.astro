@@ -4,4 +4,4 @@ interface Props { name: string; size?: number }
 const { name, size = 72 } = Astro.props;
 const item = name === "photo" ? "pocket-camera" : name === "postcard" ? "postmark-stamp" : items.includes(name) ? name : "collectible";
 ---
-<img class="travel-art" src={`/images/matie/travel/${item}.webp`} width={size} height={size} alt="" aria-hidden="true" style={{ width: `${size}px`, height: `${size}px` }} />
+<img class="travel-art" loading="lazy" decoding="async" src={`/images/matie/travel/${item}.webp`} width={size} height={size} alt="" aria-hidden="true" style={{ width: `${size}px`, height: `${size}px` }} />

@@ -1,4 +1,5 @@
 ---
+import GameScripts from "./GameScripts.astro";
 import { fallbackCities } from "@matestable/matie-contracts/onboarding";
 import type { PersonalGameState } from "@matestable/matie-contracts/travel/personal-game";
 import type { MatieClient } from "../http.ts";
@@ -7,6 +8,7 @@ import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } f
 import type { TravelEnvironment } from "../travel/native-environment.ts";
 import PlaygroundCharacter from "../playground/PlaygroundCharacter.astro";
 import MatiePlayground from "../playground/MatiePlayground.astro";
+import SiteUpdate from "../playground/SiteUpdate.astro";
 import TravelPlayground from "../travel/TravelPlayground.astro";
 import IdentityIcon from "../IdentityIcon.astro";
 import PersonalGameMenu from "./PersonalGameMenu.astro";
@@ -54,6 +56,7 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
   </>}
   <slot name="scene"><MatiePlayground /></slot>
  </div>
+ <SiteUpdate />
 </section>
 {showSetup && game && <WorldPanel data-world-panel><PersonalGamePanel title="World settings" returnHref={homeHref + "#matie-game-settings"}>
  <matie-world-settings id="world-settings" data-matie-environment data-load-cities={!settingsOpen || undefined}>
@@ -75,4 +78,4 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
   </form>
  </matie-world-settings>
 </PersonalGamePanel></WorldPanel>}
-<script>import "./world-controller.ts";</script>
+<GameScripts />

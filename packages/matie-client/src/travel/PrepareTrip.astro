@@ -1,4 +1,5 @@
 ---
+import TravelScripts from "./TravelScripts.astro";
 import "./elements.css";
 import type { TravelState } from "@matestable/matie-contracts/travel/types";
 import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
@@ -106,4 +107,4 @@ const bag = { kind: "ordinary" as const, food: 2, budget: 20, luckyItem: !state.
   </footer>
  </form>
 </matie-prepare-trip>
-<script>import "./prepare-controller.ts";</script>
+<TravelScripts />

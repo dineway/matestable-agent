@@ -5,6 +5,8 @@ import MatieMascot from "../avatar/MatieMascot.astro";
 interface Props { name: string; owner?: string; cityNumber?: string | null; image?: MatieAvatar | null; personal?: boolean }
 const { name, owner, cityNumber, image, personal } = Astro.props;
 const letters = characterLetters(name);
+const preview = personal && import.meta.env.MATIE_PLAYGROUND_PREVIEW;
+const poster = preview && image?.src === preview.src ? preview.poster : undefined;
 const Heading = personal ? "h1" : "h2";
 ---
 <dl class="matie-nameplate" aria-label="Matie nameplate">
@@ -15,6 +17,7 @@ const Heading = personal ? "h1" : "h2";
 <matie-pendant class="matie-viewer__portrait" data-personal-character-image={personal || undefined}>
  <svg class="pendant-cord" aria-hidden="true"><path/><path/></svg>
  <button type="button" class="pendant-pet" aria-label={`Swing ${name}`} data-swing-pet>
+  {poster && <img class="pendant-poster" src={poster} alt="" aria-hidden="true" />}
   <MatieMascot {image} {name} /><span class="pendant-eyelet" aria-hidden="true"></span>
  </button>
  <svg class="pendant-cord pendant-thread" aria-hidden="true"><path/><path/></svg>
@@ -29,16 +32,26 @@ const Heading = personal ? "h1" : "h2";
  .matie-nameplate dd { margin:0; overflow:hidden; text-overflow:ellipsis; font-size:14px; font-weight:650; line-height:1.45; white-space:nowrap; }
  .matie-nameplate__number { font-family:ui-monospace,monospace; }
  .matie-viewer__stage > matie-pendant.matie-viewer__portrait { display:block; z-index:0; animation:none; pointer-events:none; }
+ matie-pendant:not(:defined)::before {
+  content:""; position:absolute; bottom:75.2%; left:50%; height:100vh;
+  border-left:2px solid #81725b; pointer-events:none;
+ }
  .pendant-cord { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
  .pendant-cord path { fill:none; stroke:#81725b; stroke-width:1.8px; stroke-linecap:round; }
  .matie-viewer button.pendant-pet { --eye-x:50%; --eye-y:8%; position:absolute; display:block; width:60%; height:60%; left:20%; top:20%; padding:0; margin:0; min-width:0; min-height:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:inherit; cursor:grab; touch-action:none; pointer-events:auto; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
  .matie-viewer button.pendant-pet:active { cursor:grabbing; }
  .pendant-pet .matie-mascot { display:block; width:100%; height:100%; pointer-events:none; }
+ .pendant-poster { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+ .pendant-poster + .matie-mascot { opacity:0; }
  .pendant-eyelet { position:absolute; left:var(--eye-x); top:var(--eye-y); width:8px; height:8px; box-sizing:border-box; transform:translate(-50%,-50%); border:2px solid #b69a69; border-radius:50%; background:var(--game-surface,var(--surface-warm,#f1efea)); box-shadow:0 0 0 1px #513f2e,inset 0 0 0 1px #513f2e; pointer-events:none; }
  .matie-viewer .matie-viewer__stage > .matie-viewer__name.pendant-name { position:relative; display:block; width:92%; margin:0 0 10px; font-size:min(clamp(44px,8dvh,84px),max(18px,calc(145vw / var(--name-length)))); line-height:1.1; letter-spacing:-.035em; text-align:center; overflow-wrap:anywhere; pointer-events:none; }
  .pendant-name span { white-space:pre; }
  @media(prefers-reduced-motion:no-preference) { .pendant-name span { animation:matie-name-rise 660ms cubic-bezier(.22,1,.36,1) both; } }
  @media(max-width:600px) { .matie-viewer .matie-nameplate { max-width:calc(100% - 24px); width:max-content; top:12px; } .personal-world .matie-nameplate { max-width:calc(100% - 152px); } }
  @media(max-width:600px) and (max-height:700px) { .matie-viewer__stage > matie-pendant.matie-viewer__portrait { translate:0 -24px; } }
+ @media(max-width:375px) {
+  .personal-world .matie-nameplate { left:calc(50% - 30px); max-width:calc(100% - 224px); }
+  .personal-world .matie-nameplate div { padding-inline:5px; }
+ }
  @media(min-width:540px) and (max-height:500px) { .matie-viewer .matie-viewer__stage--travel > .matie-viewer__name.pendant-name { position:absolute; bottom:10px; left:0; width:var(--portrait-column); margin:0; font-size:min(9dvh,calc(70vw / var(--name-length))); } }
 </style>

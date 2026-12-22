@@ -17,6 +17,8 @@ const menuLifetime = 120_000;
 const homeMenus = new WeakMap<Element, { scope: string; city: string; page: TakeawayMenu; at: number }>();
 
 export class MatieTakeaway extends HTMLElement {
+ // Set on the server-rendered element before customElements.define upgrades it.
+ declare firstMenu?: { city: string; at: number; page: Promise<TakeawayMenu | null> };
  private scope = "";
  private table!: TakeawayTable;
  private game?: TakeawayView;
@@ -70,7 +72,8 @@ export class MatieTakeaway extends HTMLElement {
   };
   for (const type of ["pointerenter", "pointerdown", "focus"]) this.opener.addEventListener(type, previewMenu, { signal, once: true });
   const connection = (window.navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  if (!connection?.saveData && !connection?.effectiveType?.includes("2g") && !this.hasAttribute("data-open")) {
+  if (this.firstMenu) previewMenu();
+  else if (!connection?.saveData && !connection?.effectiveType?.includes("2g") && !this.hasAttribute("data-open")) {
    const warm = () => {
     if (!document.hidden && this.opener.getClientRects().length && !this.playground.querySelector("dialog[open]")) previewMenu();
    };
@@ -88,6 +91,7 @@ export class MatieTakeaway extends HTMLElement {
     this.closeMenu();
     return;
    }
+   if (button?.dataset.action === "close") event.preventDefault();
    if (button && !button.disabled && (!this.writing || button.dataset.action === "close")) this.act(button);
   }, { signal });
   this.city.addEventListener("change", () => {
@@ -128,7 +132,7 @@ export class MatieTakeaway extends HTMLElement {
    if (this.dialog.open) void this.sync();
    else this.badge();
   }, { signal });
-  if (this.hasAttribute("data-open")) queueMicrotask(() => { if (this.isConnected) this.openMenu(); });
+  if (this.hasAttribute("data-open") || this.dialog.open) queueMicrotask(() => { if (this.isConnected) this.openMenu(); });
  }
 
  disconnectedCallback() {
@@ -285,14 +289,21 @@ export class MatieTakeaway extends HTMLElement {
    const home = !offset && !query && city === (this.dataset.city ?? "");
    const cached = home ? homeMenus.get(this.playground) : undefined;
    const fresh = cached && cached.city === city && cached.scope === this.scope && Date.now() - cached.at <= menuLifetime ? cached : undefined;
-   const page = fresh?.page ?? await browserClient(this).request<TakeawayMenu>("travel/takeaway/?" + params.toString().replaceAll("+", "%20").replaceAll("*", "%2A").replaceAll(".", "%2E"), undefined, signal);
+   const preview = this.firstMenu;
+   this.firstMenu = undefined;
+   const pending = !fresh && home && preview?.city === city && Date.now() - preview.at <= menuLifetime ? preview : undefined;
+   const early = pending ? await pending.page : null;
+   if (controller.signal.aborted || !this.isConnected) return;
+   if (pending && (!early || early.city !== city || !Array.isArray(early.shops) || !Array.isArray(early.cities)))
+    throw new Error("The first menu was unavailable.");
+   const page = fresh?.page ?? early ?? await browserClient(this).request<TakeawayMenu>("travel/takeaway/?" + params.toString().replaceAll("+", "%20").replaceAll("*", "%2A").replaceAll(".", "%2E"), undefined, signal);
    if (controller.signal.aborted || !this.isConnected) return;
    if (offset && this.menu) {
     const existing = new Set(this.menu.shops.map(shop => shop.id));
     page.shops = [...this.menu.shops, ...page.shops.filter(shop => !existing.has(shop.id))];
    }
    this.menu = page;
-   this.fetchedAt = fresh?.at ?? Date.now();
+   this.fetchedAt = fresh?.at ?? pending?.at ?? Date.now();
    if (home && !fresh && page.shops.length) homeMenus.set(this.playground, { scope: this.scope, city, page, at: this.fetchedAt });
    if (!offset) {
     this.city.replaceChildren(...page.cities.map(city => {

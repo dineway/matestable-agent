@@ -53,7 +53,9 @@ export class MatieTravelPlayground extends HTMLElement {
   });
   this.addEventListener("click", event => {
    const target = event.target instanceof Element ? event.target : null;
-   if (target?.closest("[data-open-takeaway]") && !this.preparing) {
+   if (target?.closest("[data-open-takeaway]")) {
+    event.preventDefault();
+    if (this.preparing) return;
     this.cancelRead();
     this.setAddress(this.href("takeaway"), "push");
     this.querySelector<MatieTakeaway>("matie-takeaway")?.openMenu();
@@ -116,6 +118,8 @@ export class MatieTravelPlayground extends HTMLElement {
     void this.render(location.href, "restore").catch(reason => this.error(reason));
    }
   }, { signal });
+  if (this.querySelector("matie-takeaway dialog[open]") && !new URL(location.href).searchParams.has("travel"))
+   this.setAddress(this.href("takeaway"), "push");
   this.schedulePoll();
   const tick = () => {
    if (this.closest("[hidden]") || document.hidden || this.preparing || this.loading || this.querySelector("dialog[open]")) return;

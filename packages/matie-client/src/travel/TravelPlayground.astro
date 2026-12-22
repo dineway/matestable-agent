@@ -1,4 +1,5 @@
 ---
+import TravelScripts from "./TravelScripts.astro";
 import "./elements.css";
 import type { TravelState, TravelTrip } from "@matestable/matie-contracts/travel/types";
 import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
@@ -48,7 +49,7 @@ const remaining = state.owner && state.activeTrip ? Date.parse(state.activeTrip.
  <div class="matie-viewer__controls">
   {state.owner && current && <a class="travel-follow" href={travelHref(environment,"status",current.id)}><TravelIcon name="status" size={18} /><span>Follow {state.name}</span></a>}
   {state.owner && !current && <button class="travel-primary" type="button" commandfor={panel === "prepare" && !environment.preparePath ? "travel-panel" : undefined} command={panel === "prepare" && !environment.preparePath ? "show-modal" : undefined} disabled={Boolean(state.activeTrip) || Boolean(state.unavailableReason)} data-open-packing><TravelIcon name="suitcase" size={22} />Travel</button>}
-  {state.owner && <button type="button" class="takeaway-open" data-open-takeaway aria-haspopup="dialog">
+  {state.owner && <button type="button" class="takeaway-open" commandfor="matie-takeaway" command="show-modal" data-open-takeaway aria-haspopup="dialog">
    <TravelIcon name="takeaway" size={21} />Takeaway<span data-bag-badge hidden></span>
   </button>}
   <slot />
@@ -56,7 +57,7 @@ const remaining = state.owner && state.activeTrip ? Date.parse(state.activeTrip.
  {panel && <TravelPanel id="travel-panel" name={panel === "prepare" ? state.name : undefined} title={panel === "prepare" ? "Travel" : panel === "status" ? current ? "Where’s " + state.name + "?" : "My travels" : panel === "diary" ? "Travel diary" : "What I brought back"} wide open={Boolean(view.panel)}>
   {panel === "prepare" && state.owner ? <PrepareTrip {state} {image} {environment} /> : panel === "status" ? <TripStatus {state} {image} {nearbyTrips} {environment} {client} selectedTripId={view.tripId} /> : panel === "diary" && state.owner ? <TravelDiary {state} {environment} {client} selectedTripId={view.tripId} /> : <TravelRewards {state} {image} {environment} {client} {publicState} />}
  </TravelPanel>}
- {state.owner && <Takeaway name={state.name} city={state.city} cityName={state.cityName} {image} open={view.panel === "takeaway"} />}
+ {state.owner && <Takeaway preview={environment.apiBase === "/api/personal" && !view.panel && !Astro.url.searchParams.has("view") && !Astro.url.searchParams.has("worldSettings")} name={state.name} city={state.city} cityName={state.cityName} {image} open={view.panel === "takeaway"} />}
 </matie-travel-playground>
-<script>import "./playground-controller.ts";</script>
+<TravelScripts />
 <style>matie-travel-playground { display: contents; } [hidden] { display: none !important; }</style>

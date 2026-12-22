@@ -1,5 +1,12 @@
 # Changelog
 
+## Client SDK 0.3.9 and server SDK 0.3.4
+
+- Show a private original-size first frame while the independent Playground downloads its animation. Start shared scripts together and defer hidden packing images.
+- Batch independent database reads for Sites and request the first public city menu while the interface loads. Takeaway opens during loading on browsers that support dialog commands.
+- Let owners of connected and independent Playgrounds copy an upgrade prompt into ChatGPT when a newer stable SDK set is available. The prompt keeps the current Site, its data, audience and customizations.
+- Both starters keep contracts 0.3.0. No database migration is required.
+
 ## Client SDK 0.3.6 and server SDK 0.3.2
 
 - Keep the character visible when a fast throw pulls the pendant toward a screen edge. Dragging also respects reduced motion.

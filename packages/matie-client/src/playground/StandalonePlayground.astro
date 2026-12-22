@@ -9,6 +9,7 @@ import PlaygroundCharacter from "./PlaygroundCharacter.astro";
 import IdentityShare from "../IdentityShare.astro";
 import IdentityIcon from "../IdentityIcon.astro";
 import MatiePlayground from "./MatiePlayground.astro";
+import SiteUpdate from "./SiteUpdate.astro";
 import "../styles/official-playground.css";
 interface Props {
  config: { officialOrigin: string; namespace: string; appearance?: string };
@@ -51,9 +52,12 @@ const publicState = async (query: string) => {
     <slot name="scene"><MatiePlayground /></slot>
    </div>
    {!Astro.url.searchParams.has("travel") && <a class="personal-playground-host" href={Astro.url.origin + "/"} target="_blank" rel="noopener noreferrer" aria-label="Open the standalone visitor view in a new tab">Visitor view<IdentityIcon name="enlarge" /></a>}
-   {!snapshot.owner && <button class="personal-playground-connect" type="button" data-sign-in-official>Connect your Matie</button>}
+   {snapshot.owner ? <SiteUpdate connected /> : <button class="personal-playground-connect" type="button" data-sign-in-official>Connect your Matie</button>}
   </main>}
  </div>
 </matie-official-playground>
-<script>import "../official/playground-controller.ts";</script>
+<script>
+ import "./site-update-controller.ts";
+ import "../official/playground-controller.ts";
+</script>
 <style>matie-official-playground { display:contents; } [hidden] { display:none !important; }</style>

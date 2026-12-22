@@ -12,7 +12,7 @@ export const matie = createAstroMatie(request => {
  if (!env.DB) throw new ApiError(503, "MATIE_STORAGE_UNAVAILABLE", "Matie storage has not been connected. Finish setup in Codex.");
  const chatWorker = env.MATIE_CHAT_WORKER;
  return {
-  db: personalD1Database(env.DB),
+  db: personalD1Database(env.DB, { batchReads: request.method === "GET" }),
   userId: request.headers.get("oai-authenticated-user-id"),
   defer: waitUntil,
   chatQueue: chatWorker ? {
@@ -23,7 +23,7 @@ export const matie = createAstroMatie(request => {
     if (!response.ok) throw new Error("Personal chat delivery is unavailable.");
    },
   } : undefined,
-  content: new MatestableContentClient(fetch, env.MATIE_CONTENT_URL),
+  content: new MatestableContentClient(fetch, env.MATIE_CONTENT_URL, { firstMenuPage: true }),
   setupAllowed: env.MATIE_SETUP_OPEN === "1",
   agentSetupAllowed: env.MATIE_SETUP_OPEN === "agent",
   deploymentPreset: preset,

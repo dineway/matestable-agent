@@ -28,7 +28,7 @@ try {
  status = await client.request<Status>("status");
  if (status.owner) {
   if (!panelOnly && !Astro.slots.has("playground")) {
-   capabilities = client.request<{ capabilities: string[] }>("capabilities");
+   capabilities = client.request<{ capabilities: string[] }>("capabilities?scope=playground");
    // The Playground reports its own error. The workspace can still render if this read fails.
    void capabilities.catch(() => {});
   }
@@ -71,6 +71,7 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
  </main>
 </matie-personal-workspace>
 <script>
+ import "../playground/site-update-controller.ts";
  import { browserClient, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
  import { installWorkspacePanels } from "./workspace-panels.ts";
  import { updateCharacterName } from "../playground/character-name.ts";
