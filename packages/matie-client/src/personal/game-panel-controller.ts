@@ -7,6 +7,7 @@
    if (dialog.open) dialog.close();
    dialog.showModal();
    dialog.addEventListener("cancel", event => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     void navigateMatie(this, this.dataset.returnHref!).catch(reason => {
      const error = document.createElement("p"); error.className = "personal-error"; error.setAttribute("role", "alert");

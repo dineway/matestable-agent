@@ -1,14 +1,14 @@
 ---
-import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { PersonalWorkspaceState } from "./native-environment.ts";
 import type { MatieClient } from "../http.ts";
 import { errorMessage } from "../browser/environment.ts";
 import DataPortability from "./DataPortability.astro";
 import type { ComponentProps } from "astro/types";
-interface Props { state: PersonalState; client: MatieClient }
+interface Props { state: PersonalWorkspaceState; client: MatieClient }
 const { state, client } = Astro.props;
 type Transfers = ComponentProps<typeof DataPortability>["transfers"];
 let transfers: Transfers = [], error = "";
 try { transfers = (await client.request<{ transfers: Transfers }>("transfer/status")).transfers; }
 catch (reason) { error = errorMessage(reason); }
 ---
-<DataPortability writable={state.writable} hasMemory={state.memories.length > 0} {transfers} {error} />
+<DataPortability writable={state.writable} hasMemory={"hasMemory" in state ? state.hasMemory : state.memories.length > 0} {transfers} {error} />

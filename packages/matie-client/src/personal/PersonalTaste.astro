@@ -1,5 +1,8 @@
 ---
-import type { PersonalState } from "@matestable/matie-contracts/personal";
+import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
+import type { PersonalXStatus } from "@matestable/matie-contracts/social";
+import type { consolidationViewSchema } from "@matestable/matie-contracts/taste-consolidation";
+import type { z } from "zod";
 import type { MatieClient } from "../http.ts";
 import type { TasteDocument, TasteOverview } from "@matestable/matie-contracts/taste-ui";
 import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
@@ -8,21 +11,29 @@ import type { TasteEnvironment } from "../taste/environment.ts";
 import PersonalX from "./PersonalX.astro";
 import PersonalMaintenanceStatus from "./PersonalMaintenanceStatus.astro";
 import PersonalConsolidation from "./PersonalConsolidation.astro";
-import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
-interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment; cabinet?: string }
+import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } from "./native-environment.ts";
+interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment; cabinet?: string }
 const { state, client, environment, cabinet } = Astro.props;
-let overview: TasteOverview | undefined, document: TasteDocument | undefined, error = "";
-try { overview = await client.getTaste(); document = cabinet ? await client.getDocument(cabinet) : undefined; }
+type Overview = TasteOverview & { workspace?: { status: MaintenanceStatus; x: PersonalXStatus; connections: z.infer<typeof consolidationViewSchema> | null } };
+let overview: Overview | undefined, document: TasteDocument | undefined, error = "";
+let consolidation = false;
+try {
+ const offset = Number(Astro.url.searchParams.get("connectionsOffset"));
+ [overview, document] = await Promise.all([
+  cabinet ? client.getTaste() : client.request<Overview>(`taste?scope=playground&offset=${Number.isInteger(offset) && offset >= 0 && offset <= 20000 ? offset : 0}`),
+  cabinet ? client.getDocument(cabinet) : undefined,
+ ]);
+ if (!cabinet) consolidation = overview.workspace ? Boolean(overview.workspace.connections)
+  : await client.request<{ capabilities: string[] }>("capabilities").then(result => result.capabilities.includes("private-consolidation")).catch(() => false);
+}
 catch (reason) { error = errorMessage(reason); }
 const tasteEnvironment: TasteEnvironment = { ...environment, writable: state.writable, draftScope: state.draftScope, mode: "personal", overviewHref: personalHref(environment, "taste"), legacyDraftPrefix: "personal-taste", showEvidence: true };
-let consolidation = false;
-try { consolidation = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities.includes("private-consolidation"); } catch { /* Existing Taste stays usable when optional capabilities cannot be read. */ }
 ---
 <div class="personal-taste">
  {error ? <div class="personal-error" role="alert"><p>{error}</p><a href={Astro.url.pathname + Astro.url.search}>Try again</a> · <a href={tasteEnvironment.overviewHref}>Back to Taste</a></div> : overview && <TasteCabinets initial={overview} {document} environment={tasteEnvironment} recoveryHref={consolidation ? "#personal-taste-updates" : undefined} managedUpdates={consolidation}>
   <div slot="footer">
-   {consolidation && <><PersonalMaintenanceStatus {client} writable={state.writable} connectionsHref={personalHref(environment, "connections")} refreshParent="taste-overview" anchor="personal-taste-updates" /><PersonalConsolidation {client} {state} {environment} /></>}
-   <PersonalX {client} />
+   {consolidation && <><PersonalMaintenanceStatus {client} initial={overview.workspace?.status} writable={state.writable} connectionsHref={personalHref(environment, "connections")} refreshParent="taste-overview" anchor="personal-taste-updates" /><PersonalConsolidation {client} initial={overview.workspace?.connections ?? undefined} state={{ writable: state.writable, memories: overview.memories }} {environment} /></>}
+   <PersonalX {client} initial={overview.workspace?.x} />
   </div>
   {cabinet === "public" && <PersonalMaintenanceStatus slot="document-header" {client} writable={state.writable} connectionsHref={personalHref(environment, "connections")} />}
  </TasteCabinets>}

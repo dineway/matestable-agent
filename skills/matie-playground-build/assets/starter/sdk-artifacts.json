@@ -1,30 +1,24 @@
 {
   "format": "matie-sdk-artifacts/1",
-  "published": true,
+  "published": false,
   "packages": [
     {
       "name": "@matestable/matie-contracts",
       "version": "0.3.0",
       "file": "matestable-matie-contracts-0.3.0.tgz",
-      "sha256": "3084014cf9181ad3cba170d339e82318d2d07cf6146a9d7da85ad4f5e53272f3",
-      "integrity": "sha512-elu+CKFKJAZLFT9CAsEuUzo5LZP/gepu/CfoRlZ/9AMnYU1liKmCwvTAXXQKTg1XncsYlPOBF1jzGkIC1+JYSA==",
-      "tarball": "https://registry.npmjs.org/@matestable/matie-contracts/-/matie-contracts-0.3.0.tgz"
+      "sha256": "3084014cf9181ad3cba170d339e82318d2d07cf6146a9d7da85ad4f5e53272f3"
     },
     {
       "name": "@matestable/matie-server-sdk",
-      "version": "0.3.0",
-      "file": "matestable-matie-server-sdk-0.3.0.tgz",
-      "sha256": "4fc1837ff5b3db70bb20d9f8ce6815921233a10ccc7b500403adb76298dad7fb",
-      "integrity": "sha512-1lJnk/Zf9cnyas0nq5XWY2cuALp6Gj/fXwOb7gS4HGwYI3Fg3/KF2WGInwYxupYVKLFMS4nk+G30719/rOK0Iw==",
-      "tarball": "https://registry.npmjs.org/@matestable/matie-server-sdk/-/matie-server-sdk-0.3.0.tgz"
+      "version": "0.3.1",
+      "file": "matestable-matie-server-sdk-0.3.1.tgz",
+      "sha256": "23bb5b9987dc271602f63fe433d98112cc55d89cf6b5aa95d002d30c30f3dbb7"
     },
     {
       "name": "@matestable/matie-client-sdk",
-      "version": "0.3.3",
-      "file": "matestable-matie-client-sdk-0.3.3.tgz",
-      "sha256": "72cd719e7bd4d3f421a28a37de8ab9c2689b47a35bfe3c0dcbc0542aeb423590",
-      "integrity": "sha512-2uInMzm08Izj+nAftSO/BSAWDcdg+EEx9ZeS2MtjYE3VLuhdK/vSOvPWs5SVNRpy3XtT42mB3kNVEVQmcJb+EA==",
-      "tarball": "https://registry.npmjs.org/@matestable/matie-client-sdk/-/matie-client-sdk-0.3.3.tgz"
+      "version": "0.3.5",
+      "file": "matestable-matie-client-sdk-0.3.5.tgz",
+      "sha256": "a6b8a80aba6764f48820d17077b276675e314cd30e910a2eafa49dd18ba90807"
     }
   ]
 }

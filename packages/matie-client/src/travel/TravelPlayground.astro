@@ -20,7 +20,7 @@ import Takeaway from "./takeaway/Takeaway.astro";
 interface Props { state: TravelState; image?: MatieAvatar | null; nearbyTrips?: TravelTrip[]; environment: TravelEnvironment; client: Pick<MatieClient, "request">; publicState?: (query: string) => Promise<TravelState> }
 const { state, image, nearbyTrips, environment, client, publicState } = Astro.props;
 const view = readPlaygroundLocation(Astro.url, state.owner);
-const panel = view.panel === "takeaway" ? null : view.panel === "prepare" && state.activeTrip ? "status" : view.panel ?? (state.owner && !state.activeTrip && !state.unavailableReason && !environment.preparePath ? "prepare" : null);
+const panel = view.panel === "takeaway" ? null : view.panel === "prepare" && state.activeTrip ? "status" : view.panel ?? (state.owner && !state.activeTrip && !state.unavailableReason ? "prepare" : null);
 const status = state.status === "at-home" ? "At home" : state.status === "returning" ? "On the way home" : "Out exploring";
 const activity = recentTravelActivity(state);
 const away = state.status !== "at-home";

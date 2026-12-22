@@ -11,6 +11,7 @@ class MatieWorldSettings extends HTMLElement {
   this.draft = recoverDraft(browserEnvironment(this).draftScope, "personal-world", config, (value): value is PersonalGameState["config"] => {
    return !!value && typeof value === "object" && sameDraftShape({ ...value, city: null }, { ...config, city: null }) && "city" in value && (value.city === null || typeof value.city === "string");
   }); this.fill();
+  if (this.hasAttribute("data-load-cities")) void this.loadCities(signal);
   let savedConfig = JSON.stringify(config);
   protectTabDraft(this.draft, () => JSON.stringify(this.draft.value) !== savedConfig, signal);
   const form = this.querySelector("form")!;
@@ -25,6 +26,25 @@ class MatieWorldSettings extends HTMLElement {
   }); }, { signal });
  }
  disconnectedCallback() { this.lifecycle?.abort(); }
+ private async loadCities(signal: AbortSignal) {
+  const select = this.querySelector("select")!;
+  select.setAttribute("aria-busy", "true");
+  try {
+   const { cities } = await browserClient(this).request<{ cities: Array<{ id: string; name: string; country: string }> }>("travel/cities", undefined, signal);
+   if (signal.aborted) return;
+   if (!cities.length) throw new Error("No live cities are available.");
+   const city = this.draft.value.city;
+   const options = cities.map(item => new Option(item.name + ", " + item.country, item.id));
+   if (city && !cities.some(item => item.id === city)) options.unshift(new Option(city, city));
+   select.replaceChildren(new Option("Choose a city", ""), ...options);
+   select.value = city ?? "";
+  } catch (reason) {
+   if (signal.aborted) return;
+   const error = this.querySelector<HTMLElement>("[data-city-error]")!;
+   error.querySelector("span")!.textContent = errorMessage(reason) + " The saved city list is available. Travel needs the live directory.";
+   error.hidden = false;
+  } finally { select.removeAttribute("aria-busy"); }
+ }
  private fill() {
   this.querySelector("select")!.value = this.draft.value.city ?? "";
   this.querySelector<HTMLInputElement>("[name=showcase]")!.checked = this.draft.value.showcase;

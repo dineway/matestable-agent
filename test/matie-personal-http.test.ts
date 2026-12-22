@@ -7,6 +7,28 @@ const origin = "https://source.example";
 const request = (path: string, input?: unknown, extra: Record<string, string> = {}) => new Request(`${origin}/api/personal/${path}`, { method: input === undefined ? "GET" : "POST",
 	headers: { ...(input === undefined ? {} : { "Content-Type": "application/json", Origin: origin }), ...extra }, body: input === undefined ? undefined : JSON.stringify(input) });
 
+test("Playground reads only the owner's display state without loading Taste history", async () => {
+	const f = await personalMatieFixture("owner", origin);
+	try {
+		const context = { db: f.db, userId: "owner", setupAllowed: false, modelKeyAvailable: false };
+		const state = await (await personalRequest(request("state"), context)).json();
+		const queries: string[] = [];
+		const db = { ...f.db, all: ((query) => { queries.push(query.sql); return f.db.all(query); }) as typeof f.db.all };
+		const read = (userId: string | null) => personalRequest(request("state?scope=playground"), { ...context, db, userId });
+		const response = await read("owner");
+		assert.equal(response.status, 200);
+		assert.match(response.headers.get("Cache-Control")!, /no-store/);
+		assert.deepEqual(await response.json(), {
+			writable: state.writable, draftScope: state.draftScope, settings: state.settings,
+			modelKeyAvailable: state.modelKeyAvailable, hasMemory: state.memories.length > 0,
+		});
+		assert.equal(queries.length, 1);
+		assert.doesNotMatch(queries.join(" "), /SELECT \* FROM matie_personal_(sources|memories|fields|cabinets)/);
+		assert.equal((await read("somebody-else")).status, 403);
+		assert.equal((await read(null)).status, 401);
+	} finally { f.sqlite.close(); }
+});
+
 test("a fresh Site binds only an authorized setup owner, then all private requests enforce that owner", async () => {
 	const f = await personalMatieFixture("owner", origin, false);
 	const context = { db: f.db, userId: null as string | null, setupAllowed: false, modelKeyAvailable: false };
@@ -28,6 +50,30 @@ test("a fresh Site binds only an authorized setup owner, then all private reques
 		assert.equal((await personalRequest(request("taste/cabinet", { name: "Bad origin" }, { Origin: "https://other.example" }), context)).status, 403);
 		assert.equal((await f.store.read()).cabinets.length, 0);
 	} finally { f.sqlite.close(); }
+});
+
+test("the Taste panel uses one owner snapshot for the overview and its supporting views", async () => {
+ const f = await personalMatieFixture("owner", origin);
+ try {
+  const queries: string[] = [];
+  const db = { ...f.db, all: ((query) => { queries.push(query.sql); return f.db.all(query); }) as typeof f.db.all };
+  const context = { db, userId: "owner", setupAllowed: false, modelKeyAvailable: false };
+  const read = async (path: string) => (await personalRequest(request(path), context)).json();
+  const doc = await read("document?cabinet=flavour");
+  const field = doc.fields.find((item: { id: string }) => item.id === "flavour:judgments");
+  assert.equal((await personalRequest(request("taste/field", { cabinet: "flavour", field: field.id, value: "I like black pepper.", version: field.version }), context)).status, 200);
+  assert.equal((await read("state?scope=playground")).hasMemory, true);
+  queries.length = 0;
+  const panel = await read("taste?scope=playground&offset=0");
+  assert.equal(queries.filter(sql => sql.includes("SELECT * FROM matie_personal_memories")).length, 1);
+  assert.equal(panel.memories.length, 1);
+  assert.equal("text" in panel.memories[0], false);
+  assert.deepEqual(panel.workspace.connections, await read("taste/connections?offset=0"));
+  assert.deepEqual(panel.workspace.x, await read("x"));
+  assert.deepEqual(panel.workspace.status, await read("maintenance/status"));
+  assert.deepEqual(panel.publicTaste, (await read("taste")).publicTaste);
+  assert.equal((await personalRequest(request("taste?scope=playground"), { ...context, userId: "visitor" })).status, 403);
+ } finally { f.sqlite.close(); }
 });
 
 test("the actual private API saves fields, rejects stale changes, exposes owner evidence and exports a portable backup", async () => {

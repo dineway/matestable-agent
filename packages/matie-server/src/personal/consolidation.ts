@@ -4,7 +4,7 @@ import { consolidationQuerySchema, type ConsolidatedTaste } from "@matestable/ma
 import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
 import { consolidationFingerprint, consolidationIdentity, planConsolidation, generateConsolidation } from "../taste/consolidation.ts";
 import type { PersonalDatabase, Statement } from "./database.ts";
-import { PersonalTasteStore } from "./taste-store.ts";
+import { PersonalTasteStore, type PersonalTasteSnapshot } from "./taste-store.ts";
 import { PersonalSettingsStore } from "./settings.ts";
 import { personalRuntimeModel } from "./model-selection.ts";
 import { personalModelFailure, type ModelConnection, type PersonalTextModel } from "./model.ts";
@@ -19,10 +19,11 @@ const guard = "EXISTS(SELECT 1 FROM matie_personal_instance WHERE last_mutation=
 export class PersonalConsolidation {
  constructor(private db: PersonalDatabase, private ownerId: string, private options: Options = {}) {}
  private time() { return this.options.now?.() ?? Date.now(); }
- private async input() {
-  const snapshot = await new PersonalTasteStore(this.db, this.ownerId).read();
+ private async input(current?: PersonalTasteSnapshot) {
+  const [snapshot, { model }] = await Promise.all([
+   current ?? new PersonalTasteStore(this.db, this.ownerId).read(), new PersonalSettingsStore(this.db, this.ownerId).read(),
+  ]);
   if (!snapshot.consolidation) throw new ApiError(426, "TASTE_CONSOLIDATION_UNAVAILABLE", "Update this Site to enable private Taste organization.");
-  const model = (await new PersonalSettingsStore(this.db, this.ownerId).read()).model;
   const plan = planConsolidation(snapshot.memories, snapshot.consolidation.receipts);
   const key = createHash("sha256").update(JSON.stringify([plan.focus, plan.neighbors, model, snapshot.consolidation.dismissals.map(item => item.id)])).digest("hex");
   return { snapshot, model, plan, key };
@@ -31,19 +32,21 @@ export class PersonalConsolidation {
   return (await this.db.all<Row>({ sql: "SELECT * FROM matie_personal_consolidation WHERE id='private-taste'" }))[0]
    ?? { input_key: "", state: "idle", lease_token: null, lease_until: 0, attempts: 0, error_code: null, error_message: null, updated_at: "" };
  }
- async status(): Promise<MaintenanceStatus> {
-  const { snapshot, plan, key } = await this.input(), row = await this.row(), matching = row.input_key === key;
+ async status(current?: PersonalTasteSnapshot): Promise<MaintenanceStatus> {
+  const { snapshot, plan, key } = await this.input(current), row = await this.row(), matching = row.input_key === key;
   const expired = matching && row.state === "running" && row.lease_until <= this.time();
   const failed = matching && (row.state === "failed" || expired);
   return { task: "private-taste", state: !snapshot.writable ? "read-only" : !plan.pending ? "current" : failed ? "needs-attention"
    : row.state === "running" && row.lease_until > this.time() ? "running" : "pending", processed: plan.reviewed, total: plan.total,
    updatedAt: row.updated_at || null, error: failed ? { code: row.error_code ?? "TASTE_CONSOLIDATION_INTERRUPTED", message: row.error_message ?? "The earlier comparison stopped. Retry when ready; your original judgments are kept." } : null };
  }
- async view(input: unknown = {}) {
+ async view(input: unknown = {}, current?: PersonalTasteSnapshot) {
   const args = consolidationQuerySchema.safeParse(input);
   if (!args.success) throw new ApiError(400, "TASTE_CONNECTION_QUERY_INVALID", "Choose a valid page of Taste connections.");
-  const { snapshot, plan } = await this.input();
-  const ranked = rankTasteRecall(snapshot.consolidation!.connections.map(item => ({ ...item, version: 1, basis: "inference", updatedAt: item.createdAt })), args.data.query).matches;
+  const snapshot = current ?? await new PersonalTasteStore(this.db, this.ownerId).read();
+  if (!snapshot.consolidation) throw new ApiError(426, "TASTE_CONSOLIDATION_UNAVAILABLE", "Update this Site to enable private Taste organization.");
+  const plan = planConsolidation(snapshot.memories, snapshot.consolidation.receipts);
+  const ranked = rankTasteRecall(snapshot.consolidation.connections.map(item => ({ ...item, version: 1, basis: "inference", updatedAt: item.createdAt })), args.data.query).matches;
   return { connections: ranked.slice(args.data.offset, args.data.offset + args.data.limit).map(({ record: { version: _version, basis: _basis, updatedAt: _updated, ...item } }) => item), reviewed: plan.reviewed, total: plan.total,
    totalConnections: ranked.length, nextOffset: args.data.offset + args.data.limit < ranked.length ? args.data.offset + args.data.limit : null };
  }

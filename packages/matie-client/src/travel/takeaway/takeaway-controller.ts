@@ -58,6 +58,13 @@ export class MatieTakeaway extends HTMLElement {
   this.table = new TakeawayTable(this, this.rows);
   this.orders = readOrders(this.scope);
   this.badge();
+  // Start only the public menu on intent. Wallet and order reads wait for the dialog.
+  const previewMenu = () => {
+   if (!this.orders.delivery && !this.loading && !this.menu && !this.dialog.open && !this.search.value)
+    void this.load(this.city.value || this.dataset.city);
+  };
+  this.opener.addEventListener("pointerenter", previewMenu, { signal, once: true });
+  this.opener.addEventListener("focus", previewMenu, { signal, once: true });
   this.addEventListener("click", event => {
    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-action]") : null;
    if (event.target instanceof Element && event.target.closest("[data-gift]")) {
@@ -197,7 +204,7 @@ export class MatieTakeaway extends HTMLElement {
 
  private browse() {
   this.show("market");
-  if (!this.menu || Date.now() - this.fetchedAt > 120_000) void this.load(this.city.value || this.dataset.city, this.search.value.trim());
+  if (!this.loading && (!this.menu || Date.now() - this.fetchedAt > 120_000)) void this.load(this.city.value || this.dataset.city, this.search.value.trim());
  }
 
  private visible() {

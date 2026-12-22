@@ -8,13 +8,27 @@ import type { PersonalDatabase } from "./database.ts";
 
 type SettingsRow = { version: number; character_json: string; model_json: string; showcase: number; updated_at: string };
 
+function settingsFromRow(row?: SettingsRow) {
+	return row ? { version: row.version, character: personalCharacterSchema.parse(JSON.parse(row.character_json)), model: personalModelSchema.parse(JSON.parse(row.model_json)), showcase: Boolean(row.showcase) }
+		: { version: 0, character: defaultPersonalCharacter, model: defaultPersonalModel, showcase: false };
+}
+
 export class PersonalSettingsStore {
 	constructor(private db: PersonalDatabase, private ownerId: string) {}
 	async read() {
 		await personalTasteOwner(this.db, this.ownerId);
 		const [row] = await this.db.all<SettingsRow>({ sql: "SELECT * FROM matie_personal_settings WHERE id='personal'" });
-		return row ? { version: row.version, character: personalCharacterSchema.parse(JSON.parse(row.character_json)), model: personalModelSchema.parse(JSON.parse(row.model_json)), showcase: Boolean(row.showcase) }
-			: { version: 0, character: defaultPersonalCharacter, model: defaultPersonalModel, showcase: false };
+		return settingsFromRow(row);
+	}
+	async workspace() {
+		const [row] = await this.db.all<SettingsRow & { writable: number; has_memory: number }>({
+			sql: `SELECT i.writable, s.*, EXISTS (SELECT 1 FROM matie_personal_memories WHERE deleted_at IS NULL) AS has_memory
+				FROM matie_personal_instance i LEFT JOIN matie_personal_settings s ON s.id=i.id
+				WHERE i.id='personal' AND i.owner_id=?`,
+			values: [this.ownerId],
+		});
+		if (!row) throw new ApiError(403, "TASTE_OWNER_REQUIRED", "Only this Matie's owner can access its private Taste.");
+		return { writable: Boolean(row.writable), hasMemory: Boolean(row.has_memory), settings: settingsFromRow(row.version == null ? undefined : row) };
 	}
 	async save(input: unknown) {
 		const parsed = personalSettingsSchema.safeParse(input);

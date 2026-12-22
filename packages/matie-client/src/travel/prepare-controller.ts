@@ -1,14 +1,15 @@
 import type { TravelBag, TravelOptions, TravelState } from "@matestable/matie-contracts/travel/types";
-import { bagCost, defaultTravelWish, luckyItem, travelWishIntent, tripRadius, TRAVEL_RULES } from "@matestable/matie-contracts/travel/catalog";
+import { bagCost, defaultTravelWish, luckyItem, travelWishIntent, tripRadius } from "@matestable/matie-contracts/travel/catalog";
 import { browserClient, browserEnvironment, readData, showError, navigateMatie } from "@matestable/matie-client-sdk/browser/environment";
-import { budgetOptions, chooseWish, packingHint, wishSummary } from "./packing.js";
+import { budgetOptions, chooseWish, packingHint, packingState, wishSummary } from "./packing.js";
 import { recoverDraft, sameDraftShape, type Draft } from "../browser/drafts.js";
 import { travelHref, type TravelEnvironment } from "./native-environment.js";
 import type { MatieTravelPlayground } from "./playground-controller.ts";
 
-type PackingState = { suggestedWish?: string; name: string; coins?: number; rules: typeof TRAVEL_RULES; ownedItems?: string[]; unavailableReason?: string | null; activeTrip: boolean; canExpedition: boolean };
+type PackingState = ReturnType<typeof packingState>;
 type PackingDraft = { visitName?: string; bag: TravelBag; wishes: Record<string, string>; requestKey: string };
-class MatiePrepareTrip extends HTMLElement {
+export class MatiePrepareTrip extends HTMLElement {
+ private checking = false;
  private lifecycle?: AbortController;
  private state!: PackingState;
  private draft!: Draft<PackingDraft>;
@@ -17,6 +18,7 @@ class MatiePrepareTrip extends HTMLElement {
  private ranges: TravelOptions["ranges"] = {};
  private photosAvailable?: boolean;
  private checked = new Set<string>();
+ private options?: AbortController;
  private previewTimer?: ReturnType<typeof setTimeout>;
  private inspected?: string;
  private startedTrip?: string;
@@ -71,7 +73,24 @@ class MatiePrepareTrip extends HTMLElement {
   }, { signal });
   this.querySelector("form")!.addEventListener("submit", event => { event.preventDefault(); void this.depart(); }, { signal });
  }
- disconnectedCallback() { clearTimeout(this.previewTimer); this.lifecycle?.abort(); }
+ disconnectedCallback() { clearTimeout(this.previewTimer); this.options?.abort(); this.lifecycle?.abort(); }
+ beginOpening() {
+  this.checking = true;
+  this.options?.abort();
+  this.options = new AbortController();
+  this.checked.clear();
+  this.fill();
+ }
+ applyOpening(state: TravelState) {
+  if (this.hasAttribute("data-character-changed") || !state?.owner || state.status !== "at-home" || state.activeTrip || state.unavailableReason || typeof state.coins !== "number" || this.startedTrip) return false;
+  const fresh = packingState(state);
+  if (JSON.stringify({ ...this.state, coins: fresh.coins }) !== JSON.stringify(fresh)) return false;
+  this.state = fresh;
+  this.checking = false;
+  this.querySelector("[data-packing-coins]")!.textContent = state.coins + " coins";
+  this.fill();
+  return true;
+ }
  private get theme() {
   const { bag } = this.draft.value;
   return bag.kind === "ordinary" ? "ordinary" : bag.theme;
@@ -85,7 +104,7 @@ class MatiePrepareTrip extends HTMLElement {
   const filters = this.filters, { theme } = filters, key = this.rangeKey;
   if (!this.isConnected || this.checked.has(key) || this.state.activeTrip || this.state.unavailableReason) return;
   this.checked.add(key);
-  const signal = this.lifecycle!.signal;
+  const signal = this.options?.signal ?? this.lifecycle!.signal;
   try {
    const filtered = filters.followUp || filters.avoid.length;
    const path = filtered ? "travel/options/" : "travel/options/?theme=" + encodeURIComponent(theme);
@@ -102,7 +121,7 @@ class MatiePrepareTrip extends HTMLElement {
    else this.fill();
   } catch {
    // Older hosts can still check the selected range when the player confirms.
-   this.checked.delete(key);
+   if (!signal.aborted) this.checked.delete(key);
   }
  }
  private describeItem(id: string) {
@@ -205,8 +224,8 @@ class MatiePrepareTrip extends HTMLElement {
     objects[index].animate?.([{ transform: "translateY(-12px) rotate(12deg)" }, { transform: "none" }], { duration: 240, easing: "ease-out" });
   });
   this.querySelector<HTMLElement>("[data-insufficient-coins]")!.hidden = cost <= (this.state.coins ?? 0);
-  this.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = this.busy || budget.blocked && !this.draft.value.requestKey && !this.startedTrip || !!this.state.unavailableReason || this.state.activeTrip || cost > (this.state.coins ?? 0) || expedition && !this.state.canExpedition;
-  this.querySelector("[data-depart-label]")!.textContent = this.busy ? this.startedTrip ? "Opening trip…" : "Finding a route…" : this.startedTrip ? "View trip status" : "Let's go";
+  this.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled = this.checking || this.busy || budget.blocked && !this.draft.value.requestKey && !this.startedTrip || !!this.state.unavailableReason || this.state.activeTrip || cost > (this.state.coins ?? 0) || expedition && !this.state.canExpedition;
+  this.querySelector("[data-depart-label]")!.textContent = this.checking ? "Checking supplies…" : this.busy ? this.startedTrip ? "Opening trip…" : "Finding a route…" : this.startedTrip ? "View trip status" : "Let's go";
   this.querySelector<HTMLElement>("[data-departure]")!.hidden = !this.busy;
   this.toggleAttribute("data-departing", this.busy);
  }

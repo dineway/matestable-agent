@@ -18,9 +18,9 @@
 .travel-highlight[data-find=photo] img { display:block; width:100%; max-height:40dvh; object-fit:contain; border-radius:18px; }
 .travel-highlight[data-find=diary] span { display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; max-width:40ch; font-size:18px; line-height:1.5; }
 .travel-highlight .travel-postcard-face { width:min(100%,480px); }
-.travel-sendoff { width:min(100%,600px); position:relative; }
-.travel-stow { position:absolute; inset:12% 0 0; pointer-events:none; display:flex; justify-content:center; gap:86px; }
-.travel-stow .travel-art { opacity:0; }
+.travel-sendoff { width:min(100%,600px); }
+.travel-stow { position:absolute; inset:0; pointer-events:none; display:grid; place-items:center; }
+.travel-stow .travel-art { position:absolute; opacity:0; }
 @media(max-width:600px) {
  .travel-greeting { gap:12px; }
  .travel-greeting .matie-mascot { width:68px!important; height:68px!important; }
@@ -32,9 +32,12 @@
  .travel-return__bag { animation:matie-tap-bag .75s ease-out 2; transform-origin:50% 95%; }
  .travel-highlight { animation:matie-open-bag .42s cubic-bezier(.24,.82,.35,1.27); }
  .travel-stow .travel-art { animation:matie-stow .58s ease-in both; }
- .travel-stow .travel-art + .travel-art { animation-delay:.12s; }
+ .travel-stow .travel-art + .travel-art { --pack-x:88px; animation-delay:.12s; }
 }
 @keyframes matie-tap-bag { 0%,100% { transform:none; } 25% { transform:rotate(8deg); } 66% { transform:translateY(-7px) rotate(-7deg); } }
 @keyframes matie-open-bag { from { opacity:0; transform:translateY(15px) scale(.93); } }
-@keyframes matie-stow { 0% { transform:translateY(-28px) scale(.75); opacity:0; } 22% { opacity:1; } 100% { transform:translate(var(--pack-x,96px),100px) scale(.16) rotate(18deg); opacity:0; } }
-.travel-stow .travel-art + .travel-art { --pack-x:-25px; }
+@keyframes matie-stow {
+ 0% { transform:translate(var(--pack-x,-32px),clamp(-130px,-12dvh,-60px)) scale(.75); opacity:0; }
+ 22% { opacity:1; }
+ 100% { transform:translateY(-12px) scale(.16) rotate(18deg); opacity:0; }
+}

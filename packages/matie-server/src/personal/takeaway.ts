@@ -7,7 +7,7 @@ import { emptyTakeaway, foodFlavours, takeawayGame, takeawayReward } from "../tr
 import type { PersonalDatabase, Statement } from "./database.ts";
 import { PersonalGame, personalGameAvailable } from "./game.ts";
 import { PersonalSettingsStore } from "./settings.ts";
-import { personalTasteOwner, PersonalTasteStore, personalPublicTaste } from "./taste-store.ts";
+import { personalTasteOwner, PersonalTasteStore } from "./taste-store.ts";
 
 const guard = "EXISTS(SELECT 1 FROM matie_game_account WHERE id='personal' AND last_mutation=?)";
 
@@ -30,14 +30,14 @@ export async function personalTakeaway(db: PersonalDatabase, owner: string, inpu
  if (!ready.every(Boolean)) throw new ApiError(503, "TAKEAWAY_STORAGE_REQUIRED", "Finish updating this Site’s Takeaway storage. Your saved game is safe.");
  const clock = options.now ?? (() => new Date());
  const [settings, taste, visits, [last]] = await Promise.all([
-  new PersonalSettingsStore(db, owner).read(), new PersonalTasteStore(db, owner).read(),
+  new PersonalSettingsStore(db, owner).read(), new PersonalTasteStore(db, owner).publicSections(),
   db.all<TakeawayView["visits"][number]>({ sql: `SELECT json_extract(s.value,'$.venue.id') AS id,
    json_extract(s.value,'$.venue.name') AS name, json_extract(s.value,'$.venue.city') AS city
    FROM matie_game_trips t, json_each(t.plan_json,'$.stops') s WHERE s.key<t.processed_stops
    ORDER BY t.departed_at DESC,s.key DESC LIMIT 24` }),
   db.all<{ departed_at: string }>({ sql: "SELECT departed_at FROM matie_game_trips ORDER BY departed_at DESC LIMIT 1" }),
  ]);
- const flavours = foodFlavours(taste.writable ? Object.values(personalPublicTaste(taste)) : [], settings.character.personality, settings.character.name);
+ const flavours = foodFlavours(taste, settings.character.personality, settings.character.name);
  let accountVersion: number | undefined;
  return takeawayGame({
   async read() {

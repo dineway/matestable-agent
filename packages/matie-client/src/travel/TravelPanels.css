@@ -67,7 +67,9 @@
 .travel-ticket[aria-current] { background:var(--surface-lavender); color:var(--purple-ink); border-color:#ac99ea; }
 .travel-scene { display:grid; place-items:end center; position:relative; width:100%; height:clamp(160px,29dvh,298px); background:#ffefcd var(--travel-landscape,url(/images/matie/travel/picnic-trail.webp)) center bottom/cover; border-radius:22px; }
 .travel-scene__traveller { position:relative; margin-bottom:3%; filter:drop-shadow(0 5px 3px rgb(68 41 19 / .15)); }
-.travel-scene__traveller .travel-art { position:absolute; right:-16px; bottom:0; transform:rotate(10deg); }
+.travel-scene__traveller > .travel-art { position:absolute; right:-16px; bottom:0; transform:rotate(10deg); }
+.travel-scene__pack { position:absolute; left:-5px; bottom:22px; z-index:0; }
+.travel-scene__pack > .travel-art { display:block; transform:rotate(-10deg); }
 .travel-counter {
  display:grid; place-items:end center; background:#f1edf9 url(/images/matie/travel/matie-counter.webp) center 89%/cover;
  border-radius:20px; height:clamp(160px,25dvh,238px); width:100%; overflow:hidden;
@@ -116,3 +118,14 @@
 .travel-treasure .travel-pin { display:block; width:72%; aspect-ratio:1; rotate:-7deg; filter:drop-shadow(0 4px 0 #51352855) drop-shadow(0 9px 6px #63322028); }
 .travel-pin svg { display:block; width:100%; height:auto; }
 .travel-treasure[data-rare] .travel-pin { filter:drop-shadow(0 3px 0 #cd8432) drop-shadow(0 6px 6px #cc823664); }
+
+.matie-viewer dialog[data-panel-loading][open] {
+ display:flex; align-items:center; justify-content:space-between; gap:16px; margin:auto; width:min(380px,calc(100% - 32px));
+ padding:18px 20px; border:1px solid var(--line); border-radius:20px; background:var(--surface-warm,#fff8f2);
+ color:var(--ink,#302942); font:600 16px/1.4 var(--sans); text-align:left; box-sizing:border-box;
+}
+dialog[data-panel-loading]::backdrop { background:rgb(40 31 51 / .28); }
+.matie-viewer dialog[data-panel-loading] button {
+ padding:8px 14px; min-height:44px; border:1px solid var(--line); border-radius:24px; font:inherit;
+ color:var(--purple-ink,#533cb0); background:var(--surface,#fff); cursor:pointer;
+}

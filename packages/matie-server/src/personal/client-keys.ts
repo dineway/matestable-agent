@@ -50,7 +50,8 @@ export async function personalClientOwner(db: PersonalDatabase, request: Request
   JOIN matie_personal_instance i ON i.owner_id=k.owner_id WHERE i.id='personal' AND k.token_hash=? AND k.revoked_at IS NULL AND k.expires_at>?`, values: [digest(token), now] });
  if (!key || userId && userId !== key.owner_id) throw new ApiError(401, "MATIE_CLIENT_KEY_INVALID", "This connection expired, was revoked, or belongs to another owner.");
  const read = request.method === "GET";
- const taste = read ? /^(status|onboarding\/(?:status|registration)|state|settings|taste(?:\/document|\/connections)?|pet)$/.test(path)
+ const ownerPanel = path === "taste" && new URL(request.url).searchParams.get("scope") === "playground";
+ const taste = read ? !ownerPanel && /^(status|onboarding\/(?:status|registration)|state|settings|taste(?:\/document|\/connections)?|pet)$/.test(path)
   : /^(taste\/(remember|edit|field|field\/reset|fields|cabinets)|memories)$/.test(path);
  if (key.scope === "taste" && !taste || /^(setup|connections\/keys)/.test(path)) throw new ApiError(403, "MATIE_CLIENT_SCOPE_REQUIRED", "This connection does not authorize that operation. Use the signed-in owner.");
  if (!read && !taste && !z.uuid().safeParse(request.headers.get("Matie-Owner-Request")).success)

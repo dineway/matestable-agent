@@ -52,7 +52,11 @@ export function personalTasteFields(snapshot: Pick<PersonalTasteSnapshot, "cabin
 	return tasteFieldDefinitions(snapshot.cabinets, snapshot.fields);
 }
 
-export function personalTasteVersions(snapshot: PersonalTasteSnapshot) {
+type ProjectionSource = {
+ memories: Array<Pick<PersonalMemory, "id" | "text" | "basis" | "category" | "deleted_at">>;
+ profile: PublicProfile;
+};
+export function personalTasteVersions(snapshot: ProjectionSource) {
 	const versions = Object.fromEntries(snapshot.memories.filter(publicTasteEligible).map(memory => [memory.id, tasteEvidenceVersion(memory)]));
 	const edits: TasteEdits = JSON.parse(snapshot.profile.edits_json);
 	for (const [field, edit] of Object.entries(edits)) {
@@ -63,7 +67,7 @@ export function personalTasteVersions(snapshot: PersonalTasteSnapshot) {
 	return versions;
 }
 
-export function personalPublicTaste(snapshot: PersonalTasteSnapshot) {
+export function personalPublicTaste(snapshot: ProjectionSource) {
 	return tasteSections(currentTasteEntries(snapshot.profile.entries_json, personalTasteVersions(snapshot), JSON.parse(snapshot.profile.edits_json)));
 }
 
@@ -121,6 +125,19 @@ export class PersonalTasteStore {
 
 	private async owner() {
 		return personalTasteOwner(this.db, this.ownerId);
+	}
+
+	async publicSections() {
+		for (let attempt = 0; attempt < 3; attempt++) {
+			const instance = await this.owner();
+			if (!instance.writable) return [];
+			const [[profile], memories] = await Promise.all([
+				this.db.all<PublicProfile>({ sql: "SELECT entries_json,edits_json,updated_at FROM matie_personal_public_taste WHERE id='personal'" }),
+				this.db.all<ProjectionSource["memories"][number]>({ sql: "SELECT id,text,basis,category,deleted_at FROM matie_personal_memories WHERE deleted_at IS NULL AND basis='statement'" }),
+			]);
+			if ((await this.owner()).revision === instance.revision) return Object.values(personalPublicTaste({ profile, memories }));
+		}
+		throw new ApiError(409, "TASTE_CHANGED", "Taste changed while loading. Try again.");
 	}
 
 	async read(): Promise<PersonalTasteSnapshot> {

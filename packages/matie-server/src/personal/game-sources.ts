@@ -11,7 +11,7 @@ import { planTakeawayRoute } from "../travel/takeaway.ts";
 import type { PersonalDatabase } from "./database.ts";
 import type { GamePlanner } from "./game.ts";
 import { PersonalSettingsStore } from "./settings.ts";
-import { PersonalTasteStore, personalPublicTaste } from "./taste-store.ts";
+import { PersonalTasteStore } from "./taste-store.ts";
 
 function specialties(venue: PublicVenue): string[] {
  const value = venue.sections.popular_items;
@@ -119,11 +119,11 @@ export function personalGameSources(db: PersonalDatabase, ownerId: string, optio
   const { bag } = input;
   const [{ home, venues }, takeaway, settings, taste, photosAvailable] = await Promise.all([
    catalogue(input.config.city, bag.kind === "ordinary" ? "ordinary" : bag.theme, bag.followUp?.mode === "takeaway" ? bag.followUp.venueId : undefined),
-   trail(), new PersonalSettingsStore(db, ownerId).read(), new PersonalTasteStore(db, ownerId).read(), options.photosAvailable?.(),
+   trail(), new PersonalSettingsStore(db, ownerId).read(), new PersonalTasteStore(db, ownerId).publicSections(), options.photosAvailable?.(),
   ]);
   return planJourney({ ...input, takeaway, rules: input.config.rules, home, venues, checkBudget: options.checkBudget, photosAvailable,
    name: settings.character.name, character: settings.character.avatar, personality: settings.character.personality,
-   preferences: taste.writable ? Object.values(personalPublicTaste(taste)) : [], growth: { courage: input.courage, resourcefulness: input.resourcefulness } }, geography);
+   preferences: taste, growth: { courage: input.courage, resourcefulness: input.resourcefulness } }, geography);
  };
  async function validate(plan: TravelPlan) {
   for (const stop of plan.stops) {

@@ -4,10 +4,15 @@ import MatieMascot from "../avatar/MatieMascot.astro";
 import TravelArt from "./TravelArt.astro";
 interface Props { image?: MatieAvatar | null; name: string; art?: string; travelling?: boolean }
 const { image, name, art = "collectors-satchel", travelling } = Astro.props;
+const carrying = travelling && art === "collectors-satchel";
 ---
 <div class="travel-scene" data-travelling={travelling || undefined}>
  <div class="travel-scene__traveller">
+  {carrying && <div class="travel-scene__pack">
+   <TravelArt name={art} size={48} />
+   <slot />
+  </div>}
   <MatieMascot {image} {name} size={112} state={travelling ? "running-right" : "waving"} />
-  <TravelArt name={art} size={48} />
+  {!carrying && <TravelArt name={art} size={48} />}
  </div>
 </div>

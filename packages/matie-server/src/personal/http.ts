@@ -23,7 +23,7 @@ import { personalChat } from "./chat.ts";
 import type { ModelConnection, PersonalTextModel } from "./model.ts";
 import { MatestableContentClient } from "../content/client.ts";
 import { personalXStatus } from "./x-learning.ts";
-import { PersonalTasteMaintenance, deferPersonalMaintenance, maintenanceRunSchema } from "./maintenance.ts";
+import { PersonalMaintenance, PersonalTasteMaintenance, deferPersonalMaintenance, maintenanceRunSchema } from "./maintenance.ts";
 import { PersonalMaintenanceKeys, maintenanceOwner } from "./maintenance-keys.ts";
 import { PersonalGame, personalGameAvailable, type GamePlanner } from "./game.ts";
 import { personalGameSources } from "./game-sources.ts";
@@ -117,10 +117,18 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (request.headers.has("Matie-API-Version") && request.headers.get("Matie-API-Version") !== "1")
 			throw new ApiError(426, "MATIE_API_VERSION_UNSUPPORTED", "This client requires an unsupported Matie API version. Update the client or connect a compatible server.");
 		if (path === "capabilities" && !post) {
-			const [originalsAvailable, travel, takeaway] = await Promise.all([
+			const [originalsAvailable, travel, takeaway, clientKeys, grants, consolidation, continuity, avatars, media, runner] = await Promise.all([
 				transcriptsAvailable(context.db), personalGameAvailable(context.db), personalTakeawayAvailable(context.db),
+				personalClientKeysAvailable(context.db), hostedChatGrantsAvailable(context.db), consolidationAvailable(context.db),
+				chatContinuityAvailable(context.db), personalAvatarsAvailable(context.db), personalGameMediaAvailable(context.db), modelRunnerAvailable(context.db),
 			]);
-			return json({ apiVersion: "1", archiveVersions: tasteArchiveVersions.filter(version => version < 6 || originalsAvailable), defaultArchiveVersion: defaultTasteArchiveVersion, capabilities: [...(await personalClientKeysAvailable(context.db) ? ["agent-client-keys", "agent-onboarding"] : []), ...(await hostedChatGrantsAvailable(context.db) ? ["hosted-chat-grants"] : []), "taste", "inline-taste", "model-reasoning", "chat", "chat-search", ...(originalsAvailable ? ["original-transcripts"] : []), ...(await consolidationAvailable(context.db) ? ["private-consolidation"] : []), ...(await chatContinuityAvailable(context.db) ? ["chat-context"] : []), "jtbd", "maintenance", "transfer", "x-learning", ...(await personalAvatarsAvailable(context.db) ? ["avatars", "codex-pet"] : []), ...(travel ? ["local-travel"] : []), ...(travel && takeaway ? ["local-takeaway"] : []), ...(await personalGameMediaAvailable(context.db) ? ["game-media"] : []), ...(await modelRunnerAvailable(context.db) ? ["codex-runner"] : [])] }); }
+			return json({ apiVersion: "1", archiveVersions: tasteArchiveVersions.filter(version => version < 6 || originalsAvailable), defaultArchiveVersion: defaultTasteArchiveVersion, capabilities: [
+				...(clientKeys ? ["agent-client-keys", "agent-onboarding"] : []), ...(grants ? ["hosted-chat-grants"] : []),
+				"taste", "inline-taste", "model-reasoning", "chat", "chat-search", ...(originalsAvailable ? ["original-transcripts"] : []), ...(consolidation ? ["private-consolidation"] : []), ...(continuity ? ["chat-context"] : []),
+				"jtbd", "maintenance", "transfer", "x-learning", ...(avatars ? ["avatars", "codex-pet"] : []),
+				...(travel ? ["local-travel"] : []), ...(travel && takeaway ? ["local-takeaway"] : []), ...(media ? ["game-media"] : []), ...(runner ? ["codex-runner"] : []),
+			] });
+		}
 		if (post && request.headers.has("origin") && request.headers.get("origin") !== url.origin) throw new ApiError(403, "MATIE_ORIGIN_INVALID", "Open your personal Matie to make this change.");
 		if (path.startsWith("codex/")) {
 			const runner = new PersonalModelRunner(context.db, context.userId), token = request.headers.get("Matie-Runner-Key") ?? "";
@@ -162,6 +170,8 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (!context.userId) throw new ApiError(401, "MATIE_SIGN_IN_REQUIRED", "Sign in with ChatGPT to use your private Matie.");
 		const store = new PersonalTasteStore(context.db, context.userId), settings = new PersonalSettingsStore(context.db, context.userId);
 		const transfer = new PersonalTasteTransfer(context.db, context.userId, url.origin, avatarOptions);
+		if (path === "state" && !post && url.searchParams.get("scope") === "playground")
+			return json({ ...await settings.workspace(), draftScope: context.userId, modelKeyAvailable: context.modelKeyAvailable });
 		if (path !== "setup") await personalTasteOwner(context.db, context.userId);
 		const avatars = new PersonalAvatars(context.db, context.userId, avatarOptions);
 		if (path === "avatars" && !post) return json(await avatars.list());
@@ -251,11 +261,20 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 				publicEdits: JSON.parse(snapshot.profile.edits_json), settings: await settings.read(), modelKeyAvailable: context.modelKeyAvailable });
 		}
 		if (path === "taste") {
-			const maintenance = new PersonalTasteMaintenance(context.db, context.userId, { connection: context.modelConnection, model: context.model });
-			if (post) await maintenance.run({ retry: input.retry === true, signal: request.signal });
-			const snapshot = await store.read(), status = await maintenance.status();
+			if (post) await new PersonalTasteMaintenance(context.db, context.userId, { connection: context.modelConnection, model: context.model })
+				.run({ retry: input.retry === true, signal: request.signal });
+			const snapshot = await store.read();
+			const panel = !post && url.searchParams.get("scope") === "playground";
+			const status = panel ? await new PersonalTasteMaintenance(context.db, context.userId).status(snapshot)
+				: await new PersonalMaintenance(context.db, context.userId).status(snapshot);
 			const projection = status.tasks?.find(task => task.task === "public-taste") ?? status;
-			return json({ publicTaste: personalPublicTaste(snapshot), cabinets: snapshot.cabinets, memories: snapshot.memories.filter(memory => !memory.deleted_at),
+			const memories = snapshot.memories.filter(memory => !memory.deleted_at);
+			return json({ publicTaste: personalPublicTaste(snapshot), cabinets: snapshot.cabinets,
+				memories: panel ? memories.map(({ id, category, cabinet_id, basis }) => ({ id, category, cabinet_id, basis })) : memories,
+				...(panel && { workspace: {
+					status, x: personalXStatus(snapshot),
+					connections: snapshot.consolidation ? await new PersonalConsolidation(context.db, context.userId).view({ offset: Number(url.searchParams.get("offset") ?? 0) }, snapshot) : null,
+				} }),
 				startingPoint: readTasteStartingPoint(snapshot.sources, snapshot.memories),
 				pending: projection.state === "running" || projection.state === "pending", error: projection.error?.message ?? null });
 		}

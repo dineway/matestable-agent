@@ -1,11 +1,10 @@
 ---
 import type { FirstMealDraft } from "@matestable/matie-contracts/onboarding";
-import type { PersonalState } from "@matestable/matie-contracts/personal";
 import type { PersonalChat as Chat, Conversation, PersonalChatJob } from "@matestable/matie-contracts/chat";
 import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
 import type { MatieClient } from "../http.ts";
 import { jsonScript, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
-import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
+import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } from "./native-environment.ts";
 import PersonalChatTurn from "./PersonalChatTurn.astro";
 import PersonalMealForm from "./PersonalMealForm.astro";
 import PersonalChatHistory from "./PersonalChatHistory.astro";
@@ -15,7 +14,7 @@ import PersonalChatContext from "./PersonalChatContext.astro";
 import type { ChatContext } from "@matestable/matie-contracts/chat-history";
 import MessageActions from "../chat/MessageActions.astro";
 import ChatAction from "../chat/ChatAction.astro";
-interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment }
+interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment }
 import { questionAboutTrip } from "@matestable/matie-contracts/travel/diary";
 import type { TravelTrip } from "@matestable/matie-contracts/travel/types";
 const { state, client, environment } = Astro.props;
@@ -30,6 +29,10 @@ const before = Astro.url.searchParams.get("before");
 const original = Boolean(Astro.url.searchParams.get("transcript"));
 const searching = Boolean(Astro.url.searchParams.get("search")) || original || Boolean(Astro.url.searchParams.get("originalSearch"));
 const mealOpen = Astro.url.searchParams.get("meal") === "1";
+const transcripts = loadOriginalTranscripts(client, Astro.url);
+const firstMealDraft = !chatId && !searching && !mealOpen && !before && !question && state.writable
+ ? client.request<{ draft: FirstMealDraft | null }>("onboarding/first-meal").then(result => result.draft).catch(() => null)
+ : null;
 let chats: Chat[] = [], conversation: Conversation | undefined, error = "";
 let backgroundChat = false, jobs: PersonalChatJob[] = [];
 let chatContext: ChatContext | undefined;
@@ -56,13 +59,9 @@ if (state.writable && state.settings.model.mode === "codex") {
    : "Your local model connection is offline. Start it on your computer, then retry. Your saved messages are kept.";
  } catch (reason) { modelNotice = errorMessage(reason); }
 }
-const originals = await loadOriginalTranscripts(client, Astro.url);
+const [originals, meal] = await Promise.all([transcripts, firstMealDraft]);
 const hasOriginals = Boolean(originals.detail || originals.list?.conversations.length);
-let firstMeal: FirstMealDraft | null = null;
-if (!chatId && !searching && !mealOpen && !before && !error && !question && state.writable) {
- try { firstMeal = (await client.request<{ draft: FirstMealDraft | null }>("onboarding/first-meal")).draft; }
- catch { /* New conversations also work with a runtime that predates meal drafts. */ }
-}
+const firstMeal = error ? null : meal;
 const chineseMeal = firstMeal && /\p{Script=Han}/u.test(firstMeal.question);
 const last = conversation?.turns.at(-1), running = last?.status === "running";
 const activeReply = backgroundChat ? jobs.some(job => job.state === "running") : running;

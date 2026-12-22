@@ -1,5 +1,4 @@
 ---
-import type { PersonalState } from "@matestable/matie-contracts/personal";
 import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
 import { personalities } from "@matestable/matie-contracts/personality";
 import { personalReasoningEfforts } from "@matestable/matie-contracts/personal-settings";
@@ -13,8 +12,8 @@ import PersonalClientConnections from "./PersonalClientConnections.astro";
 import PersonalHostedChat from "./PersonalHostedChat.astro";
 import PersonalMaintenanceConnections from "./PersonalMaintenanceConnections.astro";
 import PersonalGameMediaSettings from "./PersonalGameMediaSettings.astro";
-import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
-interface Props { state: PersonalState; mode: "character" | "connections"; client: MatieClient; environment: PersonalEnvironment; tab?: string }
+import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } from "./native-environment.ts";
+interface Props { state: PersonalWorkspaceState; mode: "character" | "connections"; client: MatieClient; environment: PersonalEnvironment; tab?: string }
 const { state, mode, client, environment, tab = "identity" } = Astro.props;
 const settings = state.settings;
 let runners: RunnerStatus | undefined, supported = false, connectionError = "";

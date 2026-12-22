@@ -2,25 +2,28 @@
 import "./elements.css";
 import type { TravelState } from "@matestable/matie-contracts/travel/types";
 import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
-import { bagCost, defaultTravelWish, EXPEDITION_THEMES, LUCKY_ITEMS, TRAVEL_BUDGETS, TRAVEL_RULES } from "@matestable/matie-contracts/travel/catalog";
+import { bagCost, defaultTravelWish, EXPEDITION_THEMES, LUCKY_ITEMS, TRAVEL_BUDGETS } from "@matestable/matie-contracts/travel/catalog";
 import { jsonScript } from "@matestable/matie-client-sdk/browser/environment";
 import type { TravelEnvironment } from "./native-environment.ts";
+import { packingState } from "./packing.ts";
 import TravelArt from "./TravelArt.astro";
 import TravelIcon from "./TravelIcon.astro";
 import TravelScene from "./TravelScene.astro";
 import MatieMascot from "../avatar/MatieMascot.astro";
 interface Props { state: TravelState; image?: MatieAvatar | null; environment: TravelEnvironment }
 const { state, image, environment } = Astro.props;
-const rules = state.rules ?? TRAVEL_RULES;
-const canExpedition = Boolean(state.expeditionUnlocked && state.ownedItems?.includes("warm-thermos"));
+const packing = packingState(state);
+const { rules, canExpedition } = packing;
 const bag = { kind: "ordinary" as const, food: 2, budget: 20, luckyItem: !state.growth?.trips && state.ownedItems?.includes("four-leaf-charm") ? "four-leaf-charm" : "pocket-compass", wish: state.suggestedWish ?? "", theme: "local-favourites" as const };
 ---
 <matie-prepare-trip>
- <script type="application/json" set:html={jsonScript({ state: { name: state.name, suggestedWish: state.suggestedWish, coins: state.coins, rules, ownedItems: state.ownedItems, unavailableReason: state.unavailableReason, activeTrip: !!state.activeTrip, canExpedition }, bag })} />
+ <script type="application/json" set:html={jsonScript({ state: packing, bag })} />
  <form class="travel-prepare" method="dialog">
   <div class="travel-departure" role="status" hidden data-departure>
-   <div class="travel-sendoff"><TravelScene {image} name={state.name} travelling />
-    <div class="travel-stow"><TravelArt name="food-2" size={58} /><TravelArt name={bag.luckyItem} size={58} /></div>
+   <div class="travel-sendoff">
+    <TravelScene {image} name={state.name} travelling>
+     <div class="travel-stow"><TravelArt name="food-2" size={58} /><TravelArt name={bag.luckyItem} size={58} /></div>
+    </TravelScene>
    </div>
    <h3 data-departure-title>Finding a route for {state.name}…</h3>
    <p data-departure-note>Checking the way there and back.</p>
@@ -32,7 +35,7 @@ const bag = { kind: "ordinary" as const, food: 2, budget: 20, luckyItem: !state.
      <span class="travel-packed__objects"><TravelArt name="food-2" size={74} /><TravelArt name={bag.luckyItem} size={74} /></span>
     </div>
    </div>
-   <span><TravelArt name="coin" size={30} />{state.coins ?? 0} coins</span>
+   <span><TravelArt name="coin" size={30} /><span data-packing-coins>{state.coins ?? 0} coins</span></span>
   </div>
   {state.unavailableReason && <p role="status">{state.unavailableReason} {environment.profileHref && <a href={environment.profileHref}>{environment.profileLabel ?? "Edit profile"}</a>}</p>}
   <fieldset class="travel-packing" aria-label="Prepare your journey">

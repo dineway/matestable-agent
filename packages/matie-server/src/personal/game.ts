@@ -33,8 +33,8 @@ export class PersonalGame {
  constructor(private db: PersonalDatabase, private ownerId: string, private now: () => Date = () => new Date(), private initialConfig: PersonalGameConfig = defaultPersonalGameConfig, private basePath = "/api/personal") {}
 
  async initialize(initial = this.initialConfig) {
-  await personalTasteOwner(this.db, this.ownerId);
-  if (!await personalGameAvailable(this.db)) throw new ApiError(503, "TRAVEL_STORAGE_REQUIRED", "Ask Codex to finish updating this Site's game storage. Your existing data is kept.");
+  const [, available] = await Promise.all([personalTasteOwner(this.db, this.ownerId), personalGameAvailable(this.db)]);
+  if (!available) throw new ApiError(503, "TRAVEL_STORAGE_REQUIRED", "Ask Codex to finish updating this Site's game storage. Your existing data is kept.");
   const at = this.now().toISOString(), config = personalGameConfigSchema.parse(initial);
   const starters = LUCKY_ITEMS.filter(item => item.starter);
   const [ready] = await this.db.all<{ ready: number }>({ sql: `SELECT 1 AS ready FROM matie_game_account WHERE id='personal'
@@ -77,9 +77,8 @@ export class PersonalGame {
 
  async packingOptions() {
   await personalTasteOwner(this.db, this.ownerId);
-  const { city } = configOf(await this.account());
-  const { visited } = await this.progress();
-  return { city, visited };
+  const [account, { visited }] = await Promise.all([this.account(), this.progress()]);
+  return { city: configOf(account).city, visited };
  }
 
  async configure(input: unknown) {
@@ -169,16 +168,22 @@ export class PersonalGame {
 
  private async settleInitialized() {
   for (let attempt = 0; attempt < 3; attempt++) {
-   const account = await this.account();
+   const [account] = await this.db.all<Account>({ sql: `SELECT * FROM matie_game_account WHERE id='personal'
+    AND EXISTS(SELECT 1 FROM matie_game_trips WHERE state='travelling')` });
+   if (!account) return;
    const [saved] = await this.db.all<SavedTrip>({ sql: "SELECT * FROM matie_game_trips WHERE state='travelling'" });
    if (!saved) return;
    if (saved.engine_version !== TRAVEL_ENGINE_VERSION) throw new ApiError(426, "TRAVEL_ENGINE_UNSUPPORTED", "Install a compatible Matie server to finish this saved journey. Its progress has not been changed.");
    const plan: TravelPlan = JSON.parse(saved.plan_json), bag: TravelBag = JSON.parse(saved.bag_json), rules: TravelRules = JSON.parse(saved.rules_json);
    const state: SettlementTrip = { state: saved.state, stamina: saved.stamina, processedStops: saved.processed_stops, processedWindows: saved.processed_windows, completedAt: saved.completed_at };
-   const progress = await this.progress(), mutation = randomUUID(), statements: Statement[] = [], events = new Map<string, TravelEvent>();
-   const priorEvents = await this.db.all<{ event_json: string }>({ sql: "SELECT event_json FROM matie_game_events ORDER BY created_at" });
+   const [progress, priorEvents, priorRewards] = await Promise.all([
+    this.progress(),
+    this.db.all<{ event_json: string }>({ sql: "SELECT event_json FROM matie_game_events ORDER BY created_at" }),
+    this.db.all<{ id: string }>({ sql: "SELECT id FROM matie_game_rewards WHERE trip_id=?", values: [saved.id] }),
+   ]);
+   const mutation = randomUUID(), statements: Statement[] = [], events = new Map<string, TravelEvent>();
    for (const row of priorEvents) { const event: TravelEvent = JSON.parse(row.event_json); events.set(event.id, event); }
-   const knownRewards = new Set((await this.db.all<{ id: string }>({ sql: "SELECT id FROM matie_game_rewards WHERE trip_id=?", values: [saved.id] })).map(row => row.id));
+   const knownRewards = new Set(priorRewards.map(row => row.id));
    await settleJourney(state, plan, bag, this.now(), {
     persist: async () => {},
     arrived: async index => {

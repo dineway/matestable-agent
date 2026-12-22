@@ -1,5 +1,13 @@
-import { luckyItem, travelWishIntent } from "@matestable/matie-contracts/travel/catalog";
-import type { TravelBag, TravelRange } from "@matestable/matie-contracts/travel/types";
+import { luckyItem, travelWishIntent, TRAVEL_RULES } from "@matestable/matie-contracts/travel/catalog";
+import type { TravelBag, TravelRange, TravelState } from "@matestable/matie-contracts/travel/types";
+
+export function packingState(state: TravelState) {
+ return {
+  name: state.name, city: state.city, suggestedWish: state.suggestedWish, coins: state.coins,
+  rules: state.rules ?? TRAVEL_RULES, ownedItems: state.ownedItems, unavailableReason: state.unavailableReason,
+  activeTrip: !!state.activeTrip, canExpedition: Boolean(state.expeditionUnlocked && state.ownedItems?.includes("warm-thermos")),
+ };
+}
 
 const effects: Record<string, string> = {
  "four-leaf-charm": "Maybe I’ll stumble into a little adventure.",

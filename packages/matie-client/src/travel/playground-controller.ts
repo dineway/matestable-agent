@@ -1,5 +1,8 @@
 import { browserClient, browserEnvironment, readRegion, showError } from "@matestable/matie-client-sdk/browser/environment";
+import { loadingPanel } from "../browser/panel-loading.js";
 import { travelHref, type TravelEnvironment } from "./native-environment.ts";
+import type { TravelState } from "@matestable/matie-contracts/travel/types";
+import type { MatiePrepareTrip } from "./prepare-controller.ts";
 import type { TravelPanelName } from "./location.ts";
 import type { MatieTripStatus } from "./status-controller.ts";
 import { switchRewardPage } from "./reward-pages.js";
@@ -25,6 +28,7 @@ export class MatieTravelPlayground extends HTMLElement {
  private clockStart = 0;
  private nextPoll = 0;
  private preparing = false;
+ private packingPanel?: HTMLElement;
  private renderedHref = "";
  private gallery?: { id: string; top?: number };
 
@@ -76,7 +80,7 @@ export class MatieTravelPlayground extends HTMLElement {
    if (link.closest(".travel-object-nav") && url.searchParams.has("reward")) this.gallery = { id: url.searchParams.get("reward")! };
    if (link.closest(".travel-tabs,.travel-filters")) this.gallery = undefined;
    const unwrap = link.hasAttribute("data-unpack") || link.hasAttribute("data-highlight-link");
-   void this.render(url.href, "push", false, link).then(() => {
+   void this.render(url.href, "push", undefined, link).then(() => {
     if (unwrap && this.querySelector("dialog[open]") && !this.querySelector("dialog[open] [role=alert]:not([hidden])")) this.homecoming(true);
    }).catch(reason => this.error(reason));
   }, { signal });
@@ -89,10 +93,14 @@ export class MatieTravelPlayground extends HTMLElement {
    const panel = this.querySelector("matie-travel-panel");
    const needsRefresh = this.querySelector("[data-home-clock], [data-poll], [data-running]");
    panel?.remove();
+   if (this.packingPanel) {
+    this.append(this.packingPanel);
+    this.packingPanel = undefined;
+   }
    if (needsRefresh) void this.render(home, "restore").catch(reason => this.error(reason));
   }, { signal });
   window.addEventListener("popstate", () => {
-   if (!this.closest("[hidden]") && (location.href !== this.renderedHref || this.loading)) {
+   if (!this.closest("[hidden],[data-personal-panel]") && (location.href !== this.renderedHref || this.loading)) {
     const takeaway = this.querySelector<MatieTakeaway>("matie-takeaway");
     if (takeaway && new URL(location.href).searchParams.get("travel") === "takeaway") {
      this.cancelRead();
@@ -119,7 +127,7 @@ export class MatieTravelPlayground extends HTMLElement {
    }
    if (Date.now() < this.nextPoll || !this.canPoll()) return;
    this.schedulePoll();
-   void this.render(location.href, "restore", true).catch(reason => this.error(reason));
+   void this.render(location.href, "restore", "poll").catch(reason => this.error(reason));
   };
   const polling = setInterval(tick, 1000);
   document.addEventListener("visibilitychange", tick, { signal });
@@ -168,7 +176,7 @@ export class MatieTravelPlayground extends HTMLElement {
  }
  private canPoll() {
   const focused = this.contains(document.activeElement);
-  return !this.closest("[hidden]") && !document.hidden && !this.preparing && !this.querySelector("dialog[open]")
+  return !this.closest("[hidden],[data-personal-panel]") && !document.hidden && !this.preparing && !this.querySelector("dialog[open]")
    && (!focused || !!this.querySelector("[data-home-clock]") && !!document.activeElement?.closest(".travel-utilities"));
  }
  private href(panel: TravelPanelName | null, trip?: string) {
@@ -209,22 +217,41 @@ export class MatieTravelPlayground extends HTMLElement {
  private async prepare(item?: string, request?: DOMStringMap) {
   if (this.preparing || this.dataset.owner !== "true") return;
   this.cancelRead();
+  this.querySelector<HTMLElement>("[data-travel-error]")!.hidden = true;
   const button = this.querySelector<HTMLButtonElement>("[data-open-packing]")!;
   const environment = browserEnvironment(this) as TravelEnvironment;
-  const dialog = this.querySelector("matie-prepare-trip")?.closest("dialog");
-  if (dialog && !environment.preparePath && !this.hasAttribute("data-wallet-changed") && !request?.visitId) {
+  const packing = !request?.visitId && !item ? this.querySelector<MatiePrepareTrip>("matie-prepare-trip:not([data-character-changed])") : null;
+  const dialog = packing?.closest("dialog");
+  if (dialog && !environment.preparePath && !this.hasAttribute("data-wallet-changed")) {
    this.setAddress(this.href("prepare"), "push");
    if (!dialog.open) dialog.showModal();
    return;
   }
   this.preparing = true; button.disabled = true;
   const opening = new AbortController();
+  const finish = !dialog && !this.querySelector("dialog[open]") ? loadingPanel(this, "Travel", opening) : undefined;
   this.loading = opening;
   try {
-   if (environment.preparePath) await browserClient(this).request(environment.preparePath, {}, opening.signal);
+   if (environment.preparePath) {
+    if (dialog && packing) {
+     packing.beginOpening();
+     dialog.setAttribute("aria-busy", "true");
+     if (!dialog.open) dialog.showModal();
+    }
+    const state = await browserClient(this).request<TravelState>(environment.preparePath, {}, opening.signal);
+    if (opening.signal.aborted || dialog && !dialog.open) return;
+    if (packing?.applyOpening(state)) {
+     this.querySelector("[data-wallet-coins]")!.textContent = String(state.coins);
+     this.removeAttribute("data-wallet-changed");
+     this.setAddress(this.href("prepare"), "push");
+     return;
+    }
+   }
    if (opening.signal.aborted) return;
    this.loading = undefined;
+   opening.signal.addEventListener("abort", () => this.cancelRead(), { once: true });
    await this.render(this.href("prepare"), "push");
+   if (opening.signal.aborted) return;
    if (request?.visitId && request.visitMode) {
     this.querySelector("matie-prepare-trip")?.dispatchEvent(new CustomEvent("matie:visit", {
      detail: { id: request.visitId, label: request.visitName, mode: request.visitMode }
@@ -236,8 +263,22 @@ export class MatieTravelPlayground extends HTMLElement {
     radio?.click();
     radio?.focus({ preventScroll: true });
    }
-  } catch (reason) { if (!opening.signal.aborted) throw reason; }
-  finally { if (this.loading === opening) this.loading = undefined; this.preparing = false; button.disabled = false; }
+  } catch (reason) {
+   if (!opening.signal.aborted) {
+    if (dialog?.open) dialog.close();
+    throw reason;
+   }
+  } finally {
+   finish?.();
+   dialog?.removeAttribute("aria-busy");
+   if (this.loading === opening) this.loading = undefined;
+   this.preparing = false; button.disabled = false;
+  }
+ }
+
+ refreshCharacter() {
+  this.querySelector("matie-prepare-trip")?.setAttribute("data-character-changed", "");
+  void this.render(this.renderedHref, "restore", "character").catch(reason => this.error(reason));
  }
 
  async showDeparture(tripId: string) {
@@ -245,14 +286,14 @@ export class MatieTravelPlayground extends HTMLElement {
   await this.render(panel?.open ? this.href("status", tripId) : this.href(null), "replace");
  }
 
- private async render(href: string, mode: HistoryMode, poll = false, link?: HTMLAnchorElement) {
+ private async render(href: string, mode: HistoryMode, background?: "poll" | "character", link?: HTMLAnchorElement) {
   this.cancelRead();
   const loading = new AbortController();
   this.loading = loading;
-  if (!poll) this.setAttribute("aria-busy", "true");
+  if (!background) this.setAttribute("aria-busy", "true");
   try {
    const status = this.querySelector<MatieTripStatus>("dialog[open] matie-trip-status");
-   const ticket = !poll && status?.ticket(href);
+   const ticket = !background && status?.ticket(href);
    if (status && ticket) {
     const error = this.querySelector<HTMLElement>("[data-panel-error]");
     if (error) error.hidden = true;
@@ -260,7 +301,7 @@ export class MatieTravelPlayground extends HTMLElement {
     if (!loading.signal.aborted && status.isConnected) this.setAddress(href, mode);
     return;
    }
-   const rewards = !poll && this.querySelector<HTMLElement>("dialog[open] .travel-rewards");
+   const rewards = !background && this.querySelector<HTMLElement>("dialog[open] .travel-rewards");
    if (rewards && switchRewardPage(rewards, this.renderedHref, href)) {
     this.setAddress(href, mode);
     this.homecoming();
@@ -271,22 +312,33 @@ export class MatieTravelPlayground extends HTMLElement {
     link.setAttribute("aria-busy", "true");
     loading.signal.addEventListener("abort", () => link.removeAttribute("aria-busy"), { once: true });
    }
-   const fresh = await readRegion(this, href, loading.signal);
-   if (loading.signal.aborted || !this.isConnected || (poll && !this.canPoll())) return;
+   const pending = link && !this.querySelector("dialog[open]")
+    ? loadingPanel(this, new URL(href).searchParams.get("travel") === "rewards" ? "rewards" : "trip", loading) : undefined;
+   const fresh = await readRegion(this, href, loading.signal).finally(pending);
+   if (loading.signal.aborted || !this.isConnected || (background === "poll" && !this.canPoll())) return;
+   // A gallery replaces the panel slot. Keep the closed form only for the same owner
+   // and only where opening it checks the latest balance and inventory before departure.
+   const environment = browserEnvironment(this) as TravelEnvironment;
+   if (environment.preparePath && fresh.dataset.owner === "true" && browserEnvironment(fresh).draftScope === environment.draftScope
+    && fresh.querySelector("[data-open-packing]:not([disabled])") && !fresh.querySelector("matie-prepare-trip")) {
+    const idle = this.querySelector("dialog:not([open]) matie-prepare-trip:not([data-character-changed])");
+    this.packingPanel ??= idle?.closest<HTMLElement>("matie-travel-panel") ?? undefined;
+    this.packingPanel?.removeAttribute("data-open");
+   } else this.packingPanel = undefined;
    this.dataset.owner = fresh.dataset.owner;
    this.removeAttribute("data-wallet-changed");
    this.toggleAttribute("data-travel-updating", fresh.hasAttribute("data-travel-updating"));
    this.schedulePoll();
    const paused = this.querySelector('[data-pause-activity]')?.getAttribute("aria-label") === "Resume recent activity";
-   const focused = poll ? Array.from(this.querySelectorAll(".travel-utilities a")).indexOf(document.activeElement!) : -1;
-   if (!poll) this.setAddress(href, mode);
+   const focused = background ? Array.from(this.querySelectorAll(".travel-utilities a")).indexOf(document.activeElement!) : -1;
+   if (!background) this.setAddress(href, mode);
    this.clockStart = Date.now();
    this.replaceChildren(...Array.from(fresh.childNodes));
    this.homecoming();
    if (focused >= 0) this.querySelectorAll<HTMLElement>(".travel-utilities a")[focused]?.focus({ preventScroll: true });
    if (paused) this.querySelector<HTMLButtonElement>("[data-pause-activity]")?.click();
-   if (!poll) this.focusGallery();
-   if (!poll && !this.querySelector("dialog[open]")) this.focusHome();
+   if (!background) this.focusGallery();
+   if (!background && !this.querySelector("dialog[open]")) this.focusHome();
   } catch (reason) { if (!loading.signal.aborted) throw reason; }
   finally {
    if (this.loading === loading) {

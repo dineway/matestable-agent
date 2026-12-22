@@ -14,6 +14,8 @@ test("private client keys are scoped, hashed, expiring and revocable without cha
   const context = { db: f.db, userId: null, setupAllowed: false, modelKeyAvailable: false };
   const call = (path: string, input?: unknown, token = created.token) => personalRequest(new Request(`https://personal.example/api/personal/${path}`, { method: input ? "POST" : "GET", headers: { "Matie-Client-Key": token, ...(input ? { "Content-Type": "application/json" } : {}) }, ...(input ? { body: JSON.stringify(input) } : {}) }), context);
   assert.equal((await call("state")).status, 200);
+  assert.equal((await call("taste")).status, 200);
+  assert.equal((await call("taste?scope=playground")).status, 403, "a Taste-only key cannot read X and maintenance details");
   assert.equal((await call("onboarding/status")).status, 200);
   const registrar=await call("onboarding/registration"); assert.equal(registrar.status,200);
   assert.deepEqual(Object.keys((await registrar.json()).character).sort(),["avatar","name"]);

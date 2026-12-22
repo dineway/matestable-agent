@@ -23,6 +23,7 @@ for (const name of ["document", "sessionStorage", "location", "history", "HTMLEl
 Object.assign(globalThis, { window, requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) });
 await import("../packages/matie-client/dist/personal/world-controller.js");
 await import("../packages/matie-client/dist/personal/game-panel-controller.js");
+const { installWorkspacePanels } = await import("../packages/matie-client/dist/personal/workspace-panels.js");
 await import("../packages/matie-client/dist/travel/prepare-controller.js");
 await import("../packages/matie-client/dist/travel/playground-controller.js");
 await import("../packages/matie-client/dist/travel/panel-controller.js");
@@ -94,7 +95,13 @@ test("native world setup and packing use the real API, settle one trip and expos
   assert.equal(new URL(h.host.querySelector<HTMLAnchorElement>('.personal-game-menu a[href*="worldSettings"]')!.href).searchParams.get("worldSettings"), "1");
   const pendant = h.host.querySelector("matie-pendant");
   h.host.querySelector<HTMLButtonElement>("[data-open-packing]")!.click();
-  await until(() => !!h.host.querySelector("dialog[open] form.travel-prepare"));
+  const form = h.host.querySelector("dialog[open] form.travel-prepare");
+  assert.ok(form, "packing opens before daily supplies arrive");
+  const departure = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  assert.equal(departure.disabled, true, "the old balance cannot be spent");
+  await until(() => !departure.disabled);
+  assert.equal(h.host.querySelector("dialog[open] form.travel-prepare"), form);
+  assert.equal(h.reads, 0, "opening supplies does not fetch the page again");
   assert.equal(h.navigations, 1);
   assert.equal(h.host.querySelector("matie-pendant"), pendant);
   assert.ok(h.host.querySelector("dialog[open]"));
@@ -114,6 +121,10 @@ test("native world setup and packing use the real API, settle one trip and expos
   const submit = () => h.host.querySelector("form.travel-prepare")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
   h.failPageRead(); submit();
   assert.ok(h.host.querySelector("[data-departure]:not([hidden])"), "show feedback before the network responds");
+  const runner = h.host.querySelector("[data-departure] .travel-scene__traveller")!;
+  assert.ok(runner.querySelector(".travel-scene__pack + [data-state=running-right]"), "the running Matie paints in front of the satchel");
+  assert.ok(runner.querySelector('.travel-scene__pack > img[src$="/collectors-satchel.webp"]'));
+  assert.equal(runner.querySelectorAll(".travel-scene__pack .travel-stow img").length, 2, "supplies follow the moving satchel");
   submit();
   await until(() => h.host.querySelector("[data-depart-error]:not([hidden])")?.textContent?.includes("Your trip has started"));
   submit();
@@ -160,6 +171,74 @@ test("native world setup and packing use the real API, settle one trip and expos
   assert.ok(h.host.querySelector(".personal-world[aria-label]")); assert.equal(h.host.querySelector(".personal-game-menu"), null); assert.equal(h.host.querySelector("[data-open-packing]"), null); assert.equal(h.host.querySelector(".personal-navigation"), null);
   assert.ok(paths.every(path => /\/(status|travel\/showcase)$/.test(path)), paths.join("\n"));
  } finally { await h.close(); f.sqlite.close(); }
+});
+
+test("packing stays instant after the gallery and a failed balance check can be retried", async () => {
+ const f = await gameFixture();
+ let fail = true, openings = 0;
+ const h = await harness(async request => {
+  if (new URL(request.url).pathname.endsWith("/travel/open")) {
+   openings++;
+   if (fail) return Response.json({ message: "Try checking supplies again." }, { status: 503 });
+  }
+  return personalRequest(request, { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false, game: { now: f.now } });
+ });
+ try {
+  await h.load();
+  assert.ok(h.host.querySelector("matie-prepare-trip"), "an idle form is available on the home view");
+  h.host.querySelector<HTMLAnchorElement>('[aria-label="View rewards"]')!.click();
+  await until(() => !!h.host.querySelector("dialog[open] .travel-rewards"));
+  h.host.querySelector<HTMLButtonElement>("dialog[open] [data-close-panel]")!.click();
+  await until(() => !h.host.querySelector("dialog[open]") && !new URL(location.href).searchParams.has("travel"));
+  const reads = h.reads;
+  assert.ok(h.host.querySelector("matie-prepare-trip"), "the idle form is available again after closing the gallery");
+  h.host.querySelector<HTMLButtonElement>("[data-open-packing]")!.click();
+  assert.ok(h.host.querySelector("dialog[open] form.travel-prepare"), "a retry can open the existing form");
+  await until(() => !!h.host.querySelector("[data-travel-error]:not([hidden])"));
+  assert.equal(h.host.querySelector("dialog[open]"), null);
+  fail = false;
+  h.host.querySelector<HTMLButtonElement>("[data-open-packing]")!.click();
+  await until(() => !!h.host.querySelector('dialog[open] form.travel-prepare button[type="submit"]:not([disabled])'));
+  assert.equal(h.host.querySelector("[data-travel-error]:not([hidden])"), null);
+  assert.equal(h.reads, reads);
+  assert.equal(openings, 2);
+  assert.equal(h.host.querySelectorAll("matie-travel-panel").length, 1);
+ } finally { await h.close(); f.sqlite.close(); }
+});
+
+test("panel requests can be cancelled and restored without replacing the Playground", async () => {
+ const f = await personalMatieFixture();
+ const h = await harness(request => personalRequest(request, { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false }));
+ const lifecycle = new AbortController();
+ try {
+  await h.load();
+  const workspace = h.host.querySelector<HTMLElement>("matie-personal-workspace[data-native-panels]")!;
+  installWorkspacePanels(workspace, lifecycle.signal);
+  const pendant = workspace.querySelector("matie-pendant");
+  const taste = workspace.querySelector<HTMLAnchorElement>("#matie-game-taste")!;
+  taste.click();
+  const cancel = workspace.querySelector<HTMLButtonElement>("[data-panel-loading] button")!;
+  assert.ok(cancel);
+  cancel.click();
+  assert.equal(workspace.querySelector("dialog[open]"), null);
+  await until(() => !workspace.hasAttribute("data-personal-panel"));
+  assert.equal(location.href, h.home);
+  h.failPageRead();
+  taste.click();
+  await until(() => !!workspace.querySelector("[data-workspace-error]:not([hidden])"));
+  assert.equal(workspace.querySelector<HTMLAnchorElement>("[data-workspace-error] a")!.href, taste.href);
+  taste.click();
+  await until(() => !!workspace.querySelector("dialog[open] matie-taste-overview"));
+  assert.equal(location.href, taste.href);
+  assert.equal(workspace.querySelector("[data-panel-loading]"), null);
+  const reads = h.reads;
+  workspace.querySelector<HTMLAnchorElement>(".personal-game-panel__close")!.click();
+  await until(() => !workspace.querySelector("dialog[open]"));
+  assert.equal(h.reads, reads);
+  assert.equal(location.href, h.home);
+  assert.equal(workspace.querySelector("matie-pendant"), pendant);
+  assert.equal(document.activeElement, taste);
+ } finally { lifecycle.abort(); await h.close(); f.sqlite.close(); }
 });
 
 test("a city-service outage does not trap a new owner in world setup or hide Chat and Taste", async () => {
@@ -397,6 +476,10 @@ test("Takeaway maps an owner pickup on demand during an independent trip without
   const button = (selector: string) => h.host.querySelector<HTMLButtonElement>(selector)!;
   assert.equal(button(".travel-follow")?.nextElementSibling, button("[data-open-takeaway]"), "Takeaway follows the active trip link");
   paths.length = 0;
+  button("[data-open-takeaway]").dispatchEvent(new Event("pointerenter"));
+  await until(() => paths.length > 0);
+  assert.deepEqual(paths, ["GET /api/personal/travel/takeaway/"], "preview requests just the public menu");
+  assert.equal(h.host.querySelector("dialog[open]"), null);
   button("[data-open-takeaway]").click();
   assert.ok(h.host.querySelector("matie-takeaway dialog[open]"), "Open the game before fetching a menu");
   await until(() => h.host.querySelector(".tk-card [data-action=plus]"));

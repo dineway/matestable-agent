@@ -1,20 +1,19 @@
 ---
+import type { PersonalEnvironment, PersonalWorkspaceState } from "./native-environment.ts";
 import PersonalPet from "./PersonalPet.astro";
 import AvatarPicker from "../avatar/AvatarPicker.astro";
 import CharacterTheme from "../avatar/CharacterTheme.astro";
 import { jsonScript } from "../browser/environment.ts";
 import type { AvatarChoice, PersonalAvatarView } from "../avatar/picker.ts";
-import type { PersonalState } from "@matestable/matie-contracts/personal";
 import type { MatieClient } from "../http.ts";
 import { errorMessage } from "../browser/environment.ts";
-import type { PersonalEnvironment } from "./native-environment.ts";
-interface Props { state: PersonalState; client: MatieClient; environment: PersonalEnvironment }
+interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment }
 const { state, client, environment } = Astro.props;
 let library: AvatarChoice[] = [], error = "", available = false, petAvailable = false, view: PersonalAvatarView | undefined;
 try {
  const capabilities = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities;
  available = capabilities.includes("avatars"); petAvailable = capabilities.includes("codex-pet");
- if (available) { library = await client.request<AvatarChoice[]>("avatars"); view = await client.request<PersonalAvatarView>("avatar"); }
+ if (available) [library, view] = await Promise.all([client.request<AvatarChoice[]>("avatars"), client.request<PersonalAvatarView>("avatar")]);
 } catch (reason) { error = errorMessage(reason); }
 const saved = view ?? { version: state.settings.version, character: state.settings.character.avatar };
 ---

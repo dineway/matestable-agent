@@ -33,16 +33,19 @@ export function personalProjectionInput(snapshot: PersonalTasteSnapshot, model: 
 export class PersonalMaintenance {
 	constructor(private db: PersonalDatabase, private ownerId: string, private options: { connection?: ModelConnection; model?: PersonalTextModel; now?: () => number } = {}) {}
 	private time() { return this.options.now?.() ?? Date.now(); }
-	private async input() {
-		const snapshot = await new PersonalTasteStore(this.db, this.ownerId).read(), settings = await new PersonalSettingsStore(this.db, this.ownerId).read();
+	private async input(current?: PersonalTasteSnapshot) {
+		const [snapshot, settings] = await Promise.all([
+			current ?? new PersonalTasteStore(this.db, this.ownerId).read(),
+			new PersonalSettingsStore(this.db, this.ownerId).read(),
+		]);
 		return { snapshot, model: settings.model, ...personalProjectionInput(snapshot, settings.model) };
 	}
 	private async row(): Promise<Row> {
 		return (await this.db.all<Row>({ sql: "SELECT * FROM matie_personal_maintenance WHERE id='public-taste'" }))[0]
 			?? { input_key: "", completed_key: "", cursor: 0, draft_json: "[]", state: "idle", lease_token: null, lease_until: 0, attempts: 0, error_code: null, error_message: null, updated_at: "" };
 	}
-	async status(): Promise<MaintenanceStatus> {
-		const input = await this.input(), row = await this.row(), matching = row.input_key === input.key;
+	async status(snapshot?: PersonalTasteSnapshot): Promise<MaintenanceStatus> {
+		const input = await this.input(snapshot), row = await this.row(), matching = row.input_key === input.key;
 		const current = row.completed_key === input.key;
 		return { task: "public-taste", state: !input.snapshot.writable ? "read-only" : current ? "current" : matching && row.state === "failed" ? "needs-attention"
 			: matching && row.state === "running" && row.lease_until > this.time() ? "running" : "pending",
@@ -136,10 +139,13 @@ export class PersonalTasteMaintenance {
   this.projection = new PersonalMaintenance(db, ownerId, options);
   this.consolidation = new PersonalConsolidation(db, ownerId, options);
  }
- async status(): Promise<MaintenanceStatus> {
-  const projection = await this.projection.status();
-  if (!await consolidationAvailable(this.db)) return projection;
-  const tasks = [await this.consolidation.status(), projection];
+ async status(snapshot?: PersonalTasteSnapshot): Promise<MaintenanceStatus> {
+  const available = snapshot ? Boolean(snapshot.consolidation) : await consolidationAvailable(this.db);
+  const [projection, consolidation] = await Promise.all([
+   this.projection.status(snapshot), available ? this.consolidation.status(snapshot) : undefined,
+  ]);
+  if (!consolidation) return projection;
+  const tasks = [consolidation, projection];
   const priority = ["read-only", "needs-attention", "running", "pending", "current"] as const;
   const state = priority.find(state => tasks.some(task => task.state === state))!;
   return { task: "taste", state, tasks, processed: tasks.reduce((total, task) => total + task.processed, 0), total: tasks.reduce((total, task) => total + task.total, 0),
