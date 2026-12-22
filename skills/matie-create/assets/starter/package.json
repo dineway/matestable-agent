@@ -18,7 +18,7 @@
     "drizzle-orm": "0.45.2",
     "@matestable/matie-contracts": "file:vendor/matestable-matie-contracts-0.3.0.tgz",
     "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.3.4.tgz",
-    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.3.10.tgz",
+    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.3.11.tgz",
     "astro": "7.4.7",
     "@astrojs/cloudflare": "14.4.6",
     "zod": "4.6.6"
@@ -37,7 +37,7 @@
   "overrides": {
     "@matestable/matie-contracts": "file:vendor/matestable-matie-contracts-0.3.0.tgz",
     "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.3.4.tgz",
-    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.3.10.tgz",
+    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.3.11.tgz",
     "@esbuild-kit/core-utils": {
       "esbuild": "0.25.12"
     }

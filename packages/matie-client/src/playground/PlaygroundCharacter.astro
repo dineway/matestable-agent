@@ -18,7 +18,7 @@ const Heading = personal ? "h1" : "h2";
  <svg class="pendant-cord" aria-hidden="true"><path/><path/></svg>
  <button type="button" class="pendant-pet" aria-label={`Swing ${name}`} data-swing-pet>
   {poster && <img class="pendant-poster" src={poster} alt="" aria-hidden="true" />}
-  <MatieMascot {image} {name} /><span class="pendant-eyelet" aria-hidden="true"></span>
+  <MatieMascot {image} {name} loading="eager" /><span class="pendant-eyelet" aria-hidden="true"></span>
  </button>
  <svg class="pendant-cord pendant-thread" aria-hidden="true"><path/><path/></svg>
 </matie-pendant>

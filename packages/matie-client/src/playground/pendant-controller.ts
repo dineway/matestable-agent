@@ -1,4 +1,4 @@
-import { HangingPet, rotate, type Grip, type Point } from "./pendant-physics.ts";
+import { HangingPet, rotate, type Grip } from "./pendant-physics.ts";
 import { defaultPendantBalance, measurePendantBalance } from "./pendant-balance.ts";
 
 function portraitBalance(image: HTMLImageElement, sprite: string | undefined) {
@@ -86,14 +86,6 @@ class MatiePendant extends HTMLElement {
     entered = true;
     wake();
    }
-   const plate = stage.querySelector(".matie-nameplate")?.getBoundingClientRect();
-   body.bounds = {
-    left: room.left - originX, right: room.right - originX,
-    top: Math.min((plate?.bottom ?? room.top) + 4, picture.top + (picture.height - size) / 2) - originY,
-    bottom: room.bottom - originY,
-    centre: { x: picture.width / 2 - centre, y: picture.height / 2 - centreTop },
-   };
-   body.contain();
    paint();
   };
   const artwork = () => {
@@ -124,8 +116,7 @@ class MatiePendant extends HTMLElement {
    if (event.pointerId !== pointer || !grip || !body) return;
    grip.target = point(event);
    if (reduced.matches) {
-    const offset: Point = { x: grip.target.x - grip.local.x, y: grip.target.y - grip.local.y };
-    body.x = offset.x; body.y = Math.min(0, offset.y); body.contain(); paint();
+    body.place(grip); paint();
    }
   }, options);
   const release = (event: PointerEvent) => {

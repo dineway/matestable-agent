@@ -1,7 +1,8 @@
 # Changelog
 
-## Client SDK 0.3.10 and server SDK 0.3.4
+## Client SDK 0.3.11 and server SDK 0.3.4
 
+- Restore the full two-cord swing. Animate the same loaded portrait used for the eyelet so dragging cannot trigger CSS revalidation and leave a bare ring.
 - Show a private original-size first frame while the independent Playground downloads its animation. Start shared scripts together and defer hidden packing images.
 - Batch independent database reads for Sites and request the first public city menu while the interface loads. Takeaway opens during loading on browsers that support dialog commands.
 - Let owners of connected and independent Playgrounds copy an upgrade prompt into ChatGPT when a newer stable SDK set is available. The compact button shows a check mark and a brief tip after copying. The prompt keeps the current Site, its data, audience and customizations.

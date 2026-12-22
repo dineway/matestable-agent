@@ -1,13 +1,13 @@
 ---
 import { avatarStyle, matieAvatar, type AvatarState, type MatieAvatar } from "@matestable/matie-contracts/avatar";
-interface Props { image?: MatieAvatar | null; name?: string; small?: boolean; decorative?: boolean; state?: AvatarState; size?: number }
+interface Props { image?: MatieAvatar | null; name?: string; small?: boolean; decorative?: boolean; state?: AvatarState; size?: number; loading?: "lazy" | "eager" }
 const { image, name = "Matie", small = false, decorative = true, state = "idle", size } = Astro.props;
 const avatar = matieAvatar(image);
 ---
 <span class:list={["matie-mascot", { "matie-mascot--small": small }]} data-matie-avatar data-sprite={avatar.spriteVersionNumber || undefined} data-state={state}
  style={{ ...avatarStyle(avatar, state), ...(size ? { width: `${size}px`, height: `${size}px` } : {}) }}
  role={decorative ? undefined : "img"} aria-label={decorative ? undefined : `${name}, Taste Agent`} aria-hidden={decorative || undefined}>
- <img src={avatar.src} alt="" loading="lazy" decoding="async" />
+ <img src={avatar.src} alt="" loading={Astro.props.loading ?? "lazy"} decoding="async" />
 </span>
 
 <script>import { observeMatieAvatars } from "@matestable/matie-client-sdk/avatar/dom"; observeMatieAvatars();</script>
