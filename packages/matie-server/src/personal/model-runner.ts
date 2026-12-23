@@ -3,7 +3,7 @@ import { ApiError } from "@matestable/matie-contracts/errors";
 import { runnerClaimSchema, runnerConnectionIdSchema, runnerContextSchema, runnerPairDecisionSchema, runnerPairPollSchema, runnerPairStartSchema, runnerPublishSchema, runnerPulseSchema, runnerTokenPattern, type RunnerJob, type RunnerStatus } from "@matestable/matie-contracts/model-runner";
 import type { PersonalModel } from "./settings.ts";
 import type { PersonalModelRequest, PersonalTextModel, PlanReplyFormat } from "./model.ts";
-import type { PersonalDatabase } from "./database.ts";
+import { batchAndRead, type PersonalDatabase } from "./database.ts";
 import { modelFiles } from "./chat-files.js";
 import type { GameMediaStorage } from "./game-media-storage.js";
 import { personalTasteOwner } from "./taste-store.ts";
@@ -11,10 +11,12 @@ import { personalTasteOwner } from "./taste-store.ts";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
 const onlineMs = 20_000, leaseMs = 15_000, jobMs = 100_000;
 const ownerGuard = "EXISTS(SELECT 1 FROM matie_personal_instance WHERE id='personal' AND owner_id=?)";
-const jobConnection = `SELECT 1 FROM matie_model_runners r JOIN matie_personal_instance i ON i.id='personal' JOIN matie_personal_settings s ON s.id='personal'
- WHERE r.id=matie_model_jobs.runner_id AND r.owner_id=i.owner_id AND i.owner_id=matie_model_jobs.owner_id AND r.revoked_at IS NULL
+const selectedRunner = `FROM matie_model_runners r JOIN matie_personal_instance i ON i.id='personal' AND i.owner_id=r.owner_id
+ JOIN matie_personal_settings s ON s.id='personal'
+ WHERE r.revoked_at IS NULL AND json_extract(s.model_json,'$.mode')='codex' AND json_extract(s.model_json,'$.runnerId')=r.id`;
+const jobConnection = `SELECT 1 ${selectedRunner} AND r.id=matie_model_jobs.runner_id AND i.owner_id=matie_model_jobs.owner_id
  AND r.session_id=matie_model_jobs.session_id AND r.profile_id=matie_model_jobs.profile_id AND (matie_model_jobs.scope='game' OR i.writable=1)
- AND json_extract(s.model_json,'$.mode')='codex' AND json_extract(s.model_json,'$.runnerId')=r.id AND json_extract(s.model_json,'$.model')=matie_model_jobs.model`;
+ AND json_extract(s.model_json,'$.model')=matie_model_jobs.model`;
 const currentJob = `EXISTS(${jobConnection} AND (r.available=1 OR matie_model_jobs.state IN ('completed','failed')))`;
 type Runner = { id: string; token_hash: string; owner_id: string; label: string; session_id: string | null; profile_id: string | null; profile_label: string | null;
  models_json: string; available: number; last_seen: number; created_at: string; completed_at: string | null; revoked_at: string | null };
@@ -74,11 +76,17 @@ export class PersonalModelRunner {
  constructor(private db: PersonalDatabase, private ownerId: string | null, private options: { now?: () => number; pollMs?: number; storage?:GameMediaStorage } = {}) {}
  private now() { return this.options.now?.() ?? Date.now(); }
  private async ready() { if (!await modelRunnerAvailable(this.db)) throw new ApiError(503, "MATIE_RUNNER_UPDATE_REQUIRED", "Update this Site before connecting a local model runner. Your saved data is kept."); }
- private async owner() { await this.ready(); if (!this.ownerId) throw new ApiError(401, "MATIE_RUNNER_OWNER_REQUIRED", "Sign in to your Matie to manage model connections."); await personalTasteOwner(this.db, this.ownerId); return this.ownerId; }
+ // Probe an older installation for missing tables on failure, not on every chunk.
+ private async databaseError(error: unknown): Promise<never> { await this.ready(); throw error; }
+ private async owner() {
+  if (!this.ownerId) throw new ApiError(401, "MATIE_RUNNER_OWNER_REQUIRED", "Sign in to your Matie to manage model connections.");
+  await Promise.all([this.ready(), personalTasteOwner(this.db, this.ownerId)]);
+  return this.ownerId;
+ }
  private async authenticated(token: string, session?: string): Promise<Runner> {
-  await this.ready();
   if (!runnerTokenPattern.test(token)) throw new ApiError(401, "MATIE_RUNNER_AUTH_REQUIRED", "Connect this local runner to its own Matie Site first.");
-  const [runner] = await this.db.all<Runner>({ sql: "SELECT r.* FROM matie_model_runners r JOIN matie_personal_instance i ON i.owner_id=r.owner_id AND i.id='personal' WHERE r.token_hash=? AND r.revoked_at IS NULL", values: [digest(token)] });
+  const [runner] = await this.db.all<Runner>({ sql: "SELECT r.* FROM matie_model_runners r JOIN matie_personal_instance i ON i.owner_id=r.owner_id AND i.id='personal' WHERE r.token_hash=? AND r.revoked_at IS NULL", values: [digest(token)] })
+   .catch(error => this.databaseError(error));
   if (!runner) throw new ApiError(401, "MATIE_RUNNER_AUTH_REQUIRED", "This local model connection is unavailable or revoked.");
   if (session && runner.session_id !== session) throw new ApiError(409, "MATIE_RUNNER_SESSION_CHANGED", "Another runner session owns this connection. Reconnect locally before accepting more work.");
   return runner;
@@ -158,31 +166,37 @@ export class PersonalModelRunner {
   const args = parsed(runnerClaimSchema, input), runner = await this.authenticated(token, args.session);
   let now = this.now();
   if (!runner.available || runner.last_seen <= now - onlineMs) throw new ApiError(409, "MATIE_RUNNER_OFFLINE", "Report the current local model connection before accepting work.");
-  await this.db.batch([{ sql: "UPDATE matie_model_jobs SET state='failed',error_code='MATIE_RUNNER_INTERRUPTED',error_message='The local model task was interrupted. Retry when connected.',request_json=NULL,reply='' WHERE runner_id=? AND state IN ('queued','running') AND (deadline<=? OR (state='running' AND lease_until<=?))", values: [runner.id, now, now] }]);
-  const existing = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND lease_token=? AND state='running' AND lease_until>? AND deadline>? AND ${currentJob}`, values: [runner.id, args.session, args.claim, now, now] });
-  let job = existing[0];
-  if (!job) {
-   const queue = waitForWork && watch(runner.id, waitForWork);
-   const until = Date.now() + Math.min(4000, runner.last_seen + onlineMs - now);
-   let pending: Job | undefined;
-   try {
-    for (;;) {
-     waitForWork?.throwIfAborted();
-     now = this.now();
-     [pending] = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND state='queued' AND deadline>? AND ${currentJob} ORDER BY created_at,id LIMIT 1`, values: [runner.id, args.session, now] });
-     if (pending) break;
-     const remaining = until - Date.now();
-     if (!queue || remaining <= 0) return { job: null };
-     await queue.wait(Math.min(650, remaining));
-    }
-   } finally { queue?.close(); }
-   waitForWork?.throwIfAborted();
+  const queue = waitForWork && watch(runner.id, waitForWork);
+  const until = Date.now() + Math.min(4000, runner.last_seen + onlineMs - now);
+  let job: Job | undefined;
+  try {
+   // If a claim response was lost, replay its lease before offering new work.
+   const lookup = () => ({
+    sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND deadline>?
+     AND (state='queued' OR (state='running' AND lease_token=? AND lease_until>?)) AND ${currentJob}
+     ORDER BY (state='running') DESC,created_at,id LIMIT 1`,
+    values: [runner.id, args.session, now, args.claim, now],
+   });
+   [job] = (await batchAndRead<Job>(this.db, [{
+    sql: "UPDATE matie_model_jobs SET state='failed',error_code='MATIE_RUNNER_INTERRUPTED',error_message='The local model task was interrupted. Retry when connected.',request_json=NULL,reply='' WHERE runner_id=? AND state IN ('queued','running') AND (deadline<=? OR (state='running' AND lease_until<=?))",
+    values: [runner.id, now, now],
+   }], lookup())).rows;
+   while (!job) {
+    const remaining = until - Date.now();
+    if (!queue || remaining <= 0) return { job: null };
+    await queue.wait(Math.min(650, remaining));
+    now = this.now();
+    [job] = await this.db.all<Job>(lookup());
+   }
+  } finally { queue?.close(); }
+  waitForWork?.throwIfAborted();
+  if (job.state === "queued") {
    now = this.now();
    const claimed = await this.db.batch([{ sql: `UPDATE matie_model_jobs SET state='running',lease_token=?,lease_until=min(deadline,?) WHERE id=? AND state='queued' AND deadline>?
     AND EXISTS(${jobConnection} AND r.available=1 AND r.last_seen>?)`,
-    values: [args.claim, now + leaseMs, pending.id, now, now - onlineMs] }]);
+    values: [args.claim, now + leaseMs, job.id, now, now - onlineMs] }]);
    if (!claimed[0].changes) return { job: null };
-   job = { ...pending, lease_token: args.claim };
+   job.lease_token = args.claim;
   }
   const { planReplyFormat, ...prepared } = JSON.parse(job.request_json!) as PersonalModelRequest;
   for (const message of prepared.messages) {
@@ -193,17 +207,24 @@ export class PersonalModelRunner {
    ...(planReplyFormat && { replyFormat: planReplyFormat }) };
  }
  async publish(token: string, input: unknown) {
-  const args = parsed(runnerPublishSchema, input), runner = await this.authenticated(token, args.session), now = this.now(), resultHash = digest(JSON.stringify(args));
+  const args = parsed(runnerPublishSchema, input);
+  if (!runnerTokenPattern.test(token)) throw new ApiError(401, "MATIE_RUNNER_AUTH_REQUIRED", "Connect this local runner to its own Matie Site first.");
+  const now = this.now(), resultHash = digest(JSON.stringify(args)), tokenHash = digest(token);
+  // Authenticate the token against the current owner, runner and session in
+  // the same write as the delta. A revoked connection cannot win a read/write race.
   const result = await this.db.batch([{ sql: `UPDATE matie_model_jobs SET reply=?,sequence=?,result_hash=?,state=?,error_code=?,error_message=?,lease_until=min(deadline,?),updated_at=?
-   WHERE id=? AND runner_id=? AND session_id=? AND lease_token=? AND sequence=? AND state='running' AND lease_until>? AND deadline>? AND ${currentJob}`,
-   values: [args.text, args.sequence, resultHash, args.state, args.error?.code ?? null, args.error?.message ?? null, now + leaseMs, new Date(now).toISOString(), args.id, runner.id, args.session, args.lease, args.sequence - 1, now, now] }]);
+   WHERE id=? AND session_id=? AND lease_token=? AND sequence=? AND state='running' AND lease_until>? AND deadline>?
+    AND EXISTS(${jobConnection} AND r.available=1 AND r.token_hash=?)`,
+   values: [args.text, args.sequence, resultHash, args.state, args.error?.code ?? null, args.error?.message ?? null, now + leaseMs, new Date(now).toISOString(), args.id, args.session, args.lease, args.sequence - 1, now, now, tokenHash] }])
+   .catch(error => this.databaseError(error));
   if (!result[0].changes) {
+   const runner = await this.authenticated(token, args.session);
    const [saved] = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE id=? AND runner_id=? AND session_id=? AND lease_token=? AND sequence=? AND deadline>? AND ${currentJob}`, values: [args.id, runner.id, args.session, args.lease, args.sequence, now] });
    if (!saved || saved.result_hash !== resultHash || saved.state !== args.state)
     throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This model task stopped, changed or already advanced. Cancel stale local work.");
   }
   if (result[0].changes) notify(args.id);
-  if (args.state === "completed") await this.db.batch([{ sql: "UPDATE matie_model_runners SET completed_at=? WHERE id=? AND session_id=? AND revoked_at IS NULL", values: [new Date(now).toISOString(), runner.id, args.session] }]);
+  if (args.state === "completed") await this.db.batch([{ sql: "UPDATE matie_model_runners SET completed_at=? WHERE token_hash=? AND session_id=? AND revoked_at IS NULL", values: [new Date(now).toISOString(), tokenHash, args.session] }]);
   return { saved: true, sequence: args.sequence };
  }
  model(config: PersonalModel, scope: "taste" | "game" = "taste"): PersonalTextModel {
@@ -211,26 +232,44 @@ export class PersonalModelRunner {
    caller.throwIfAborted();
    const { outputSchema, planReplyFormat, ...prepared } = request;
    if (outputSchema) prepared.instructions += `\nReturn JSON matching this output schema: ${JSON.stringify(outputSchema.schema)}`;
-   const owner = await this.owner();
+   const owner = this.ownerId;
+   if (!owner) throw new ApiError(401, "MATIE_RUNNER_OWNER_REQUIRED", "Sign in to your Matie to manage model connections.");
    if (!config.runnerId) throw new ApiError(503, "MATIE_CODEX_AUTH_REQUIRED", "Connect and choose a local model runner in Connections & models first.");
    parsed(runnerContextSchema, prepared);
    // Persist only references. Read their bytes after an approved runner has claimed this job.
    const payload = JSON.stringify({ ...prepared, planReplyFormat },(key,value)=>key==="attachments" && Array.isArray(value) ? value.map(file=>({id:file.id})) : value);
    if (Buffer.byteLength(payload, "utf8") > 250_000) throw new ApiError(413, "MATIE_RUNNER_CONTEXT_TOO_LARGE", "This dining context is too large for one local model request.");
-   const [runner] = await this.db.all<Runner>({ sql: "SELECT * FROM matie_model_runners WHERE id=? AND owner_id=? AND revoked_at IS NULL", values: [config.runnerId, owner] });
-   if (!runner?.session_id || !runner.available || runner.last_seen <= this.now() - onlineMs) throw new ApiError(503, "MATIE_RUNNER_OFFLINE", "Start your local Matie model connection, then retry. Your saved work is kept.");
-   if (!(JSON.parse(runner.models_json) as Array<{ id: string }>).some(model => model.id === config.model)) throw new ApiError(409, "MATIE_RUNNER_MODEL_UNAVAILABLE", "Choose a model offered by this local connection. No fallback model was used.");
+   caller.throwIfAborted();
    const id = randomUUID(), now = this.now(), deadline = now + jobMs, at = new Date(now).toISOString();
-   const started = await this.db.batch([
-    { sql: "DELETE FROM matie_model_jobs WHERE id IN (SELECT id FROM matie_model_jobs WHERE deadline<? LIMIT 100)", values: [now - 3_600_000] },
+   // Create work only for the current owner, selected model and live session.
+   // Neither a prior settings read nor a cached connection authorizes a job.
+   const [started] = await this.db.batch([
     { sql: `INSERT INTO matie_model_jobs(id,owner_id,runner_id,session_id,profile_id,scope,model,request_json,deadline,created_at,updated_at)
-     SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${ownerGuard} AND (SELECT count(*) FROM matie_model_jobs WHERE runner_id=? AND state IN ('queued','running') AND deadline>?)<3`,
-     values: [id, owner, runner.id, runner.session_id, runner.profile_id, scope, config.model, payload, deadline, at, at, owner, runner.id, now] },
-   ]);
-   if (!started[1].changes) throw new ApiError(429, "MATIE_RUNNER_BUSY", "Your local runner is handling other requests. Keep this saved request and retry shortly.");
+     SELECT ?,r.owner_id,r.id,r.session_id,r.profile_id,?,?,?,?,?,? ${selectedRunner}
+      AND r.id=? AND r.owner_id=? AND r.available=1 AND r.last_seen>? AND r.session_id IS NOT NULL
+      AND (?='game' OR i.writable=1) AND json_extract(s.model_json,'$.model')=?
+      AND EXISTS(SELECT 1 FROM json_each(r.models_json) WHERE json_extract(value,'$.id')=?)
+      AND (SELECT count(*) FROM matie_model_jobs WHERE runner_id=r.id AND state IN ('queued','running') AND deadline>?)<3`,
+     values: [id, scope, config.model, payload, deadline, at, at, config.runnerId, owner, now - onlineMs, scope, config.model, config.model, now] },
+    { sql: `DELETE FROM matie_model_jobs WHERE id IN (SELECT id FROM matie_model_jobs WHERE deadline<? LIMIT 100)
+     AND EXISTS(SELECT 1 FROM matie_model_jobs WHERE id=? AND owner_id=?)`, values: [now - 3_600_000, id, owner] },
+   ]).catch(error => this.databaseError(error));
+   if (!started.changes) {
+    await this.owner();
+    const [runner] = await this.db.all<Runner & { selected: number }>({
+     sql: `SELECT session_id,available,last_seen,models_json,EXISTS(SELECT 1 ${selectedRunner} AND r.id=? AND r.owner_id=?
+      AND (?='game' OR i.writable=1) AND json_extract(s.model_json,'$.model')=?) AS selected
+      FROM matie_model_runners WHERE id=? AND owner_id=? AND revoked_at IS NULL`,
+     values: [config.runnerId, owner, scope, config.model, config.runnerId, owner],
+    });
+    if (!runner?.session_id || !runner.available || runner.last_seen <= this.now() - onlineMs) throw new ApiError(503, "MATIE_RUNNER_OFFLINE", "Start your local Matie model connection, then retry. Your saved work is kept.");
+    if (!(JSON.parse(runner.models_json) as Array<{ id: string }>).some(model => model.id === config.model)) throw new ApiError(409, "MATIE_RUNNER_MODEL_UNAVAILABLE", "Choose a model offered by this local connection. No fallback model was used.");
+    if (!runner.selected) throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This model connection or request changed. Retry with the current connection.");
+    throw new ApiError(429, "MATIE_RUNNER_BUSY", "Your local runner is handling other requests. Keep this saved request and retry shortly.");
+   }
    const signal = AbortSignal.any([caller, AbortSignal.timeout(jobMs)]);
    const reply = watch(id, signal);
-   notify(runner.id);
+   notify(config.runnerId);
    let text = "", completed = false, lastProgress = now;
    try {
     for (;;) {

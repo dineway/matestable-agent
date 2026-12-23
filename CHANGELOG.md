@@ -1,5 +1,12 @@
 # Changelog
 
+## Server 0.4.11 — local candidate
+
+- Start new conversations and follow-ups with fewer database round trips. Keep the same model, reasoning defaults, Taste checks and history limits.
+- Check the selected computer and its authorization when queuing work and saving streamed text. Recover the original job after a lost claim acknowledgement.
+- Preserve every displayed local reply update when the owner stops a response, including text saved during the stop request.
+- Send readable text in the first update and retry brief network interruptions while the computer is idle. Update the Site and restart the local runner. Existing pairings and database tables stay in place.
+
 ## Client 0.4.8, server 0.4.9 and contracts 0.4.4
 
 - Keep the conversation toolbar and composer fixed while messages scroll. Open the selected conversation before its context summary finishes loading. Cancel outdated selections and keep each draft in its own conversation.

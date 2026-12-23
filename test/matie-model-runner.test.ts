@@ -52,6 +52,8 @@ test("owner-approved pairing grants only model work and revoked pairing cannot b
   const guest = new PersonalModelRunner(f.db, null), stranger = new PersonalModelRunner(f.db, "other-owner");
   await assert.rejects(guest.status(), { code: "MATIE_RUNNER_OWNER_REQUIRED" });
   await assert.rejects(stranger.decidePair({ code: f.pair.code, approve: true }), { code: "TASTE_OWNER_REQUIRED" });
+  await assert.rejects(stranger.model(f.model)(request, f.controller.signal).next(), { code: "TASTE_OWNER_REQUIRED" });
+  assert.equal(f.sqlite.prepare("SELECT count(*) n FROM matie_model_jobs").get()!.n, 0);
   const context = { db: f.db, userId: null, setupAllowed: false, modelKeyAvailable: false };
   const api = (path: string, body?: unknown, token = f.pair.token) => personalRequest(new Request(`https://source.example/api/personal/${path}`, {
    method: body ? "POST" : "GET", headers: { "Content-Type": "application/json", "Matie-Runner-Key": token }, body: body ? JSON.stringify(body) : undefined,
@@ -127,6 +129,41 @@ test("a reply committed on another worker arrives without a local notification",
   assert.equal((await first).value, "Fresh soup");
   assert.ok((await output.next()).done);
  } finally { f.controller.abort(); await output.return(undefined).catch(() => {}); f.sqlite.close(); }
+});
+
+test("a changed model is not queued, and a lost claim is replayed ahead of other jobs", async () => {
+ const f = await fixture(); const pending: Array<Promise<string>> = [];
+ try {
+  const stale = f.owner.model({ ...f.model, model: "unlisted" })(request, f.controller.signal);
+  await assert.rejects(stale.next(), { code: "MATIE_RUNNER_MODEL_UNAVAILABLE" });
+  assert.equal(f.sqlite.prepare("SELECT count(*) n FROM matie_model_jobs").get()!.n, 0);
+  pending.push(f.begin()); await f.queued();
+  const claim = { session: f.session, claim: randomUUID() };
+  const first = await f.owner.claim(f.pair.token, claim);
+  pending.push(f.begin()); await f.queued();
+  assert.deepEqual(await f.owner.claim(f.pair.token, claim), first);
+  assert.equal(f.sqlite.prepare("SELECT count(*) n FROM matie_model_jobs WHERE state='queued'").get()!.n, 1);
+ } finally { f.controller.abort(); await Promise.allSettled(pending); f.sqlite.close(); }
+});
+
+test("an upload checks the exact paired computer in the write, even with a matching session and lease", async () => {
+ const f = await fixture(); let output: Promise<string> | undefined;
+ try {
+  const another = await f.owner.startPair({ label: "Second computer" });
+  await f.owner.decidePair({ code: another.code, approve: true });
+  await f.owner.pulse(another.token, f.pulse);
+  output = f.begin(); await f.queued();
+  const { job } = await f.owner.claim(f.pair.token, { session: f.session, claim: randomUUID() });
+  const packet = { session: f.session, id: job!.id, lease: job!.lease, sequence: 1, state: "running", text: "Rice" };
+  await assert.rejects(f.owner.publish(another.token, packet), { code: "MATIE_RUNNER_JOB_CLOSED" });
+  assert.equal(f.sqlite.prepare("SELECT sequence FROM matie_model_jobs WHERE id=?").get(job!.id)!.sequence, 0);
+  const runner = new PersonalModelRunner({
+   all: async () => { throw new Error("A valid prefix should not require a separate read"); }, batch: f.db.batch,
+  }, null);
+  await runner.publish(f.pair.token, packet);
+  await f.owner.publish(f.pair.token, { ...packet, sequence: 2, state: "completed", text: "Rice and egg" });
+  assert.equal(await output, "Rice and egg");
+ } finally { f.controller.abort(); await output?.catch(() => {}); f.sqlite.close(); }
 });
 
 test("revocation stops pending work and stale results", async () => {

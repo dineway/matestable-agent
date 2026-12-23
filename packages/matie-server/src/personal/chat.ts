@@ -50,10 +50,12 @@ export async function personalChat(request: Request, input: unknown, context: Pe
 	if (!parsed.success) throw new ApiError(400, "MATIE_CHAT_INPUT_INVALID", "Write a message of up to 8,000 characters.");
 	if (parsed.data.meal) parsed.data.text = mealPrompt(parsed.data.meal);
 	const store = new PersonalChatStore(context.db, context.userId, context.jobLease), taste = new PersonalTasteStore(context.db, context.userId);
-	const [snapshot, settings, continuity] = await Promise.all([
+	const [snapshot, { settings }, continuity, preparedBegin] = await Promise.all([
 		taste.read(),
-		new PersonalSettingsStore(context.db, context.userId).read(),
+		new PersonalSettingsStore(context.db, context.userId).workspace(),
 		chatContinuityAvailable(context.db),
+		// For edits, retries and venue lookups, check the turn after the external reads.
+		parsed.data.retry || parsed.data.editOf || parsed.data.venueIds?.length ? undefined : store.prepareBegin(parsed.data),
 	]);
 	const hash = personalTasteHash(snapshot);
  const sourceId = parsed.data.retry ? parsed.data.requestId : parsed.data.editOf?.source;
@@ -67,7 +69,8 @@ export async function personalChat(request: Request, input: unknown, context: Pe
  }));
  const links:ChatRestaurant[] = restaurants.map(venue=>({id:venue.id,title:venue.name.slice(0,500),href:venue.canonicalUrl!}));
  const sources=links.length ? {origin:new URL(links[0].href).origin,items:links} : undefined;
- const started = await store.begin(parsed.data, settings.model, hash, continuity ? culinaryHistoryEpoch(snapshot.memories, snapshot.consolidation?.dismissals.map(item => item.id)) : undefined,sources), turn = started.turn;
+ const begin = preparedBegin ?? await store.prepareBegin(parsed.data);
+ const started = await begin(settings.model, hash, continuity ? culinaryHistoryEpoch(snapshot.memories, snapshot.consolidation?.dismissals.map(item => item.id)) : undefined,sources), turn = started.turn;
 	if (!started.started && turn.result_json && turn.taste_hash !== hash) throw new ApiError(409, "MEAL_TASTE_CHANGED", "Your Taste changed after this saved comparison. Start a new meal request to use its current evidence.");
 	const controller = new AbortController(), signal = AbortSignal.any([controller.signal, request.signal, AbortSignal.timeout(115_000)]), encoder = new TextEncoder();
 	let open = true;
@@ -134,8 +137,12 @@ Existing fields: ${JSON.stringify(personalTasteFields(snapshot).map(({ id, cabin
 							const partial = stream.push(delta);
 							if (!partial.trim()) continue;
 							const next = lead + partial, text = next.slice(reply.length); reply = next;
-							// Stop reads the saved prefix, even if it arrives before the first periodic checkpoint.
-							if (text && (!savedAt || Date.now() - savedAt >= (context.jobLease ? 300 : 1500))) { await store.checkpoint(turn, reply); savedAt = Date.now(); }
+							// The local runner already combines provider tokens into snapshots.
+							// Persist each visible snapshot before Stop can interrupt the next one.
+							if (text && (localPlan || !savedAt || Date.now() - savedAt >= (context.jobLease ? 300 : 1500))) {
+								await store.checkpoint(turn, reply);
+								savedAt = Date.now();
+							}
 							if (text) send({ type: "text", text });
 						}
 						let comparison: unknown;
@@ -151,7 +158,10 @@ Existing fields: ${JSON.stringify(personalTasteFields(snapshot).map(({ id, cabin
 						if (advice && reply.trim()) {
 							const complete = lead + advice.finish(conversation.reply, comparison);
 							if (complete.length > 60_000) throw new ApiError(502, "MATIE_REPLY_TOO_LARGE", "Try a shorter request.");
-							if (complete !== reply) send({ type: "text", text: complete.slice(reply.length) });
+							if (complete !== reply) {
+								if (localPlan) await store.checkpoint(turn, complete);
+								send({ type: "text", text: complete.slice(reply.length) });
+							}
 							reply = complete;
 						}
 					}

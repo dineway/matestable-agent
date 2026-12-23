@@ -21,7 +21,7 @@ export async function chatContinuityAvailable(db: PersonalDatabase) {
  return Boolean(row);
 }
 
-function recentMessages(rows: PersonalTurn[], maximumBytes: number) {
+function recentMessages(rows: Pick<PersonalTurn, "prompt" | "reply">[], maximumBytes: number) {
  const messages: ModelMessage[] = [];
  for (const row of [...rows].reverse()) {
   const pair: ModelMessage[] = [{ role: "user", content: row.prompt }, { role: "assistant", content: row.reply }];
@@ -61,13 +61,17 @@ export class PersonalChatContext {
   return hash.digest("hex");
  }
 
- async plan(chatId: string, before: number, snapshot: PersonalTasteSnapshot) {
-  await personalTasteOwner(this.db, this.ownerId);
+ async plan(chatId: string, before: number, snapshot: PersonalTasteSnapshot, pending?: { turn: PersonalTurn; signal: AbortSignal }) {
   const epoch = culinaryHistoryEpoch(snapshot.memories, snapshot.consolidation?.dismissals.map(item => item.id)), tasteHash = personalTasteHash(snapshot);
-  const [{ turns }, [stored]] = await Promise.all([
+  const [owner, { turns }, [stored], [total], active] = await Promise.all([
+   personalTasteOwner(this.db, this.ownerId),
    personalTranscriptTables(this.db),
-   this.db.all<HandoffRow>({ sql: "SELECT * FROM matie_personal_handoffs WHERE chat_id=?", values: [chatId] }),
+   this.db.all<HandoffRow>({ sql: "SELECT * FROM matie_personal_handoffs WHERE chat_id=? AND EXISTS(SELECT 1 FROM matie_personal_instance WHERE id='personal' AND owner_id=?)", values: [chatId, this.ownerId] }),
+   this.db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM matie_personal_turns WHERE chat_id=? AND status='completed' AND sequence<?", values: [chatId, before] }),
+   pending && this.db.all({ sql: "SELECT id FROM matie_personal_turns WHERE id=? AND chat_id=? AND attempt_id=? AND status='running' AND lease_until>?", values: [pending.turn.id, chatId, pending.turn.attempt_id, Date.now()] }),
   ]);
+  if (pending && !owner.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "Earlier conversation is prepared only in the current writable instance.");
+  if (pending && (!active?.length || pending.signal.aborted)) throw new ApiError(409, "MATIE_CHAT_INTERRUPTED", "This message is no longer active. Saved conversation context is unchanged.");
   const values = [chatId, epoch, tasteHash, tasteHash];
   let cursor = { ...emptyHistoryCursor }, entries: HandoffEntry[] = [], valid = false;
   if (stored?.epoch === epoch) {
@@ -77,9 +81,16 @@ export class PersonalChatContext {
     cursor = parsedCursor.data; entries = parsedEntries.data.entries; valid = true;
    }
   }
-  const latest = await this.db.all<Meta>({ sql: `SELECT id,sequence,transcript_hash,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size FROM ${turns} WHERE ${admitted} AND sequence>? AND sequence<? ORDER BY sequence DESC LIMIT 25`, values: [...values, cursor.sequence, before] });
+  // Carry short exchanges with the metadata (at most 25 × 1,920 bytes). Large
+  // originals are fetched only after the existing history budget selects them.
+  const latest = !total.count ? [] : await this.db.all<Meta & { prompt: string | null; reply: string | null }>({
+   sql: `SELECT id,sequence,transcript_hash,size,CASE WHEN size<=1920 THEN prompt END AS prompt,CASE WHEN size<=1920 THEN reply END AS reply
+    FROM (SELECT id,sequence,transcript_hash,prompt,reply,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size
+     FROM ${turns} WHERE ${admitted} AND sequence>? AND sequence<? ORDER BY sequence DESC LIMIT 25) ORDER BY sequence DESC`,
+   values: [...values, cursor.sequence, before],
+  });
   const needsFold = !cursor.complete || latest.length > 24 || latest.reduce((total, row) => total + row.size, 0) > 48_000;
-  const chosen: Meta[] = []; let size = 0;
+  const chosen: typeof latest = []; let size = 0;
   for (const row of latest) {
    if (chosen.length && (chosen.length >= (needsFold ? 8 : 24) || size + row.size > (needsFold ? 16_000 : 48_000))) break;
    chosen.push(row); size += row.size;
@@ -88,12 +99,13 @@ export class PersonalChatContext {
   const floor = chosen.at(-1)?.sequence ?? before;
   const earlier = `${admitted} AND sequence${cursor.complete ? ">" : ">="}? AND sequence<?`;
   const range = [...values, cursor.sequence, floor];
-  const [recent, meta, [remaining], [total], [eligible]] = await Promise.all([
-   this.originals(chosen.map(row => row.id)),
-   this.db.all<Meta>({ sql: `SELECT id,sequence,transcript_hash,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size FROM ${turns} WHERE ${earlier} ORDER BY sequence LIMIT 8`, values: range }),
-   this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${earlier}`, values: range }),
-   this.db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM matie_personal_turns WHERE chat_id=? AND status='completed' AND sequence<?", values: [chatId, before] }),
-   this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${admitted} AND sequence<?`, values: [...values, before] }),
+  const completeWindow = !needsFold && cursor.sequence === 0;
+  const [recent, meta, [remaining], [eligible]] = await Promise.all([
+   chosen.some(row => row.prompt === null || row.reply === null) ? this.originals(chosen.map(row => row.id)) :
+    [...chosen].reverse().map(row => ({ prompt: row.prompt!, reply: row.reply! })),
+   completeWindow ? [] : this.db.all<Meta>({ sql: `SELECT id,sequence,transcript_hash,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size FROM ${turns} WHERE ${earlier} ORDER BY sequence LIMIT 8`, values: range }),
+   completeWindow ? [{ count: 0 }] : this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${earlier}`, values: range }),
+   completeWindow ? [{ count: latest.length }] : this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${admitted} AND sequence<?`, values: [...values, before] }),
   ]);
   const sourceIds: string[] = []; size = 0;
   for (const row of meta) { if (sourceIds.length && size + row.size > 64_000) break; sourceIds.push(row.id); size += row.size; }
@@ -127,11 +139,7 @@ export class PersonalChatContext {
  }
 
  async prepare(turn: PersonalTurn, snapshot: PersonalTasteSnapshot, model: PersonalTextModel, settings: PersonalModel, signal: AbortSignal, retry: boolean, progress: (text: string) => void) {
-  const owner = await personalTasteOwner(this.db, this.ownerId);
-  if (!owner.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "Earlier conversation is prepared only in the current writable instance.");
-  const [active] = await this.db.all({ sql: "SELECT id FROM matie_personal_turns WHERE id=? AND chat_id=? AND attempt_id=? AND status='running' AND lease_until>?", values: [turn.id, turn.chat_id, turn.attempt_id, Date.now()] });
-  if (!active || signal.aborted) throw new ApiError(409, "MATIE_CHAT_INTERRUPTED", "This message is no longer active. Saved conversation context is unchanged.");
-  const plan = await this.plan(turn.chat_id, turn.sequence, snapshot);
+  const plan = await this.plan(turn.chat_id, turn.sequence, snapshot, { turn, signal });
   if (!plan.batch.spans.length) return { messages: plan.messages, context: plan.status };
   const input = { previous: plan.status.entries, originals: plan.batch.spans, from: plan.status.cursor, to: plan.batch.cursor };
   const key = contextDigest([plan.epoch, input, settings]);

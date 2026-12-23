@@ -30,6 +30,20 @@ async function run(f: Awaited<ReturnType<typeof personalMatieFixture>>, input: R
  const events: any[] = []; for await (const data of sseData(response.body!)) events.push(JSON.parse(data)); return events;
 }
 
+test("short history and large Unicode originals stay in order and exclude retired turns", async () => {
+ const f = await personalMatieFixture();
+ try {
+  const prompts = ["First question", "Replaced", "A longer question " + "🍜".repeat(600), "Latest question"];
+  const { chatId, context } = await seed(f, prompts.length, index => prompts[index]);
+  f.sqlite.prepare("UPDATE matie_personal_turns SET context_epoch='retired' WHERE prompt=?").run(prompts[1]);
+  const plan = await context.plan(chatId, Number.MAX_SAFE_INTEGER, await f.store.read());
+  assert.deepEqual(plan.messages.map(message => message.content), [0, 2, 3].flatMap(i => [prompts[i], `Assistant suggestion ${i}`]));
+  assert.equal(plan.status.retiredTurns, 1);
+  assert.equal(plan.status.remainingTurns, 0);
+  assert.deepEqual(plan.batch.spans, []);
+ } finally { f.sqlite.close(); }
+});
+
 test("bounded Unicode spans cover every original character exactly and reject fabricated evidence", () => {
  const row = { id: randomUUID(), sequence: 1, prompt: '清汤 🍲 "\\\n'.repeat(2500), reply: "Assistant 🌶️ ".repeat(2000) };
  let cursor = { ...emptyHistoryCursor }, steps = 0; const text = { user: "", assistant: "" };

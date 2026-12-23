@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import { runnerJobSchema, runnerTokenPattern, type RunnerJob } from "@matestable/matie-contracts/model-runner";
 import { planReplyFormats, type PlanReplyFormat, type PersonalTextModel } from "../personal/model.ts";
+import { JsonReplyStream } from "../model/json-reply.ts";
 import { LocalChatGPTPlan } from "./local-plan.ts";
 import { boundedPlanJson } from "./oauth.ts";
 
@@ -65,7 +66,8 @@ export type RunnerModelProvider = Pick<LocalChatGPTPlan, "status" | "models" | "
 
 // Coalesce deltas during an upload. Only one sequence can be in flight, and a
 // pause in generation must not strand the last partial reply on the computer.
-function streamSnapshots(send: () => Promise<unknown>, cancel: AbortController) {
+function streamSnapshots(send: () => Promise<unknown>, cancel: AbortController, format?: PlanReplyFormat) {
+ const prefix = format && new JsonReplyStream(240_000, 60_000);
  let timer: ReturnType<typeof setTimeout> | undefined;
  let pending: Promise<void> | undefined;
  let dirty = false, closed = false, nextAt = 0, count = 0;
@@ -84,9 +86,15 @@ function streamSnapshots(send: () => Promise<unknown>, cancel: AbortController) 
   }, Math.max(0, nextAt - Date.now()));
  }
  return {
-  update(text: string) {
-   // Wait for content before spending the first upload on a JSON field name.
-   if (!count && text.length < 32 && '{"reply":"'.startsWith(text.replace(/\s/g, ""))) return;
+  update(text: string, delta: string) {
+   // The Markdown reader holds one code point for lookahead. An opening marker
+   // and one letter (e.g. "**R") would block the first visible text for a full upload.
+   if (!count && text.length < 128) {
+    if (prefix) {
+     const start = prefix.push(delta).replace(/^(?:\d+\.\s|[\s#*_`>~-])+/u, "");
+     if (!/^../su.test(start)) return;
+    } else if ('{"reply":"'.startsWith(text.replace(/\s/g, ""))) return;
+   }
    dirty = true;
    schedule();
   },
@@ -112,9 +120,18 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
  const retrySame = async <T>(operation: "runner/claim" | "runner/publish" | "runner/pulse", input: unknown): Promise<T> => {
   const waitForWork = operation === "runner/claim" && options.idleMs === undefined &&
    (!options.idleLimitMs || options.idleLimitMs - (Date.now() - idleSince) >= 4000);
-  const send = () => options.transport.call<T>(operation, input, signal, waitForWork);
-  try { return await send(); }
-  catch (error) { if (!(error instanceof ApiError) || error.status < 500 || signal.aborted) throw error; await pause(200, signal); return send(); }
+  for (let attempt = 0; ; attempt++) {
+   try { return await options.transport.call<T>(operation, input, signal, waitForWork); }
+   catch (error) {
+    if (!(error instanceof ApiError) || error.status < 500 || signal.aborted) throw error;
+    // A brief network drop while idle should not leave a paired computer offline.
+    // Never replay generation or extend retries for a job with a live lease.
+    const idle = operation !== "runner/publish" && !tasks.size && error.code === "MATIE_RUNNER_SITE_UNAVAILABLE";
+    const delay = (idle ? [200, 600, 1500, 3000] : [200])[attempt];
+    if (delay === undefined) throw error;
+    await pause(delay, signal);
+   }
+  }
  };
  await retrySame("runner/pulse", pulse(true));
  const heartbeat = (async () => {
@@ -145,13 +162,13 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    if (remaining <= 0) throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This prepared model task expired before execution.");
    const jobSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(Math.min(remaining, 110_000))]);
    const model: PersonalTextModel = options.plan.model(job.model, profile.id, replyFormat);
-   const snapshots = streamSnapshots(() => publish("running"), cancel);
+   const snapshots = streamSnapshots(() => publish("running"), cancel, replyFormat);
    try {
     for await (const delta of model(job.request, jobSignal)) {
      jobSignal.throwIfAborted();
      if (text.length + delta.length > 60_000) throw new ApiError(502, "MATIE_RUNNER_REPLY_TOO_LARGE", "The model reply exceeded this task's output limit.");
      text += delta;
-     snapshots.update(text);
+     snapshots.update(text, delta);
     }
    } finally { await snapshots.finish(); }
    jobSignal.throwIfAborted();

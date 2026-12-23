@@ -144,6 +144,45 @@ test("chat stores before model access, keeps failure private and retries the sam
 	} finally { f.sqlite.close(); }
 });
 
+test("sending while the conversation is archived cannot commit stale preflight checks", async () => {
+	const f = await personalMatieFixture(), store = new PersonalChatStore(f.db, "site-owner"), body = input();
+	try {
+		const { turn } = await store.begin(body, defaultPersonalModel, "taste");
+		await store.save(turn, "Simmer gently.", "completed");
+		const next = { ...body, requestId: randomUUID(), text: "What about salt?" };
+		const begin = await store.prepareBegin(next);
+		const archived = await personalRequest(new Request("https://source.example/api/personal/chat/preferences", {
+			method: "POST", headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ chatId: body.chatId, action: "archive", revision: 0 }),
+		}), { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false });
+		assert.equal(archived.status, 200);
+		await assert.rejects(begin(defaultPersonalModel, "taste"), { code: "MATIE_CHAT_CHANGED" });
+		await assert.rejects(store.begin(next, defaultPersonalModel, "taste"), { code: "MATIE_CHAT_ARCHIVED" });
+		assert.equal((await store.begin(body, defaultPersonalModel, "taste")).started, false);
+		assert.equal(f.sqlite.prepare("SELECT count(*) AS count FROM matie_personal_turns").get()!.count, 1);
+	} finally { f.sqlite.close(); }
+});
+
+test("Stop cannot overwrite a checkpoint that arrived after it read the turn", async () => {
+	const f = await personalMatieFixture(), store = new PersonalChatStore(f.db, "site-owner");
+	try {
+		const { turn } = await store.begin(input(), defaultPersonalModel, "taste");
+		await store.checkpoint(turn, "Warm");
+		const stopper = new PersonalChatStore({
+			all: f.db.all,
+			batch: async statements => {
+				await store.checkpoint(turn, "Warm rice with tea");
+				return f.db.batch(statements);
+			},
+		}, "site-owner");
+		await stopper.stop(turn.id);
+		const saved = (await store.read(turn.chat_id)).turns[0];
+		assert.equal(saved.status, "interrupted");
+		assert.equal(saved.reply, "Warm rice with tea");
+		await assert.rejects(store.checkpoint(turn, "Late reply"), { code: "MATIE_CHAT_INTERRUPTED" });
+	} finally { f.sqlite.close(); }
+});
+
 test("chat leases prevent simultaneous replies, recover abandoned turns and fence old writers", async () => {
 	const f = await personalMatieFixture(), store = new PersonalChatStore(f.db, "site-owner"), body = input();
 	try {

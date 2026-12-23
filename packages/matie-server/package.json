@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-server-sdk",
-  "version": "0.4.9",
+  "version": "0.4.11",
   "description": "Matie independent Taste Agent runtime",
   "type": "module",
   "files": [

@@ -80,7 +80,7 @@
     "tsconfig.json",
     "vendor/matestable-matie-client-sdk-0.4.8.tgz",
     "vendor/matestable-matie-contracts-0.4.4.tgz",
-    "vendor/matestable-matie-server-sdk-0.4.9.tgz",
+    "vendor/matestable-matie-server-sdk-0.4.11.tgz",
     "worker/chat.ts",
     "worker/index.ts",
     "wrangler.json"

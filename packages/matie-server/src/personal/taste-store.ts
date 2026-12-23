@@ -1,4 +1,5 @@
-import { readConsolidationData, type PersonalConsolidationData } from "./consolidation-data.ts";
+import { consolidationAvailable, readConsolidationData, type PersonalConsolidationData } from "./consolidation-data.ts";
+import { currentConsolidations } from "../taste/consolidation.ts";
 import { tasteTimestampSchema } from "@matestable/matie-contracts/timestamps";
 import type { PersonalMemory } from "@matestable/matie-contracts/personal";
 export type { PersonalMemory } from "@matestable/matie-contracts/personal";
@@ -142,15 +143,16 @@ export class PersonalTasteStore {
 
 	async read(): Promise<PersonalTasteSnapshot> {
 		for (let attempt = 0; attempt < 3; attempt++) {
-			const instance = await this.owner();
-			const [sources, memories, cabinets, fields, profiles] = await Promise.all([
+			const [instance, hasConsolidation] = await Promise.all([this.owner(), consolidationAvailable(this.db)]);
+			const [sources, memories, cabinets, fields, profiles, consolidation] = await Promise.all([
 				this.db.all<PersonalSource>({ sql: "SELECT * FROM matie_personal_sources ORDER BY created_at,id" }),
 				this.db.all<PersonalMemory>({ sql: "SELECT * FROM matie_personal_memories ORDER BY created_at,id" }),
 				this.db.all<Cabinet>({ sql: "SELECT * FROM matie_personal_cabinets ORDER BY created_at,id" }),
 				this.db.all<Field>({ sql: "SELECT * FROM matie_personal_fields ORDER BY created_at,id" }),
 				this.db.all<PublicProfile>({ sql: "SELECT entries_json,edits_json,updated_at FROM matie_personal_public_taste WHERE id='personal'" }),
+				hasConsolidation ? readConsolidationData(this.db) : undefined,
 			]);
-			const consolidation = await readConsolidationData(this.db, memories);
+			if (consolidation) consolidation.connections = currentConsolidations(memories, consolidation.connections, consolidation.dismissals);
 			if ((await this.owner()).revision === instance.revision) return { revision: instance.revision, writable: Boolean(instance.writable), sources, memories, cabinets, fields, profile: profiles[0], ...(consolidation ? { consolidation } : {}) };
 		}
 		throw new ApiError(409, "TASTE_CHANGED", "Taste changed while loading. Try again.");

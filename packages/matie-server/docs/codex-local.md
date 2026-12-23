@@ -122,11 +122,15 @@ status only; it does not expose approval, credentials or prepared job payloads.
   can ignore the header. Empty responses retain the existing polling interval,
   including time already spent waiting for the response.
 - The local process reads model output while uploading the previous snapshot.
-  It sends the first reply content promptly, combines intervening deltas and
+  It skips the opening JSON field and incomplete Markdown markers when
+  sending the first readable text, combines intervening deltas and
   waits for the last acknowledgement before publishing a terminal state.
   A Site can wake a waiting reader after a database commit. The reader checks
   the stored job and its authorization on every wake. If the two requests land
   on different workers, timed reads still pick up changes.
+- An idle computer retries a temporary network failure up to four times with
+  the same session and claim. This never retries inference. Revocation or
+  an authentication error stops the connection immediately.
 - Update both the Site's server SDK and the computer running `matie-plan serve`
   for the lowest latency. Restart the local process after updating it.
   Existing pairing, JSON payloads and database tables are unchanged.

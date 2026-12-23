@@ -1,8 +1,16 @@
 export type SqlValue = string | number | null;
 export type Statement = { sql: string; values?: SqlValue[] };
+type WriteResult = { changes: number };
 export interface PersonalDatabase {
 	all<T extends Record<string, unknown>>(statement: Statement): Promise<T[]>;
-	batch(statements: Statement[]): Promise<Array<{ changes: number }>>;
+	batch(statements: Statement[]): Promise<WriteResult[]>;
+	batchAndRead?<T extends Record<string, unknown>>(statements: Statement[], query: Statement): Promise<{ writes: WriteResult[]; rows: T[] }>;
+}
+
+export async function batchAndRead<T extends Record<string, unknown>>(db: PersonalDatabase, statements: Statement[], query: Statement) {
+	if (db.batchAndRead) return db.batchAndRead<T>(statements, query);
+	const writes = await db.batch(statements);
+	return { writes, rows: await db.all<T>(query) };
 }
 
 interface D1Statement {
@@ -50,5 +58,11 @@ export function personalD1Database(db: D1Database, options: { batchReads?: boole
 		all: options.batchReads ? groupedReads(db, prepare) :
 			async <T extends Record<string, unknown>>(statement: Statement) => (await prepare(statement).all<T>()).results,
 		batch: async statements => (await db.batch(statements.map(prepare))).map(result => ({ changes: result.meta.changes })),
+		async batchAndRead<T extends Record<string, unknown>>(statements: Statement[], query: Statement) {
+			const results = await db.batch([...statements, query].map(prepare));
+			const rows = results[statements.length]?.results;
+			if (!Array.isArray(rows)) throw new Error("Incomplete Playground database response.");
+			return { writes: results.slice(0, -1).map(result => ({ changes: result.meta.changes })), rows: rows as T[] };
+		},
 	};
 }

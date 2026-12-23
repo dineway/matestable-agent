@@ -14,13 +14,20 @@ export async function chatPreferencesAvailable(db: PersonalDatabase) {
 export const preferenceJoin = " LEFT JOIN matie_personal_chat_preferences pref ON pref.chat_id=chat.id";
 export const preferenceColumns = ", COALESCE(pref.revision,0) AS preferenceRevision,pref.pinned_at,pref.archived_at";
 
-export async function requireActiveConversation(db: PersonalDatabase, id: string) {
-  if (!(await chatPreferencesAvailable(db))) return;
+export async function conversationArchived(db: PersonalDatabase, id: string) {
   const archived = await db.all({
     sql: "SELECT 1 FROM matie_personal_chat_preferences WHERE chat_id=? AND archived_at IS NOT NULL",
     values: [id],
   });
-  if (archived.length) throw new ApiError(409, "MATIE_CHAT_ARCHIVED", "Restore this conversation before continuing.");
+  return archived.length > 0;
+}
+
+export function assertActiveConversation(archived: boolean) {
+  if (archived) throw new ApiError(409, "MATIE_CHAT_ARCHIVED", "Restore this conversation before continuing.");
+}
+
+export async function requireActiveConversation(db: PersonalDatabase, id: string) {
+  if (await chatPreferencesAvailable(db)) assertActiveConversation(await conversationArchived(db, id));
 }
 
 export async function changeChatPreference(db: PersonalDatabase, user: string, input: unknown) {

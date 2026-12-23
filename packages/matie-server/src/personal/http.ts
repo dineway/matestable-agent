@@ -194,7 +194,9 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 			return json(await new PersonalGame(context.db, context.userId, context.game?.now, context.game?.initialConfig, context.basePath).state());
 		if (path === "travel/takeaway-game" && !post)
 			return json(await personalTakeaway(context.db, context.userId, undefined, { ...context.game, content: context.content, signal: request.signal }));
-		if (path !== "setup") await personalTasteOwner(context.db, context.userId);
+		// A direct send checks ownership with the settings, Taste and turn reads
+		// before it can load any sources or dispatch the selected model.
+		if (path !== "setup" && !(post && path === "chat")) await personalTasteOwner(context.db, context.userId);
 		const avatars = new PersonalAvatars(context.db, context.userId, avatarOptions);
 		if (path === "avatars" && !post) return json(await avatars.list());
 		if (path === "pet" && !post) return json(personalPetIdentity((await settings.read()).character, url.origin));

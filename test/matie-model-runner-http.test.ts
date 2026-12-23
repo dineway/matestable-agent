@@ -49,11 +49,11 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
     yield JSON.stringify({ reply: "Fixture: acidity can balance richness without hiding the soup's flavour.", memories: [], forget: [] });
    },
   };
-  let lostCompletionAck = false, lostPulse = false;
+  let lostCompletionAck = false, lostPulses = 0;
   const retryTransport = new LocalRunnerTransport({ ...f.access, token: pairing.token }, { allowLocalHttp: true, fetch: async (url, init) => {
    const response = await fetch(url, init);
-   if (String(url).endsWith("runner/pulse") && !lostPulse) {
-    lostPulse = true; await response.arrayBuffer(); throw new Error("Fixture lost heartbeat acknowledgement");
+   if (String(url).endsWith("runner/pulse") && lostPulses < 2) {
+    lostPulses++; await response.arrayBuffer(); throw new Error("Fixture lost heartbeat acknowledgement");
    }
    if (String(url).endsWith("runner/publish") && JSON.parse(String(init?.body)).state === "completed" && !lostCompletionAck) {
     lostCompletionAck = true; await response.arrayBuffer(); throw new Error("Fixture lost completion acknowledgement");
@@ -66,7 +66,7 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
   const id = randomUUID(), chatId = randomUUID();
   const response = await personalRequest(new Request(`${f.origin}/api/personal/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: id, chatId, text: "How should acidity balance a rich soup?" }) }), { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false });
   const stream = await response.text(); assert.equal(response.status, 200); assert.match(stream, /Fixture: acidity/); assert.match(stream, /"status":"completed"/);
-  assert.deepEqual(await running, { processed: 1 }); assert.equal(modelCalls, 1); assert.equal(lostPulse, true); assert.equal(lostCompletionAck, true);
+  assert.deepEqual(await running, { processed: 1 }); assert.equal(modelCalls, 1); assert.equal(lostPulses, 2); assert.equal(lostCompletionAck, true);
   const saved = f.sqlite.prepare("SELECT status,reply FROM matie_personal_turns WHERE id=?").get(id)!;
   assert.equal(saved.status, "completed"); assert.match(String(saved.reply), /Fixture: acidity/);
   assert.equal((await owner.status()).connections[0].available, false);
@@ -95,7 +95,9 @@ test("a waiting computer streams a readable prefix before the provider finishes,
     calls++;
     yield '{"'; yield 'reply":"';
     await wait(25);
-    yield "Warm rice";
+    yield "**W";
+    await wait(25);
+    yield "arm rice**";
     await firstUpload.promise;
     yield " with";
     yield " tea";
@@ -132,14 +134,16 @@ test("a waiting computer streams a readable prefix before the provider finishes,
   const stream = sseData(response.body!, AbortSignal.timeout(5000));
   const event = async () => JSON.parse((await stream.next()).value!);
   assert.equal((await event()).type, "saved");
-  assert.deepEqual(await event(), { type: "text", text: "Warm rice" });
+  assert.deepEqual(await event(), { type: "text", text: "**Warm rice**" });
+  assert.equal(f.sqlite.prepare("SELECT reply FROM matie_personal_turns WHERE id=?").get(id)!.reply, "**Warm rice**");
   assert.deepEqual(await event(), { type: "text", text: " with tea" });
+  assert.equal(f.sqlite.prepare("SELECT reply FROM matie_personal_turns WHERE id=?").get(id)!.reply, "**Warm rice** with tea");
   assert.equal(f.sqlite.prepare("SELECT status FROM matie_personal_turns WHERE id=?").get(id)!.status, "running");
   finish.resolve();
   assert.deepEqual(await event(), { type: "text", text: "." });
   const done = await event();
   assert.equal(done.type, "done");
-  assert.equal(done.turn.reply, "Warm rice with tea.");
+  assert.equal(done.turn.reply, "**Warm rice** with tea.");
   assert.equal(done.turn.status, "completed");
   assert.ok((await stream.next()).done);
   assert.deepEqual(await running, { processed: 1 });
@@ -148,7 +152,7 @@ test("a waiting computer streams a readable prefix before the provider finishes,
   assert.equal(claims, 1);
   assert.deepEqual(updates.map(u => u.sequence), [1, 1, 2, 3]);
   assert.deepEqual(updates[0], updates[1]);
-  assert.equal(updates[0].text, '{"reply":"Warm rice');
+  assert.equal(updates[0].text, '{"reply":"**Warm rice**');
   assert.equal(updates.at(-1)!.state, "completed");
  } finally {
   firstUpload.resolve(); finish.resolve(); controller.abort();
