@@ -28,8 +28,9 @@ export class LocalRunnerTransport {
    throw new ApiError(400, "MATIE_RUNNER_SITE_KEY_INVALID", "Use the supported private service credential for this Site.");
   if (access.token && !runnerTokenPattern.test(access.token)) throw new ApiError(400, "MATIE_RUNNER_KEY_INVALID", "Use a model-runner connection approved in this Site.");
  }
- async call<T>(operation: "pair/start" | "pair/poll" | "runner/pulse" | "runner/claim" | "runner/publish", input: unknown, signal?: AbortSignal): Promise<T> {
+ async call<T>(operation: "pair/start" | "pair/poll" | "runner/pulse" | "runner/claim" | "runner/publish", input: unknown, signal?: AbortSignal, waitForWork = false): Promise<T> {
   const url = new URL(`codex/${operation}`, this.base), headers = new Headers({ "Content-Type": "application/json", Accept: "application/json", "Matie-API-Version": "1" });
+  if (operation === "runner/claim" && waitForWork) headers.set("Prefer", "wait=4");
   if (this.access.siteAccess) headers.set("OAI-Sites-Authorization", `Bearer ${this.access.siteAccess.token}`);
   if (this.access.token) headers.set("Matie-Runner-Key", this.access.token);
   let response;
@@ -61,6 +62,43 @@ export class LocalRunnerTransport {
 }
 
 export type RunnerModelProvider = Pick<LocalChatGPTPlan, "status" | "models" | "model">;
+
+// Coalesce deltas during an upload. Only one sequence can be in flight, and a
+// pause in generation must not strand the last partial reply on the computer.
+function streamSnapshots(send: () => Promise<unknown>, cancel: AbortController) {
+ let timer: ReturnType<typeof setTimeout> | undefined;
+ let pending: Promise<void> | undefined;
+ let dirty = false, closed = false, nextAt = 0, count = 0;
+ function schedule() {
+  if (closed || pending || timer || !dirty || cancel.signal.aborted) return;
+  timer = setTimeout(() => {
+   timer = undefined;
+   if (cancel.signal.aborted) return;
+   dirty = false;
+   count++;
+   nextAt = Date.now() + (count <= 8 ? 60 : count <= 32 ? 180 : 400);
+   pending = send().then(() => {
+    pending = undefined;
+    schedule();
+   }, reason => cancel.abort(reason));
+  }, Math.max(0, nextAt - Date.now()));
+ }
+ return {
+  update(text: string) {
+   // Wait for content before spending the first upload on a JSON field name.
+   if (!count && text.length < 32 && '{"reply":"'.startsWith(text.replace(/\s/g, ""))) return;
+   dirty = true;
+   schedule();
+  },
+  async finish() {
+   closed = true;
+   clearTimeout(timer);
+   await pending;
+   cancel.signal.throwIfAborted();
+  },
+ };
+}
+
 export async function runLocalModelTasks(options: { transport: LocalRunnerTransport; plan: RunnerModelProvider; profileId?: string; signal: AbortSignal; maxJobs?: number; idleMs?: number; heartbeatMs?: number; idleLimitMs?: number }) {
  const initial = await options.plan.status(), profile = initial.profiles.find(item => item.id === (options.profileId ?? initial.activeProfileId));
  if (!profile?.connected || !profile.planUsage) throw new ApiError(401, "MATIE_PLAN_SIGN_IN_REQUIRED", "Continue with ChatGPT and enable plan usage in the local Matie connection first.");
@@ -72,8 +110,11 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
  let processed = 0, started = 0, idleSince = Date.now();
  const pulse = (available: boolean, job?: RunnerJob) => ({ session, profile: profile.id, label: profile.label, available, models, ...(job ? { job: { id: job.id, lease: job.lease } } : {}) });
  const retrySame = async <T>(operation: "runner/claim" | "runner/publish", input: unknown): Promise<T> => {
-  try { return await options.transport.call<T>(operation, input, signal); }
-  catch (error) { if (!(error instanceof ApiError) || error.status < 500 || signal.aborted) throw error; await pause(200, signal); return options.transport.call<T>(operation, input, signal); }
+  const waitForWork = operation === "runner/claim" && options.idleMs === undefined &&
+   (!options.idleLimitMs || options.idleLimitMs - (Date.now() - idleSince) >= 4000);
+  const send = () => options.transport.call<T>(operation, input, signal, waitForWork);
+  try { return await send(); }
+  catch (error) { if (!(error instanceof ApiError) || error.status < 500 || signal.aborted) throw error; await pause(200, signal); return send(); }
  };
  await options.transport.call("runner/pulse", pulse(true), signal);
  const heartbeat = (async () => {
@@ -96,7 +137,7 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
  const execute = async (job: RunnerJob) => {
   const cancel = new AbortController();
   active.set(job, cancel);
-  let text = "", sequence = 0, publishedAt = Date.now();
+  let text = "", sequence = 0;
   const publish = (state: "running" | "completed" | "failed", error?: { code: string; message: string }) => retrySame("runner/publish", { session, id: job.id, lease: job.lease, sequence: ++sequence, text, state, ...(error ? { error } : {}) });
   try {
    if (!models.some(model => model.id === job.model)) throw new ApiError(409, "MATIE_RUNNER_MODEL_UNAVAILABLE", "The Site selected a model outside this connection's offered catalogue.");
@@ -104,17 +145,25 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    if (remaining <= 0) throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This prepared model task expired before execution.");
    const jobSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(Math.min(remaining, 110_000))]);
    const model: PersonalTextModel = options.plan.model(job.model, profile.id);
-   for await (const delta of model(job.request, jobSignal)) {
-    text += delta; if (text.length > 60_000) throw new ApiError(502, "MATIE_RUNNER_REPLY_TOO_LARGE", "The model reply exceeded this task's output limit.");
-    if (Date.now() - publishedAt >= 250) { await publish("running"); publishedAt = Date.now(); }
-   }
+   const snapshots = streamSnapshots(() => publish("running"), cancel);
+   try {
+    for await (const delta of model(job.request, jobSignal)) {
+     jobSignal.throwIfAborted();
+     if (text.length + delta.length > 60_000) throw new ApiError(502, "MATIE_RUNNER_REPLY_TOO_LARGE", "The model reply exceeded this task's output limit.");
+     text += delta;
+     snapshots.update(text);
+    }
+   } finally { await snapshots.finish(); }
+   jobSignal.throwIfAborted();
    active.delete(job);
    await publish("completed");
    processed++;
   } catch (failure) {
    active.delete(job);
    if (signal.aborted) throw failure;
-   if (cancel.signal.aborted || failure instanceof ApiError && failure.code === "MATIE_RUNNER_JOB_CLOSED") return;
+   if (failure instanceof ApiError && failure.code === "MATIE_RUNNER_JOB_CLOSED") return;
+   // A failed upload has an uncertain sequence. Never skip it or restart inference.
+   if (cancel.signal.aborted) throw cancel.signal.reason;
    const error = failure instanceof ApiError ? { code: failure.code, message: failure.message.slice(0, 400) } : { code: "MATIE_RUNNER_MODEL_FAILED", message: "The local model could not finish. Its previous attempt may have used allowance; retry when connected." };
    try { await publish("failed", error); }
    catch (closed) { if (!(closed instanceof ApiError && closed.code === "MATIE_RUNNER_JOB_CLOSED")) throw closed; }
@@ -124,10 +173,15 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
  try {
   while (!signal.aborted && (tasks.size || started < (options.maxJobs ?? Infinity))) {
    if (tasks.size >= limit || started >= (options.maxJobs ?? Infinity)) { await Promise.race(tasks); continue; }
+   const requested = Date.now();
+   if (!tasks.size && options.idleLimitMs && requested - idleSince >= options.idleLimitMs) break;
    const claim = randomUUID(), result = await retrySame<{ job: unknown }>("runner/claim", { session, claim });
    if (!result.job) {
-    if (!tasks.size && options.idleLimitMs && Date.now() - idleSince >= options.idleLimitMs) break;
-    await pause(options.idleMs ?? (Date.now() - idleSince < 15_000 ? 500 : 2000), signal);
+    // Older Sites answer empty claims immediately. Keep their idle request rate bounded.
+    const interval = options.idleMs ?? (Date.now() - idleSince < 15_000 ? 500 : 2000);
+    const next = !tasks.size && options.idleLimitMs ? Math.min(requested + interval, idleSince + options.idleLimitMs) : requested + interval;
+    const remaining = next - Date.now();
+    if (remaining > 0) await pause(remaining, signal);
     continue;
    }
    started++;

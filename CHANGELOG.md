@@ -1,5 +1,10 @@
 # Changelog
 
+## Server 0.4.5 — unpublished candidate
+
+- Wake the paired computer when a task arrives. Forward the first readable ChatGPT plan text while the model continues generating the rest of the reply.
+- Update the Site and restart the updated local runner to use both improvements. Existing pairing, client 0.4.6 and contracts 0.4.4 remain compatible. No database migration is required.
+
 ## Client 0.4.6, server and contracts 0.4.4 — unpublished candidates
 
 - Separate Codex and file moves. Show the next action for each read-only copy and support retry when the transfer status is unavailable.

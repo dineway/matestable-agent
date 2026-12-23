@@ -76185,6 +76185,20 @@
             }
           }
         },
+        "parameters": [
+          {
+            "name": "Prefer",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "wait=4"
+              ]
+            },
+            "description": "Wait up to four seconds for work when the queue is empty. Without this preference the claim returns immediately."
+          }
+        ],
         "security": [
           {
             "ModelRunnerKey": []

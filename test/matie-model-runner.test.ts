@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { randomUUID } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 import { PersonalModelRunner } from "@matestable/matie-server-sdk/model/runner";
 import { PersonalSettingsStore } from "@matestable/matie-server-sdk/settings";
 import { PersonalMaintenanceKeys } from "@matestable/matie-server-sdk/maintenance/keys";
@@ -84,6 +85,48 @@ test("prepared context streams through a single claim and duplicate completion s
   await assert.rejects(f.owner.publish(f.pair.token, { ...done, text: "Changed result" }), { code: "MATIE_RUNNER_JOB_CLOSED" });
   assert.equal((await f.owner.status()).connections[0].completedAt !== null, true);
  } finally { f.controller.abort(); await output?.catch(() => {}); f.sqlite.close(); }
+});
+
+test("a waiting claim can be cancelled and progress wakes a reader with a long fallback interval", { timeout: 5000 }, async () => {
+ const f = await fixture();
+ const args = () => ({ session: f.session, claim: randomUUID() });
+ const idle = new AbortController();
+ const owner = new PersonalModelRunner(f.db, "site-owner", { pollMs: 60_000 });
+ const output = owner.model(f.model)(request, AbortSignal.timeout(3000));
+ try {
+  const waiting = f.owner.claim(f.pair.token, args(), idle.signal);
+  await wait(10);
+  idle.abort();
+  await assert.rejects(waiting, { name: "AbortError" });
+  assert.equal((await f.owner.claim(f.pair.token, args())).job, null);
+  const next = f.owner.claim(f.pair.token, args(), f.controller.signal);
+  await wait(10);
+  const first = output.next(), { job } = await next;
+  assert.ok(job);
+  const attempt = { session: f.session, id: job.id, lease: job.lease };
+  await f.owner.publish(f.pair.token, { ...attempt, sequence: 1, state: "running", text: "Warm" });
+  assert.equal((await first).value, "Warm");
+  const second = output.next();
+  await wait(10);
+  await f.owner.publish(f.pair.token, { ...attempt, sequence: 2, state: "completed", text: "Warm rice" });
+  assert.equal((await second).value, " rice");
+  assert.ok((await output.next()).done);
+ } finally { idle.abort(); f.controller.abort(); await output.return(undefined).catch(() => {}); f.sqlite.close(); }
+});
+
+test("a reply committed on another worker arrives without a local notification", { timeout: 5000 }, async () => {
+ const f = await fixture();
+ const owner = new PersonalModelRunner(f.db, "site-owner");
+ const output = owner.model(f.model)(request, AbortSignal.timeout(3000));
+ try {
+  const first = output.next();
+  await f.queued();
+  const { job } = await f.owner.claim(f.pair.token, { session: f.session, claim: randomUUID() });
+  assert.ok(job);
+  f.sqlite.prepare("UPDATE matie_model_jobs SET reply=?, sequence=1, state='completed' WHERE id=?").run("Fresh soup", job.id);
+  assert.equal((await first).value, "Fresh soup");
+  assert.ok((await output.next()).done);
+ } finally { f.controller.abort(); await output.return(undefined).catch(() => {}); f.sqlite.close(); }
 });
 
 test("revocation stops pending work and stale results", async () => {

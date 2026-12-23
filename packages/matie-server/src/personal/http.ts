@@ -150,7 +150,10 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 			if (path === "codex/pair/decide") return json(await runner.decidePair(input));
 			if (path === "codex/revoke") return json(await runner.revoke(String(input.id ?? "")));
 			if (path === "codex/runner/pulse") return json(await runner.pulse(token, input));
-			if (path === "codex/runner/claim") return json(await runner.claim(token, input));
+			if (path === "codex/runner/claim") {
+				const wait = request.headers.get("Prefer") === "wait=4";
+				return json(await runner.claim(token, input, wait ? request.signal : undefined));
+			}
 			if (path === "codex/runner/publish") return json(await runner.publish(token, input));
 			throw new ApiError(404, "MATIE_RUNNER_OPERATION_UNKNOWN", "Choose a documented model-connection operation.");
 		}

@@ -20,18 +20,49 @@ type Runner = { id: string; token_hash: string; owner_id: string; label: string;
  models_json: string; available: number; last_seen: number; created_at: string; completed_at: string | null; revoked_at: string | null };
 type Job = { id: string; owner_id: string; runner_id: string; session_id: string; scope: string; model: string; request_json: string | null; reply: string; sequence: number; result_hash: string | null;
  lease_token: string | null; lease_until: number; state: string; error_code: string | null; error_message: string | null; deadline: number };
+type JobProgress = Pick<Job, "state" | "deadline" | "lease_until" | "error_code" | "error_message" | "reply"> &
+ Pick<Runner, "last_seen" | "available"> & { current: number };
 function parsed<T>(schema: { safeParse: (value: unknown) => { success: true; data: T } | { success: false } }, value: unknown): T {
  const result = schema.safeParse(value);
  if (!result.success) throw new ApiError(400, "MATIE_RUNNER_INPUT_INVALID", "Review this local model connection request.");
  return result.data;
 }
-async function wait(ms: number, signal: AbortSignal) {
- signal.throwIfAborted();
- await new Promise<void>((resolve, reject) => {
-  const done = () => { signal.removeEventListener("abort", aborted); resolve(); };
-  const timer = setTimeout(done, ms), aborted = () => { clearTimeout(timer); signal.removeEventListener("abort", aborted); reject(signal.reason); };
-  signal.addEventListener("abort", aborted, { once: true });
- });
+// A local hint only shortens the wait. Every reader checks the database again,
+// including when a write landed on another worker or while a read was in flight.
+const listeners = new Map<string, Set<() => void>>();
+function notify(key: string) {
+ for (const wake of listeners.get(key) ?? []) wake();
+}
+function watch(key: string, signal: AbortSignal) {
+ const group = listeners.get(key) ?? new Set<() => void>();
+ let changed = false, resume: (() => void) | undefined;
+ const wake = () => { changed = true; resume?.(); };
+ const close = () => {
+  signal.removeEventListener("abort", close);
+  group.delete(wake);
+  if (!group.size && listeners.get(key) === group) listeners.delete(key);
+  wake();
+ };
+ group.add(wake);
+ listeners.set(key, group);
+ signal.addEventListener("abort", close, { once: true });
+ return {
+  close,
+  async wait(ms: number) {
+   signal.throwIfAborted();
+   if (!changed) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await new Promise<void>(resolve => {
+     resume = resolve;
+     timer = setTimeout(resolve, ms);
+    });
+    clearTimeout(timer);
+    resume = undefined;
+    signal.throwIfAborted();
+   }
+   changed = false;
+  },
+ };
 }
 export async function modelRunnerAvailable(db: PersonalDatabase) {
  const [row] = await db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('matie_model_pairs','matie_model_runners','matie_model_jobs')" });
@@ -121,17 +152,33 @@ export class PersonalModelRunner {
   }
   return { connected: true };
  }
- async claim(token: string, input: unknown): Promise<{ job: RunnerJob | null }> {
-  const args = parsed(runnerClaimSchema, input), runner = await this.authenticated(token, args.session), now = this.now();
+ async claim(token: string, input: unknown, waitForWork?: AbortSignal): Promise<{ job: RunnerJob | null }> {
+  const args = parsed(runnerClaimSchema, input), runner = await this.authenticated(token, args.session);
+  let now = this.now();
   if (!runner.available || runner.last_seen <= now - onlineMs) throw new ApiError(409, "MATIE_RUNNER_OFFLINE", "Report the current local model connection before accepting work.");
   await this.db.batch([{ sql: "UPDATE matie_model_jobs SET state='failed',error_code='MATIE_RUNNER_INTERRUPTED',error_message='The local model task was interrupted. Retry when connected.',request_json=NULL,reply='' WHERE runner_id=? AND state IN ('queued','running') AND (deadline<=? OR (state='running' AND lease_until<=?))", values: [runner.id, now, now] }]);
   const existing = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND lease_token=? AND state='running' AND lease_until>? AND deadline>? AND ${currentJob}`, values: [runner.id, args.session, args.claim, now, now] });
   let job = existing[0];
   if (!job) {
-   const [pending] = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND state='queued' AND deadline>? AND ${currentJob} ORDER BY created_at,id LIMIT 1`, values: [runner.id, args.session, now] });
-   if (!pending) return { job: null };
-   const claimed = await this.db.batch([{ sql: `UPDATE matie_model_jobs SET state='running',lease_token=?,lease_until=min(deadline,?) WHERE id=? AND state='queued' AND deadline>? AND ${currentJob}`,
-    values: [args.claim, now + leaseMs, pending.id, now] }]);
+   const queue = waitForWork && watch(runner.id, waitForWork);
+   const until = Date.now() + Math.min(4000, runner.last_seen + onlineMs - now);
+   let pending: Job | undefined;
+   try {
+    for (;;) {
+     waitForWork?.throwIfAborted();
+     now = this.now();
+     [pending] = await this.db.all<Job>({ sql: `SELECT * FROM matie_model_jobs WHERE runner_id=? AND session_id=? AND state='queued' AND deadline>? AND ${currentJob} ORDER BY created_at,id LIMIT 1`, values: [runner.id, args.session, now] });
+     if (pending) break;
+     const remaining = until - Date.now();
+     if (!queue || remaining <= 0) return { job: null };
+     await queue.wait(Math.min(650, remaining));
+    }
+   } finally { queue?.close(); }
+   waitForWork?.throwIfAborted();
+   now = this.now();
+   const claimed = await this.db.batch([{ sql: `UPDATE matie_model_jobs SET state='running',lease_token=?,lease_until=min(deadline,?) WHERE id=? AND state='queued' AND deadline>?
+    AND EXISTS(${jobConnection} AND r.available=1 AND r.last_seen>?)`,
+    values: [args.claim, now + leaseMs, pending.id, now, now - onlineMs] }]);
    if (!claimed[0].changes) return { job: null };
    job = { ...pending, lease_token: args.claim };
   }
@@ -151,6 +198,7 @@ export class PersonalModelRunner {
    if (!saved || saved.result_hash !== resultHash || saved.state !== args.state)
     throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This model task stopped, changed or already advanced. Cancel stale local work.");
   }
+  if (result[0].changes) notify(args.id);
   if (args.state === "completed") await this.db.batch([{ sql: "UPDATE matie_model_runners SET completed_at=? WHERE id=? AND session_id=? AND revoked_at IS NULL", values: [new Date(now).toISOString(), runner.id, args.session] }]);
   return { saved: true, sequence: args.sequence };
  }
@@ -176,26 +224,35 @@ export class PersonalModelRunner {
      values: [id, owner, runner.id, runner.session_id, runner.profile_id, scope, config.model, payload, deadline, at, at, owner, runner.id, now] },
    ]);
    if (!started[1].changes) throw new ApiError(429, "MATIE_RUNNER_BUSY", "Your local runner is handling other requests. Keep this saved request and retry shortly.");
-   let text = "", completed = false;
    const signal = AbortSignal.any([caller, AbortSignal.timeout(jobMs)]);
+   const reply = watch(id, signal);
+   notify(runner.id);
+   let text = "", completed = false, lastProgress = now;
    try {
     for (;;) {
      signal.throwIfAborted();
-     const [job] = await this.db.all<Job & { last_seen: number; available: number; current: number }>({
-      sql: `SELECT matie_model_jobs.*,r.last_seen,r.available,EXISTS(${jobConnection}) AS current FROM matie_model_jobs
+     const [job] = await this.db.all<JobProgress>({
+      sql: `SELECT state,deadline,lease_until,error_code,error_message,reply,r.last_seen,r.available,EXISTS(${jobConnection}) AS current FROM matie_model_jobs
        JOIN matie_model_runners r ON r.id=matie_model_jobs.runner_id WHERE matie_model_jobs.id=?`, values: [id],
      });
      if (!job || !job.current || job.state === "cancelled") throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This model connection or request changed. Retry with the current connection.");
      if (job.state === "failed") throw new ApiError(503, job.error_code ?? "MATIE_RUNNER_FAILED", job.error_message ?? "The local model could not finish. Your saved work is kept.");
      if (job.deadline <= this.now() || job.state !== "completed" && (!job.available || job.last_seen <= this.now() - onlineMs || job.state === "running" && job.lease_until <= this.now())) throw new ApiError(503, "MATIE_RUNNER_INTERRUPTED", "The local model connection stopped responding. Your saved work is kept; retry when connected.");
      if (!job.reply.startsWith(text)) throw new ApiError(409, "MATIE_RUNNER_OUTPUT_CHANGED", "The local reply changed unexpectedly. Retry this saved request.");
-     if (job.reply.length > text.length) { const delta = job.reply.slice(text.length); text = job.reply; yield delta; }
+     if (job.reply.length > text.length) {
+      const delta = job.reply.slice(text.length);
+      text = job.reply;
+      lastProgress = this.now();
+      yield delta;
+     }
      if (job.state === "completed") { if (!text.trim()) throw new ApiError(502, "MATIE_RUNNER_REPLY_EMPTY", "The local model returned no text."); completed = true; return; }
-     // Short checks should not wait a whole heartbeat. Back off on long generations to bound database reads.
-     const elapsed = this.now() - now;
-     await wait(this.options.pollMs ?? (elapsed < 700 ? 240 : elapsed < 2500 ? 500 : elapsed < 8500 ? 1200 : 3200),signal);
+     // Back off only during silence, so slow first tokens do not slow down later ones.
+     const quiet = this.now() - lastProgress;
+     const interval = text && quiet < 600 ? 180 : quiet < 5000 ? 300 : quiet < 15_000 ? 800 : 2400;
+     await reply.wait(this.options.pollMs ?? interval);
     }
    } finally {
+    reply.close();
     await this.db.batch([{ sql: "UPDATE matie_model_jobs SET state=?,request_json=NULL,reply='',updated_at=? WHERE id=?", values: [completed ? "completed" : "cancelled", new Date(this.now()).toISOString(), id] }]);
    }
   }.bind(this);

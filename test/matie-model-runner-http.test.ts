@@ -3,6 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { setTimeout as wait } from "node:timers/promises";
+import { sseData } from "@matestable/matie-contracts/stream";
 import { LocalRunnerTransport, runLocalModelTasks } from "@matestable/matie-server-sdk/codex/runner";
 import { PersonalModelRunner } from "@matestable/matie-server-sdk/model/runner";
 import { PersonalSettingsStore } from "@matestable/matie-server-sdk/settings";
@@ -67,6 +68,87 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
   assert.ok(f.calls.every(call => !call.identity));
   assert.equal(f.sqlite.prepare("SELECT count(*) n FROM matie_model_jobs WHERE request_json IS NOT NULL OR reply!=''").get()!.n, 0);
  } finally { controller.abort(); await running?.catch(() => {}); await f.close(); }
+});
+
+test("a waiting computer streams a readable prefix before the provider finishes, even with a lost upload acknowledgement", { timeout: 10_000 }, async () => {
+ const f = await fixture(), controller = new AbortController();
+ const finish = Promise.withResolvers<void>(), firstUpload = Promise.withResolvers<void>();
+ const updates: Array<{sequence: number; text: string; state: string}> = [];
+ let running: Promise<unknown> | undefined;
+ try {
+  const owner = new PersonalModelRunner(f.db, "site-owner");
+  const pair = await new LocalRunnerTransport(f.access, { allowLocalHttp: true }).pair("Streaming computer",
+   details => owner.decidePair({ code: details.code, approve: true }).then(() => {}), controller.signal);
+  const settings = new PersonalSettingsStore(f.db, "site-owner"), before = await settings.read();
+  await settings.save({ ...before, model: { ...before.model, mode: "codex", runnerId: pair.connectionId, model: "fixture-model" } });
+  const profile = randomUUID();
+  let claims = 0, calls = 0, uploads = 0, peak = 0;
+  const plan = {
+   status: async () => ({ activeProfileId: profile, profiles: [{ id: profile, label: "Fixture", email: null, connected: true, planUsage: true }] }),
+   models: async () => [{ id: "fixture-model", name: "Fixture" }],
+   model: () => async function* () {
+    calls++;
+    yield '{"'; yield 'reply":"';
+    await wait(25);
+    yield "Warm rice";
+    await firstUpload.promise;
+    yield " with";
+    yield " tea";
+    await finish.promise;
+    yield '.","memories":[],"forget":[]}';
+   },
+  };
+  const transport = new LocalRunnerTransport({ ...f.access, token: pair.token }, { allowLocalHttp: true, fetch: async (url, init) => {
+   if (String(url).endsWith("runner/claim")) {
+    claims++;
+    assert.equal(new Headers(init?.headers).get("Prefer"), "wait=4");
+   }
+   if (!String(url).endsWith("runner/publish")) return fetch(url, init);
+   const { sequence, text, state } = JSON.parse(String(init?.body));
+   updates.push({ sequence, text, state });
+   peak = Math.max(peak, ++uploads);
+   try {
+    const result = await fetch(url, init);
+    if (updates.length === 1) {
+     firstUpload.resolve();
+     await result.arrayBuffer();
+     throw new Error("Lost partial acknowledgement");
+    }
+    return result;
+   } finally { uploads--; }
+  } });
+  running = runLocalModelTasks({ transport, plan, signal: controller.signal, maxJobs: 1 });
+  for (let i = 0; i < 100 && !f.calls.some(c => c.path.endsWith("/runner/claim")); i++) await wait(5);
+  assert.equal(claims, 1);
+  const id = randomUUID();
+  const response = await personalRequest(new Request(f.origin + "/api/personal/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+   body: JSON.stringify({ requestId: id, chatId: randomUUID(), text: "What is a quick lunch?" }) }),
+   { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false });
+  const stream = sseData(response.body!, AbortSignal.timeout(5000));
+  const event = async () => JSON.parse((await stream.next()).value!);
+  assert.equal((await event()).type, "saved");
+  assert.deepEqual(await event(), { type: "text", text: "Warm rice" });
+  assert.deepEqual(await event(), { type: "text", text: " with tea" });
+  assert.equal(f.sqlite.prepare("SELECT status FROM matie_personal_turns WHERE id=?").get(id)!.status, "running");
+  finish.resolve();
+  assert.deepEqual(await event(), { type: "text", text: "." });
+  const done = await event();
+  assert.equal(done.type, "done");
+  assert.equal(done.turn.reply, "Warm rice with tea.");
+  assert.equal(done.turn.status, "completed");
+  assert.ok((await stream.next()).done);
+  assert.deepEqual(await running, { processed: 1 });
+  assert.equal(peak, 1);
+  assert.equal(calls, 1);
+  assert.equal(claims, 1);
+  assert.deepEqual(updates.map(u => u.sequence), [1, 1, 2, 3]);
+  assert.deepEqual(updates[0], updates[1]);
+  assert.equal(updates[0].text, '{"reply":"Warm rice');
+  assert.equal(updates.at(-1)!.state, "completed");
+ } finally {
+  firstUpload.resolve(); finish.resolve(); controller.abort();
+  await running?.catch(() => {}); await f.close();
+ }
 });
 
 test("the paired runner overlaps model tasks and a failed reply leaves the other running", { timeout: 10_000 }, async () => {

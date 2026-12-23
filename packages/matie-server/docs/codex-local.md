@@ -117,6 +117,19 @@ status only; it does not expose approval, credentials or prepared job payloads.
   never restart inference automatically after an expired lease. Results are
   full snapshots with consecutive sequences starting at one. Repeat the exact
   payload after a lost acknowledgement; changing the same sequence conflicts.
+- The runner can send `Prefer: wait=4` on a claim to wait up to four seconds for
+  new work. A claim without this preference returns immediately. Older Sites
+  can ignore the header. Empty responses retain the existing polling interval,
+  including time already spent waiting for the response.
+- The local process reads model output while uploading the previous snapshot.
+  It sends the first reply content promptly, combines intervening deltas and
+  waits for the last acknowledgement before publishing a terminal state.
+  A Site can wake a waiting reader after a database commit. The reader checks
+  the stored job and its authorization on every wake. If the two requests land
+  on different workers, timed reads still pick up changes.
+- Update both the Site's server SDK and the computer running `matie-plan serve`
+  for the lowest latency. Restart the local process after updating it.
+  Existing pairing, JSON payloads and database tables are unchanged.
 - A paired computer receives the prepared instructions, conversation context
   and the current user message, including any images or PDFs attached to it.
   The Site stores file references in the job and resolves them on claim.

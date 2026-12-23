@@ -10,9 +10,9 @@
     },
     {
       "name": "@matestable/matie-server-sdk",
-      "version": "0.4.4",
-      "file": "matestable-matie-server-sdk-0.4.4.tgz",
-      "sha256": "353bd010acfd2283eba5065a8e625f297d3e5b6b4697c7a9306577945e2eaccb"
+      "version": "0.4.5",
+      "file": "matestable-matie-server-sdk-0.4.5.tgz",
+      "sha256": "2e694e33640abc9ef4219149b8fa38381d1e9a96f14b52d707381473d91121ea"
     },
     {
       "name": "@matestable/matie-client-sdk",
