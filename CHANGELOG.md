@@ -1,6 +1,6 @@
 # Changelog
 
-## Client 0.4.8 and server 0.4.9 — local candidates
+## Client 0.4.8, server 0.4.9 and contracts 0.4.4
 
 - Keep the conversation toolbar and composer fixed while messages scroll. Open the selected conversation before its context summary finishes loading. Cancel outdated selections and keep each draft in its own conversation.
 - Retry a transient heartbeat failure with the same local session. Authentication failures still stop the connection.
