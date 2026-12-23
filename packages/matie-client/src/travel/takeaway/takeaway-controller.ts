@@ -74,16 +74,29 @@ export class MatieTakeaway extends HTMLElement {
   const connection = (window.navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
   if (this.firstMenu) previewMenu();
   else if (!connection?.saveData && !connection?.effectiveType?.includes("2g") && !this.hasAttribute("data-open")) {
+   // Let the owner's first chat or settings request go ahead of a speculative catalogue read.
+   const ownerControls = this.playground.querySelector("[data-owner-panel]");
    const warm = () => {
-    if (!document.hidden && this.opener.getClientRects().length && !this.playground.querySelector("dialog[open]")) previewMenu();
+    if (document.hidden || !this.opener.getClientRects().length) return;
+    const panel = document.querySelector("dialog[open]");
+    if (panel) {
+     panel.addEventListener("close", defer, { signal, once: true });
+     return;
+    }
+    if (!this.playground.querySelector(".travel-utilities details[open]")) previewMenu();
    };
-   if (window.requestIdleCallback) {
-    const idle = window.requestIdleCallback(warm, { timeout: 900 });
-    signal.addEventListener("abort", () => window.cancelIdleCallback(idle), { once: true });
-   } else {
-    const timeout = window.setTimeout(warm, 250);
+   const schedule = () => {
+    if (window.requestIdleCallback) {
+     const idle = window.requestIdleCallback(warm, { timeout: 900 });
+     signal.addEventListener("abort", () => window.cancelIdleCallback(idle), { once: true });
+    } else warm();
+   };
+   const defer = () => {
+    const timeout = window.setTimeout(schedule, ownerControls ? 750 : 250);
     signal.addEventListener("abort", () => clearTimeout(timeout), { once: true });
-   }
+   };
+   if (ownerControls || !window.requestIdleCallback) defer();
+   else schedule();
   }
   this.addEventListener("click", event => {
    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button[data-action]") : null;

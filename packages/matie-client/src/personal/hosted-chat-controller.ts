@@ -4,6 +4,7 @@ class PersonalHostedChat extends HTMLElement {
   this.onclick = async event => {
    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button") : null;
    if (!button || button.disabled) return;
+   if (button.dataset.revokeGrant && !window.confirm("Revoke this chat grant? Mate’s Table will lose this access to Taste.")) return;
    const status = this.querySelector<HTMLElement>("[data-grant-status]")!;
    const token = this.querySelector<HTMLInputElement>("[data-grant-token]")!;
    const panel = this.querySelector<HTMLElement>("[data-new-grant]")!;
@@ -30,6 +31,10 @@ class PersonalHostedChat extends HTMLElement {
    } catch (reason) { status.textContent = errorMessage(reason); }
    finally { button.disabled = false; }
   };
+ }
+ disconnectedCallback() {
+  const token = this.querySelector<HTMLInputElement>("[data-grant-token]");
+  if (token) token.value = "";
  }
 }
 if (!customElements.get("personal-hosted-chat")) customElements.define("personal-hosted-chat", PersonalHostedChat);

@@ -1,3 +1,5 @@
+import { pendingFiles, turnSources, queuedFileNames } from "./chat-files.js";
+import { requireActiveConversation } from "./chat-preferences.js";
 import { branchConflict, selectedBranchGuard, touchPersonalBranch, personalBranchCommand, personalBranchWrite, personalTranscriptTables } from "../chat/branches.js";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@matestable/matie-contracts/errors";
@@ -37,6 +39,7 @@ export class PersonalChatJobs {
 		const owner = await personalTasteOwner(this.db, this.ownerId);
 		if (!owner.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "This copy is read-only.");
 		const { chatId, requestId, ...payload } = value;
+		await requireActiveConversation(this.db,chatId);
 		const encoded = JSON.stringify({ ...payload, retry: false });
 		const existing = (await this.db.all<Job>({ sql: "SELECT * FROM matie_personal_chat_jobs WHERE id=? AND owner_id=?", values: [requestId, this.ownerId] }))[0];
 		if (existing && (existing.chat_id !== chatId || existing.payload_json !== encoded))
@@ -47,6 +50,7 @@ export class PersonalChatJobs {
 			return { chatId, requestId };
 		}
 		if (!existing) {
+   await pendingFiles(this.db,value);
    const command = personalBranchCommand(value);
    const fork = command ? await personalBranchWrite(this.db,this.ownerId,chatId,command) : null;
    const selected = fork?.guard ?? (value.branchRevision !== undefined ? selectedBranchGuard("personal",chatId,value.branchRevision) : null);
@@ -101,10 +105,14 @@ export class PersonalChatJobs {
 		const turns = await this.db.all<PersonalTurn>({ sql: `SELECT turn.* FROM ${tables.turns} turn
 			INNER JOIN ${tables.jobs} job ON job.id=turn.id
 			WHERE job.chat_id=? AND job.owner_id=? ORDER BY job.sequence DESC LIMIT 30`, values: [chatId, this.ownerId] });
-		const byId = new Map(turns.map(turn => [turn.id, { ...visibleTurn(turn, Boolean(owner.writable)), replyKey: `${turn.id}:${turn.attempt_id}` }]));
+  const ids=turns.map(row=>row.id);
+  const inputs = new Map(jobs.map(job => [job.id, JSON.parse(job.payload_json) as PersonalChatInput]));
+  const pending = jobs.filter(job => !ids.includes(job.id) && inputs.get(job.id)?.attachmentIds?.length).map(job => job.id);
+  const [sources,names]=await Promise.all([turnSources(this.db,ids),queuedFileNames(this.db,pending)]);
+		const byId = new Map(turns.map(turn => [turn.id, { ...visibleTurn(turn, Boolean(owner.writable)), ...sources.get(turn.id), replyKey: `${turn.id}:${turn.attempt_id}` }]));
 		return jobs.reverse().map(job => {
-			const input: PersonalChatInput = JSON.parse(job.payload_json);
-			return { id: job.id, state: job.state, prompt: input.text, createdAt: job.created_at,
+			const input = inputs.get(job.id)!;
+			return { id: job.id, state: job.state, prompt: input.text, ...(names.has(job.id) ? {pendingFiles:names.get(job.id)} : {}), createdAt: job.created_at,
 				partials: JSON.parse(job.partials_json) as string[], turn: byId.get(job.id) ?? null };
 		});
 	}

@@ -12492,6 +12492,75 @@
             "turn": {
               "type": "object",
               "properties": {
+                "venues": {
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      },
+                      "href": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "format": "uri"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "href"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "attachments": {
+                  "maxItems": 3,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "mime": {
+                        "type": "string",
+                        "enum": [
+                          "application/pdf",
+                          "image/jpeg",
+                          "image/png",
+                          "image/webp"
+                        ]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 3145728
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "mime",
+                      "size"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
                 "sequence": {
                   "type": "integer",
                   "minimum": -9007199254740991,
@@ -15407,6 +15476,35 @@
               "type": "integer",
               "minimum": 0,
               "maximum": 5000
+            },
+            "nearby": {
+              "type": "object",
+              "properties": {
+                "longitude": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "latitude": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "radiusKm": {
+                  "type": "number",
+                  "minimum": 0.5,
+                  "maximum": 50
+                }
+              },
+              "required": [
+                "longitude",
+                "latitude",
+                "radiusKm"
+              ],
+              "additionalProperties": false
+            },
+            "includeRecommendations": {
+              "type": "boolean"
             }
           },
           "required": [
@@ -15460,6 +15558,42 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "latitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "longitude": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "distanceKm": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "price": {
+                    "type": "string"
+                  },
+                  "recommenderCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
                   }
                 },
                 "required": [

@@ -1,3 +1,4 @@
+import { cityDirectory, fillCities } from "./city-options.js";
 import type { PersonalGameState } from "@matestable/matie-contracts/travel/personal-game";
 import { browserClient, browserEnvironment, errorMessage, readData, navigateMatie } from "@matestable/matie-client-sdk/browser/environment";
 import { recoverDraft, sameDraftShape, protectTabDraft, type Draft } from "../browser/drafts.js";
@@ -15,11 +16,14 @@ class MatieWorldSettings extends HTMLElement {
   let savedConfig = JSON.stringify(config);
   protectTabDraft(this.draft, () => JSON.stringify(this.draft.value) !== savedConfig, signal);
   const form = this.querySelector("form")!;
-  form.addEventListener("change", () => { this.draft.save({ ...this.draft.value, city: this.querySelector("select")!.value || null, showcase: this.querySelector<HTMLInputElement>("[name=showcase]")!.checked }); this.fill(); }, { signal });
+  form.addEventListener("change", () => { this.message("Unsaved"); this.draft.save({ ...this.draft.value, city: this.querySelector("select")!.value || null, showcase: this.querySelector<HTMLInputElement>("[name=showcase]")!.checked }); this.fill(); }, { signal });
   form.addEventListener("submit", event => { event.preventDefault(); void this.run(async () => {
    const saved = await browserClient(this).request<PersonalGameState["config"]>("travel/config", this.draft.value);
    savedConfig = JSON.stringify(saved); this.draft.save(saved); this.draft.clear(); this.message("World settings saved.");
-   const url = new URL(location.href); url.searchParams.delete("worldSettings"); url.hash = ""; await navigateMatie(this, url.href);
+   this.fill();
+   if (this.dispatchEvent(new CustomEvent("matie:world-saved", { bubbles:true, cancelable:true, detail:saved }))) {
+    const url = new URL(location.href); url.searchParams.delete("worldSettings"); url.hash = ""; await navigateMatie(this, url.href);
+   }
   }); }, { signal });
   this.querySelector("[data-reload-world]")?.addEventListener("click", () => { void this.run(async () => {
    const state = await browserClient(this).request<PersonalGameState>("travel/state"); savedConfig = JSON.stringify(state.config); this.draft.save(state.config); this.draft.clear(); this.fill(); this.message("Loaded the saved world settings.");
@@ -30,14 +34,8 @@ class MatieWorldSettings extends HTMLElement {
   const select = this.querySelector("select")!;
   select.setAttribute("aria-busy", "true");
   try {
-   const { cities } = await browserClient(this).request<{ cities: Array<{ id: string; name: string; country: string }> }>("travel/cities", undefined, signal);
-   if (signal.aborted) return;
-   if (!cities.length) throw new Error("No live cities are available.");
-   const city = this.draft.value.city;
-   const options = cities.map(item => new Option(item.name + ", " + item.country, item.id));
-   if (city && !cities.some(item => item.id === city)) options.unshift(new Option(city, city));
-   select.replaceChildren(new Option("Choose a city", ""), ...options);
-   select.value = city ?? "";
+   const cities = await cityDirectory(this,"travel/cities");
+   if (!signal.aborted) fillCities(select, cities, this.draft.value.city ?? "");
   } catch (reason) {
    if (signal.aborted) return;
    const error = this.querySelector<HTMLElement>("[data-city-error]")!;
@@ -52,7 +50,7 @@ class MatieWorldSettings extends HTMLElement {
  }
  private message(text: string) { this.querySelector("[data-world-status]")!.textContent = text; }
  private async run(operation: () => Promise<void>) {
-  if (this.busy) return; this.busy = true;
+  if (this.busy) return; this.busy = true; this.message("Working…");
   const controls = Array.from(this.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("input,select,button")); controls.forEach(input => { input.disabled = true; });
   try { await operation(); } catch (reason) { this.message(errorMessage(reason)); }
   finally { this.busy = false; controls.forEach(input => { input.disabled = false; }); this.fill(); }

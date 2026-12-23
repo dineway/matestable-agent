@@ -7,5 +7,7 @@
 @import "./Character.css";
 @import "./travel.css";
 @import "../personal/world.css";
+@import "../personal/settings.css";
+@import "../personal/chat-panel.css";
 
 :where(.personal-matie, matie-personal-settings, matie-personal-data, matie-region, matie-maintenance-connections, matie-runner-connections) [hidden] { display: none !important; }

@@ -1,18 +1,36 @@
+import type { ChatAttachment } from "@matestable/matie-contracts/chat";
 import OpenAI from "openai";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import type { PersonalModel } from "./settings.ts";
 
-export type ModelMessage = { role: "user" | "assistant"; content: string };
+export type ModelMessage = { role: "user" | "assistant"; content: string; attachments?: Array<ChatAttachment & {data:string}> };
+
+export function completionMessage(message: ModelMessage): OpenAI.Chat.Completions.ChatCompletionMessageParam {
+ if (message.role === "assistant" || !message.attachments?.length) return {role:message.role,content:message.content};
+ return {role:"user",content:[
+  {type:"text",text:message.content},
+  ...message.attachments.map((file): OpenAI.Chat.Completions.ChatCompletionContentPart => {
+   const url = "data:"+file.mime+";base64,"+file.data;
+   return file.mime === "application/pdf"
+    ? {type:"file",file:{filename:file.name,file_data:url}}
+    : {type:"image_url",image_url:{url}};
+  }),
+ ]};
+}
 export type PersonalModelRequest = { instructions: string; messages: ModelMessage[]; outputSchema?: { name: string; schema: Record<string, unknown> } };
 export type PersonalTextModel = (request: PersonalModelRequest, signal: AbortSignal) => AsyncIterable<string>;
 export type ModelConnection = { apiKey?: string; keyBaseUrl?: string; fetch?: typeof fetch };
 const normalizedBase = (value: string) => value.replace(/\/+$/, "");
 
+export function providerAddress(baseUrl: string, connection: ModelConnection) {
+ if (!connection.apiKey) throw new ApiError(503, "MATIE_MODEL_KEY_REQUIRED", "Connect your model key in Connections & models. Your message is kept here.");
+ if (!connection.keyBaseUrl || normalizedBase(connection.keyBaseUrl) !== normalizedBase(baseUrl)) throw new ApiError(409, "MATIE_MODEL_KEY_ADDRESS_CHANGED", "Connect a key for this API address. Matie will not send a previous provider's key to a different address.");
+ return normalizedBase(baseUrl);
+}
+
 export function personalTextModel(config: PersonalModel, connection: ModelConnection): PersonalTextModel {
 	if (config.mode === "codex") throw new ApiError(503, "MATIE_CODEX_AUTH_REQUIRED", "Connect Codex model access to this personal Matie before chatting. Site sign-in alone does not grant model access.");
-	if (!connection.apiKey) throw new ApiError(503, "MATIE_MODEL_KEY_REQUIRED", "Connect your model key in Connections & models. Your message is kept here.");
-	if (!connection.keyBaseUrl || normalizedBase(connection.keyBaseUrl) !== normalizedBase(config.baseUrl)) throw new ApiError(409, "MATIE_MODEL_KEY_ADDRESS_CHANGED", "Connect a key for this API address. Matie will not send a previous provider's key to a different address.");
-	const client = new OpenAI({ apiKey: connection.apiKey, baseURL: normalizedBase(config.baseUrl), maxRetries: 0, timeout: 110_000,
+	const client = new OpenAI({ apiKey: connection.apiKey, baseURL: providerAddress(config.baseUrl, connection), maxRetries: 0, timeout: 110_000,
 		fetch: connection.fetch, fetchOptions: { redirect: "manual" } });
 	const reasoning = !config.reasoningEffort ? {} : new URL(config.baseUrl).hostname === "openrouter.ai"
 		? { reasoning: { effort: config.reasoningEffort } }
@@ -23,7 +41,7 @@ export function personalTextModel(config: PersonalModel, connection: ModelConnec
 				...reasoning,
 				...(request.outputSchema ? { response_format: { type: "json_schema" as const, json_schema: { ...request.outputSchema, strict: true } },
 					...(new URL(config.baseUrl).hostname === "openrouter.ai" ? { provider: { require_parameters: true } } : {}) } : {}),
-				messages: [{ role: "system", content: request.instructions }, ...request.messages] }, { signal });
+				messages: [{ role: "system", content: request.instructions }, ...request.messages.map(completionMessage)] }, { signal });
 			let completed = false, length = 0;
 			for await (const chunk of stream) {
 				const choice = chunk.choices[0];

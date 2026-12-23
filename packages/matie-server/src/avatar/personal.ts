@@ -1,3 +1,6 @@
+import { avatarPreset, defaultPresetId, presetSprite } from "@matestable/matie-contracts/avatar-catalog";
+import { presetLibraryId } from "./preset.js";
+import type { AvatarArchiveOptions } from "./archive.js";
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { avatarSelectionSchema, avatarCreationInputSchema, type PersonalAvatarView } from "@matestable/matie-contracts/avatar-settings";
@@ -12,7 +15,7 @@ import type { AvatarIllustrationModel } from "./illustration.ts";
 import { MAX_AVATAR_BYTES, normalizeAvatarUpload } from "./validation.ts";
 
 type AvatarRow = { id: string; name: string; kind: "upload" | "illustration"; object_key: string; image_json: string; created_at: string }
-export interface PersonalAvatarOptions { storage?: GameMediaStorage; basePath?: string; illustrate?: AvatarIllustrationModel }
+export interface PersonalAvatarOptions extends AvatarArchiveOptions { deploymentPreset?: string; illustrate?: AvatarIllustrationModel }
 type AvatarJob = { theme: string; state: "running" | "ready" | "failed" | "cancelled"; lease_token: string | null; lease_until: number; avatar_id: string | null; error_message: string | null; created_at: string; updated_at: string };
 export async function personalAvatarsAvailable(db: PersonalDatabase) {
  const [row] = await db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM sqlite_master WHERE type='table' AND name IN ('matie_personal_avatars','matie_personal_avatar_job')" });
@@ -37,11 +40,18 @@ export class PersonalAvatars {
    creation: job ? { theme: job.theme, state: expired ? "failed" : job.state, error: expired ? "Illustration generation was interrupted. Your current avatar is kept. Retry when ready; the previous request may have used model allowance." : job.error_message } : null };
 
  }
+ private installedPreset() {
+  const preset = avatarPreset(this.options.deploymentPreset);
+  if (!preset || preset.id === defaultPresetId) return;
+  return { id: presetLibraryId(preset), name: preset.name, image: presetSprite(preset) };
+ }
  async list() {
   await this.owner();
   const rows = await this.db.all<AvatarRow>({ sql: "SELECT * FROM matie_personal_avatars ORDER BY created_at DESC,id DESC" });
-  return rows.map(row => ({ id: row.id, name: row.name, image: { ...JSON.parse(row.image_json), ...(row.kind === "upload" ? { uploadId: row.id } : {}) },
+  const preset = this.installedPreset();
+  const library = rows.map(row => ({ id: row.id, name: row.name, image: { ...JSON.parse(row.image_json), ...(row.kind === "upload" ? { uploadId: row.id } : {}) },
    ...(row.kind === "illustration" ? { illustrationId: row.id } : {}) }));
+  return preset && !rows.some(row => row.id === preset.id) ? [preset, ...library] : library;
  }
  async upload(file: File) {
   const owner = await this.owner(true);
@@ -71,9 +81,13 @@ export class PersonalAvatars {
   if (!value.preset) {
    const [row] = await this.db.all<AvatarRow>(value.illustration ? { sql: "SELECT * FROM matie_personal_avatars WHERE kind='illustration' ORDER BY created_at DESC,id DESC LIMIT 1" }
     : { sql: "SELECT * FROM matie_personal_avatars WHERE id=?", values: [value.uploadId ?? value.illustrationId ?? value.avatarId!] });
-   if (!row || value.uploadId && row.kind !== "upload" || value.illustrationId && row.kind !== "illustration") throw new ApiError(404, "AVATAR_UNAVAILABLE", "This avatar is not in your Site's library. Choose another.");
-   if (!this.options.storage || !await this.options.storage.get(row.object_key)) throw new ApiError(404, "AVATAR_UNAVAILABLE", "This avatar's file is unavailable. Upload it again.");
-   avatar = JSON.parse(row.image_json);
+   const preset = this.installedPreset();
+   if (!row && preset && value.avatarId === preset.id) avatar = preset.image;
+   else {
+    if (!row || value.uploadId && row.kind !== "upload" || value.illustrationId && row.kind !== "illustration") throw new ApiError(404, "AVATAR_UNAVAILABLE", "This avatar is not in your Site's library. Choose another.");
+    if (!this.options.storage || !await this.options.storage.get(row.object_key)) throw new ApiError(404, "AVATAR_UNAVAILABLE", "This avatar's file is unavailable. Upload it again.");
+    avatar = JSON.parse(row.image_json);
+   }
   }
   await settings.save({ ...current, character: { ...current.character, avatar } });
   return this.state();

@@ -1,0 +1,7 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+import type { IdentityIconName } from "../icons.ts";
+interface Props { icon: IdentityIconName; title: string }
+const { icon, title } = Astro.props;
+---
+<header class="settings-title"><span><IdentityIcon name={icon} /></span><h1>{title}</h1></header>

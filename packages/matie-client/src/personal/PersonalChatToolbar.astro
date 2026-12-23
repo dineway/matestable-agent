@@ -1,0 +1,54 @@
+---
+import type { PersonalChat } from "@matestable/matie-contracts/chat";
+import type { PersonalWorkspaceState, PersonalEnvironment } from "./native-environment.ts";
+import { personalHref } from "./native-environment.ts";
+import IdentityIcon from "../IdentityIcon.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+interface Props { state: PersonalWorkspaceState; environment: PersonalEnvironment; chat?: PersonalChat; chats: PersonalChat[] }
+const { state, environment, chat, chats } = Astro.props;
+const { character } = state.settings;
+---
+<header class="personal-chat-heading">
+ <details data-personal-chat-menu>
+  <summary aria-label="Conversation history">
+   <MatieMascot image={character.avatar} size={30} />
+   <span data-personal-chat-title>{chat?.title ?? character.name}</span><IdentityIcon name="chevronDown" />
+  </summary>
+  <div class="personal-chat-switcher">
+   <form method="get" action={environment.homeHref} data-chat-search>
+    <input type="hidden" name="view" value="chat" />
+    <input type="search" name="search" maxlength="180" placeholder="Search messages or titles" aria-label="Search messages or titles" required />
+    <button type="submit" aria-label="Search history"><IdentityIcon name="view" /></button>
+   </form>
+   <div class="settings-tabs" aria-label="Conversation status">
+    <button type="button" data-history-filter="recent" aria-pressed="true">Recent</button>
+    <button type="button" data-history-filter="archived" aria-pressed="false">Archived</button>
+   </div>
+   <ul data-personal-chat-list>{chats.map(item=><li><a data-chat-link={item.id} href={personalHref(environment, "chat", { chat:item.id })} aria-current={chat?.id === item.id ? "page" : undefined}>
+    <span>{item.title}</span><small data-personal-chat-status>{item.status ?? (item.pinned_at ? "Pinned" : "")}</small></a></li>)}</ul>
+   <p data-personal-chat-list-empty hidden={chats.length > 0}>No conversations yet.</p>
+   <button type="button" data-more-chats data-offset={chats.length} hidden={chats.length !== 30}>More conversations</button>
+  </div>
+ </details>
+ <details class="personal-chat-privacy"><summary aria-label="Conversation privacy"><IdentityIcon name="lock" /></summary>
+  <div>{state.settings.model.mode === "codex"
+   ? "Your paired computer sends your message, relevant context and attached files to the selected ChatGPT model."
+   : "Your selected model provider receives your message, relevant context and any files you attach."}</div>
+ </details>
+ <a class="personal-chat-new" href={personalHref(environment, "chat")} data-personal-new-chat aria-label="New chat" title="New chat" hidden={!state.writable}><IdentityIcon name="compose" /></a>
+ <details data-chat-options hidden={!state.writable || !chat || chat.preferenceRevision === undefined}>
+  <summary aria-label="Conversation actions"><IdentityIcon name="more" /></summary>
+  <div>
+   <button type="button" data-title-edit><IdentityIcon name="edit" />Rename</button>
+   <button type="button" data-chat-action={chat?.pinned_at ? "unpin" : "pin"}><IdentityIcon name="pin" /><span>{chat?.pinned_at ? "Unpin" : "Pin"}</span></button>
+   <button type="button" data-chat-action={chat?.archived_at ? "restore" : "archive"}><IdentityIcon name="archive" /><span>{chat?.archived_at ? "Restore" : "Archive"}</span></button>
+  </div>
+ </details>
+</header>
+<form class="personal-chat-rename" data-title-form hidden>
+ <input type="text" name="title" maxlength="180" required aria-label="Conversation title" value={chat?.title} />
+ <button type="submit">Save</button><button type="button" data-cancel-rename>Cancel</button>
+</form>
+<div class="personal-archived" data-archived hidden={!chat?.archived_at}>Archived conversation
+ <button type="button" data-chat-action="restore" hidden={!state.writable}>Restore</button>
+</div>

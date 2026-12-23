@@ -1,5 +1,7 @@
-import { browserClient, refreshRegion, showError } from "@matestable/matie-client-sdk/browser/environment";
+import { browserClient, showError } from "@matestable/matie-client-sdk/browser/environment";
+type NewKey = { id: string; token: string; label: string; scope?: string; expiresAt?: string };
 class MatieClientConnections extends HTMLElement {
+ private maintenance = this.localName === "matie-maintenance-connections";
  private lifecycle?: AbortController;
  private busy = false;
  connectedCallback() {
@@ -7,15 +9,36 @@ class MatieClientConnections extends HTMLElement {
   const form = this.querySelector("form")!;
   const submit = form.querySelector("button")!;
   const writable = !form.querySelector("input")!.disabled;
+  const list = this.querySelector<HTMLElement>("[data-matie-region]")!;
   form.addEventListener("submit", event => {
    event.preventDefault();
    if (!writable || this.busy) return;
    const data = new FormData(form);
    submit.disabled = true;
    void this.run(async () => {
-    this.dismiss(); const created = await browserClient(this).request<{ token: string }>("connections/keys", { label: data.get("label"), scope: data.get("scope"), days: Number(data.get("days")) });
+    this.dismiss();
+    const label = data.get("label");
+    const created = await browserClient(this).request<NewKey>(this.maintenance ? "maintenance/keys" : "connections/keys",
+     this.maintenance ? { label } : { label, scope: data.get("scope"), days: Number(data.get("days")) });
+    if (signal.aborted) return;
     this.querySelector<HTMLInputElement>("[data-key]")!.value = created.token; this.querySelector<HTMLElement>("[data-new-key]")!.hidden = false; form.reset();
-    await refreshRegion(this.querySelector<HTMLElement>('[data-matie-region="client-key-list"]')!);
+    this.querySelector<HTMLInputElement>("[data-key]")!.dataset.keyId = created.id;
+    const item = document.createElement("div"), info = document.createElement("div"), revoke = document.createElement("button");
+    item.className = "personal-maintenance-key";
+    const title = document.createElement("strong");
+    title.textContent = created.label;
+    info.append(title);
+    if (created.expiresAt) {
+     const access = document.createElement("p");
+     access.textContent = (created.scope === "taste" ? "Taste" : "Owner") + " · Expires " + new Date(created.expiresAt).toLocaleDateString("en-AU");
+     info.append(access);
+    }
+    const usage = document.createElement("p");
+    usage.textContent = "Not used yet";
+    info.append(usage);
+    revoke.type = "button"; revoke.textContent = "Revoke"; revoke.dataset.revokeKey = created.id;
+    item.append(info,revoke); list.prepend(item);
+    this.message("Key created.");
    }).finally(() => { if (!signal.aborted) submit.disabled = false; });
   }, { signal });
   submit.disabled = !writable || this.busy;
@@ -30,8 +53,11 @@ class MatieClientConnections extends HTMLElement {
     catch { input.select(); this.message("Select the key and copy it into your client’s secure settings."); }
    });
    if (button.dataset.revokeKey) void this.run(async () => {
-    await browserClient(this).request("connections/keys/revoke", { id: button.dataset.revokeKey }); this.dismiss(); this.message("Connection revoked.");
-    await refreshRegion(this.querySelector<HTMLElement>('[data-matie-region="client-key-list"]')!);
+    if (!window.confirm("Revoke this key? The connected client will lose access.")) return;
+    await browserClient(this).request(this.maintenance ? "maintenance/revoke" : "connections/keys/revoke", { id: button.dataset.revokeKey });
+    if (this.querySelector<HTMLInputElement>("[data-key]")!.dataset.keyId === button.dataset.revokeKey) this.dismiss();
+    button.closest(".personal-maintenance-key")?.remove();
+    this.message("Connection revoked.");
    });
   }, { signal });
  }
@@ -45,4 +71,5 @@ class MatieClientConnections extends HTMLElement {
   finally { this.busy = false; this.removeAttribute("aria-busy"); }
  }
 }
+if (!customElements.get("matie-maintenance-connections")) customElements.define("matie-maintenance-connections", class extends MatieClientConnections {});
 if (!customElements.get("matie-client-connections")) customElements.define("matie-client-connections", MatieClientConnections);

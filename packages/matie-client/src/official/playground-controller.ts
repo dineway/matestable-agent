@@ -1,4 +1,4 @@
-import { PLAYGROUND_PROTOCOL, type PlaygroundIdentity, type PlaygroundExtension } from "@matestable/matie-contracts/official-playground";
+import { isOwnerPanel, PLAYGROUND_PROTOCOL, type PlaygroundIdentity, type PlaygroundExtension } from "@matestable/matie-contracts/official-playground";
 import { connectBrowserRuntime, readData, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
 import { observeMatieAvatars } from "@matestable/matie-client-sdk/avatar/dom";
 import { PlaygroundClient } from "./client.js";
@@ -42,12 +42,32 @@ export class MatieOfficialPlayground extends HTMLElement {
    const link = target?.closest<HTMLAnchorElement>("a[href]");
    if (event.defaultPrevented || !link || link.target === "_blank" || link.hasAttribute("download") || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button !== 0) return;
    const destination = new URL(link.href);
+   const panel = link.dataset.ownerPanel ?? (destination.searchParams.has("travelAsk") ? "chat" : undefined);
+   if (this.config.owner && destination.origin === this.config.officialOrigin && isOwnerPanel(panel)) {
+    event.preventDefault();
+    if (window.parent !== window) {
+     window.parent.postMessage({ protocol:PLAYGROUND_PROTOCOL, type:"owner-panel", panel,
+      travelAsk:destination.searchParams.get("travelAsk") }, this.config.officialOrigin);
+    } else {
+     destination.searchParams.set("playgroundWindow","1");
+     window.open(destination.href,"_blank","popup,noopener,noreferrer,width=760,height=840");
+     window.addEventListener("focus", () => {
+      if (this.isConnected && panel !== "chat") void this.navigate(location.href,false).catch(reason=>this.feedback(errorMessage(reason)));
+     }, { once:true, signal });
+    }
+    return;
+   }
    if (destination.origin === location.origin && destination.pathname === this.config.home) {
     event.preventDefault(); void this.navigate(destination.href).catch(reason => this.feedback(errorMessage(reason)));
    } else if (destination.origin === this.config.officialOrigin && window.parent !== window) {
     event.preventDefault(); window.open(destination.href, "_top");
    }
   }, { signal });
+  window.addEventListener("message", event => {
+   if (window.parent === window || event.origin !== this.config.officialOrigin || event.source !== window.parent
+    || !this.config.owner || event.data?.protocol !== PLAYGROUND_PROTOCOL || event.data.type !== "owner-updated") return;
+   void this.navigate(location.href,false).catch(reason=>this.feedback(errorMessage(reason)));
+  },{signal});
   this.addEventListener("matie:travel-view", () => this.notifyParentView(), { signal });
   window.addEventListener("popstate", () => {
    if (!this.querySelector("matie-travel-playground")) void this.navigate(location.href, false).catch(reason => this.feedback(errorMessage(reason)));

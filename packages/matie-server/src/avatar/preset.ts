@@ -1,15 +1,20 @@
 import { createHash } from "node:crypto";
 import { presetFolder, type AvatarPreset } from "@matestable/matie-contracts/avatar-catalog";
 
-export async function fetchPresetSheet(origin: string, preset: AvatarPreset) {
+// Use the same library ID before and after a move, even when the receiving Site bundles another preset.
+export function presetLibraryId({ sha256 }: AvatarPreset) {
+  return [sha256.slice(0, 8), sha256.slice(8, 12), "5" + sha256.slice(13, 16), "8" + sha256.slice(17, 20), sha256.slice(20, 32)].join("-");
+}
+
+export async function fetchPresetSheet(origin: string, preset: AvatarPreset, send: typeof fetch = fetch) {
   const base = new URL(origin);
   if (
     base.protocol !== "https:" &&
     !(base.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(base.hostname))
   )
     throw Error("Choose a secure preset origin.");
-  const r = await fetch(new URL(presetFolder(preset) + "/" + preset.sheet, base), {
-    redirect: "error",
+  const r = await send(new URL(presetFolder(preset) + "/" + preset.sheet, base), {
+    redirect: "manual",
     signal: AbortSignal.timeout(60000),
   });
   if (!r.ok || !r.body) throw Error("Could not download the chosen Matie.");

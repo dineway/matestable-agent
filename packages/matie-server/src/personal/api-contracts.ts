@@ -4,7 +4,7 @@ import { tasteReleaseSchema } from "./taste-transfer.ts";
 
 const transferId = z.string().min(1).max(160), digest = z.string().regex(/^[a-f0-9]{64}$/);
 export const personalStatusSchema = z.object({ initialized: z.boolean(), owner: z.boolean(), signedIn: z.boolean(), setupAvailable: z.boolean() });
-export const transferStatusSchema = z.object({ writable: z.boolean(), revision: z.number().int(), transfers: z.array(z.object({
+export const transferStatusSchema = z.object({ canReceive: z.boolean().optional(), writable: z.boolean(), revision: z.number().int(), transfers: z.array(z.object({
  id: transferId, direction: z.enum(["outbound", "inbound"]), state: z.enum(["prepared", "released", "cancelled", "restored", "activated"]),
  digest, origin: z.string(), destination: z.string(), retention: z.enum(["retain", "delete"]), updated_at: z.string(),
 })) });

@@ -75,5 +75,14 @@
   ],
   "drizzle/0024_playground_handoff.sql": [
     "0027_playground_handoff.sql"
+  ],
+  "drizzle/0025_chat_preferences.sql": [
+    "0028_chat_preferences.sql"
+  ],
+  "drizzle/0026_chat_uploads.sql": [
+    "0029_chat_uploads.sql"
+  ],
+  "drizzle/0027_saved_venues.sql": [
+    "0030_saved_venues.sql"
   ]
 }

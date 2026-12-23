@@ -8,7 +8,13 @@ interface Props { state: PersonalWorkspaceState; client: MatieClient }
 const { state, client } = Astro.props;
 type Transfers = ComponentProps<typeof DataPortability>["transfers"];
 let transfers: Transfers = [], error = "";
-try { transfers = (await client.request<{ transfers: Transfers }>("transfer/status")).transfers; }
+let canReceive = false;
+try {
+ const status = await client.request<{ transfers: Transfers; canReceive?: boolean }>("transfer/status");
+ transfers = status.transfers;
+ canReceive = status.canReceive ?? (state.writable && !state.settings.version && !transfers.length &&
+  ("hasMemory" in state ? !state.hasMemory : !state.memories.length));
+}
 catch (reason) { error = errorMessage(reason); }
 ---
-<DataPortability writable={state.writable} hasMemory={"hasMemory" in state ? state.hasMemory : state.memories.length > 0} {transfers} {error} />
+<DataPortability writable={state.writable} hasMemory={!canReceive} {transfers} {error} />

@@ -3,6 +3,7 @@ import test from "node:test";
 import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { personalMatieFixture } from "./helpers/personal-matie.ts";
+import { avatarPreset, presetSprite } from "@matestable/matie-contracts/avatar-catalog";
 import { PersonalAvatars } from "@matestable/matie-server-sdk/avatar";
 import { PersonalAvatarArchive } from "@matestable/matie-server-sdk/avatar/archive";
 import { PersonalTasteTransfer } from "@matestable/matie-server-sdk/transfer";
@@ -190,5 +191,44 @@ test("a frozen v4 transfer retains identical bytes after the Avatar migration", 
   f.sqlite.exec(await readFile("packages/matie-server/migrations/0017_avatar_archive.sql", "utf8"));
   assert.deepEqual(await f.transfer.resume(before.transferId), before);
   assert.equal(tasteArchiveDigest(before.archive), before.digest);
+ } finally { f.sqlite.close(); }
+});
+
+test("a bundled non-default look must be verified before a portable backup is made", async()=>{
+ const f=await personalMatieFixture();
+ try {
+  const settings=await new PersonalSettingsStore(f.db,"site-owner").read();
+  const avatar=presetSprite(avatarPreset("cat/pondbyte")!);
+  const character={...settings.character,avatar:{...avatar,alt:"PondByte"}};
+  let reads=0;
+  const archives=new PersonalAvatarArchive(f.db,{assets:{fetch:async request=>{
+   reads++;
+   assert.equal(new URL(request.url).pathname,avatar.src);
+   assert.equal(request.redirect,"manual");
+   return new Response(new Uint8Array(atlas));
+  }}});
+  await assert.rejects(archives.export(character),{code:"TASTE_AVATAR_FILE_UNAVAILABLE"});
+  await assert.rejects(archives.export({...character,avatar:{...character.avatar,src:"https://example.test/untrusted.webp"}}),{code:"TASTE_AVATAR_ARCHIVE_INVALID"});
+  await assert.rejects(archives.export({...character,avatar:{...character.avatar,height:2}}),{code:"TASTE_AVATAR_ARCHIVE_INVALID"});
+  assert.equal(reads,1);
+ }finally{f.sqlite.close();}
+});
+
+test("the installed preset remains selectable and transfer readiness follows the server guard", async () => {
+ const f = await personalMatieFixture();
+ try {
+  const transfer = new PersonalTasteTransfer(f.db, "site-owner", "https://receiver.example");
+  const installed = new PersonalAvatars(f.db, "site-owner", { deploymentPreset: "cat/pondbyte" });
+  const other = new PersonalAvatars(f.db, "site-owner", { deploymentPreset: "bird/shadebird" });
+  const [choice] = await installed.list();
+  assert.equal(choice.name, "PondByte");
+  assert.deepEqual(await other.list(), []);
+  assert.equal((await transfer.status()).canReceive, true);
+  await assert.rejects(other.choose({ version: 0, avatarId: choice.id }), { code: "AVATAR_UNAVAILABLE" });
+  assert.equal((await installed.choose({ version: 0, avatarId: choice.id })).character?.src, choice.image.src);
+  await installed.choose({ version: 1, preset: true });
+  assert.equal((await installed.choose({ version: 2, avatarId: choice.id })).character?.src, choice.image.src);
+  assert.equal((await transfer.status()).canReceive, false);
+  await assert.rejects(transfer.destination(), { code: "TASTE_RESTORE_REQUIRES_EMPTY_INSTANCE" });
  } finally { f.sqlite.close(); }
 });

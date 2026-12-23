@@ -1,6 +1,7 @@
 declare namespace Cloudflare {
   interface Env {
     DB?: D1Database;
+    ASSETS?: Fetcher;
     BUCKET?: R2Bucket;
     MATIE_CHAT_WORKER?: Fetcher;
     MATIE_SETUP_OPEN?: string;

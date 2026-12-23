@@ -4,6 +4,8 @@ import { runnerClaimSchema, runnerConnectionIdSchema, runnerContextSchema, runne
 import type { PersonalModel } from "./settings.ts";
 import type { PersonalModelRequest, PersonalTextModel } from "./model.ts";
 import type { PersonalDatabase } from "./database.ts";
+import { modelFiles } from "./chat-files.js";
+import type { GameMediaStorage } from "./game-media-storage.js";
 import { personalTasteOwner } from "./taste-store.ts";
 
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -38,7 +40,7 @@ export async function modelRunnerAvailable(db: PersonalDatabase) {
 
 /** The runner sees only prepared jobs. Its credential never authorizes Taste APIs or settings. */
 export class PersonalModelRunner {
- constructor(private db: PersonalDatabase, private ownerId: string | null, private options: { now?: () => number; pollMs?: number } = {}) {}
+ constructor(private db: PersonalDatabase, private ownerId: string | null, private options: { now?: () => number; pollMs?: number; storage?:GameMediaStorage } = {}) {}
  private now() { return this.options.now?.() ?? Date.now(); }
  private async ready() { if (!await modelRunnerAvailable(this.db)) throw new ApiError(503, "MATIE_RUNNER_UPDATE_REQUIRED", "Update this Site before connecting a local model runner. Your saved data is kept."); }
  private async owner() { await this.ready(); if (!this.ownerId) throw new ApiError(401, "MATIE_RUNNER_OWNER_REQUIRED", "Sign in to your Matie to manage model connections."); await personalTasteOwner(this.db, this.ownerId); return this.ownerId; }
@@ -133,7 +135,11 @@ export class PersonalModelRunner {
    if (!claimed[0].changes) return { job: null };
    job = { ...pending, lease_token: args.claim };
   }
-  return { job: { id: job.id, lease: job.lease_token!, model: job.model, deadline: job.deadline, request: runnerContextSchema.parse(JSON.parse(job.request_json!)) } };
+  const prepared = JSON.parse(job.request_json!) as PersonalModelRequest;
+  for (const message of prepared.messages) {
+   if (message.attachments) message.attachments = await modelFiles(this.db,this.options.storage,message.attachments.map(file=>file.id));
+  }
+  return { job: { id: job.id, lease: job.lease_token!, model: job.model, deadline: job.deadline, request: runnerContextSchema.parse(prepared) } };
  }
  async publish(token: string, input: unknown) {
   const args = parsed(runnerPublishSchema, input), runner = await this.authenticated(token, args.session), now = this.now(), resultHash = digest(JSON.stringify(args));
@@ -156,7 +162,9 @@ export class PersonalModelRunner {
    const owner = await this.owner();
    if (!config.runnerId) throw new ApiError(503, "MATIE_CODEX_AUTH_REQUIRED", "Connect and choose a local model runner in Connections & models first.");
    parsed(runnerContextSchema, prepared);
-   if (Buffer.byteLength(JSON.stringify(prepared), "utf8") > 250_000) throw new ApiError(413, "MATIE_RUNNER_CONTEXT_TOO_LARGE", "This dining context is too large for one local model request.");
+   // Persist only references. Read their bytes after an approved runner has claimed this job.
+   const payload = JSON.stringify(prepared,(key,value)=>key==="attachments" && Array.isArray(value) ? value.map(file=>({id:file.id})) : value);
+   if (Buffer.byteLength(payload, "utf8") > 250_000) throw new ApiError(413, "MATIE_RUNNER_CONTEXT_TOO_LARGE", "This dining context is too large for one local model request.");
    const [runner] = await this.db.all<Runner>({ sql: "SELECT * FROM matie_model_runners WHERE id=? AND owner_id=? AND revoked_at IS NULL", values: [config.runnerId, owner] });
    if (!runner?.session_id || !runner.available || runner.last_seen <= this.now() - onlineMs) throw new ApiError(503, "MATIE_RUNNER_OFFLINE", "Start your local Matie model connection, then retry. Your saved work is kept.");
    if (!(JSON.parse(runner.models_json) as Array<{ id: string }>).some(model => model.id === config.model)) throw new ApiError(409, "MATIE_RUNNER_MODEL_UNAVAILABLE", "Choose a model offered by this local connection. No fallback model was used.");
@@ -165,7 +173,7 @@ export class PersonalModelRunner {
     { sql: "DELETE FROM matie_model_jobs WHERE id IN (SELECT id FROM matie_model_jobs WHERE deadline<? LIMIT 100)", values: [now - 3_600_000] },
     { sql: `INSERT INTO matie_model_jobs(id,owner_id,runner_id,session_id,profile_id,scope,model,request_json,deadline,created_at,updated_at)
      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${ownerGuard} AND (SELECT count(*) FROM matie_model_jobs WHERE runner_id=? AND state IN ('queued','running') AND deadline>?)<3`,
-     values: [id, owner, runner.id, runner.session_id, runner.profile_id, scope, config.model, JSON.stringify(prepared), deadline, at, at, owner, runner.id, now] },
+     values: [id, owner, runner.id, runner.session_id, runner.profile_id, scope, config.model, payload, deadline, at, at, owner, runner.id, now] },
    ]);
    if (!started[1].changes) throw new ApiError(429, "MATIE_RUNNER_BUSY", "Your local runner is handling other requests. Keep this saved request and retry shortly.");
    let text = "", completed = false;
@@ -183,7 +191,9 @@ export class PersonalModelRunner {
      if (!job.reply.startsWith(text)) throw new ApiError(409, "MATIE_RUNNER_OUTPUT_CHANGED", "The local reply changed unexpectedly. Retry this saved request.");
      if (job.reply.length > text.length) { const delta = job.reply.slice(text.length); text = job.reply; yield delta; }
      if (job.state === "completed") { if (!text.trim()) throw new ApiError(502, "MATIE_RUNNER_REPLY_EMPTY", "The local model returned no text."); completed = true; return; }
-     await wait(this.options.pollMs ?? 3000, signal);
+     // Short checks should not wait a whole heartbeat. Back off on long generations to bound database reads.
+     const elapsed = this.now() - now;
+     await wait(this.options.pollMs ?? (elapsed < 700 ? 240 : elapsed < 2500 ? 500 : elapsed < 8500 ? 1200 : 3200),signal);
     }
    } finally {
     await this.db.batch([{ sql: "UPDATE matie_model_jobs SET state=?,request_json=NULL,reply='',updated_at=? WHERE id=?", values: [completed ? "completed" : "cancelled", new Date(this.now()).toISOString(), id] }]);

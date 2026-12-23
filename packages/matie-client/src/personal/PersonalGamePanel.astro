@@ -7,7 +7,7 @@ const { title, returnHref, kind = "settings" } = Astro.props;
 <matie-personal-game-panel data-return-href={returnHref}>
  <dialog open class="personal-game-panel" aria-label={title} data-panel-kind={kind}>
   <a class="personal-game-panel__close" href={returnHref} aria-label="Back to Playground" autofocus><IdentityIcon name="close" /></a>
-  <div class="personal-game-panel__body"><slot /></div>
+  <div class="personal-game-panel__body"><div class="personal-error" aria-live="assertive" data-panel-error hidden><p></p><a href={returnHref}>Try again</a></div><slot /></div>
  </dialog>
 </matie-personal-game-panel>
 <GameScripts />

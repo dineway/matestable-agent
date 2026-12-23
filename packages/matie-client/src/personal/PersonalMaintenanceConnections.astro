@@ -8,12 +8,13 @@ let keys: MaintenanceConnection[] = [], error = "";
 try { keys = (await client.request<{ keys: MaintenanceConnection[] }>("maintenance/keys")).keys; } catch (reason) { error = errorMessage(reason); }
 ---
 <matie-maintenance-connections class="personal-maintenance-connections">
- <h2>Background maintenance</h2><p>Your connected Matie plugin can run maintenance from an Agent schedule. Other clients can use a separate key that only starts maintenance and reads its progress.</p>
- <details><summary>Connect another maintenance client</summary><p>This key cannot read private Taste, chats or model credentials. It is shown once; keep it in your client’s secure settings, never in a chat or schedule prompt.</p>
+ <details class="settings-more" open={!keys.some(key => !key.revoked_at)}>
+  <summary>New maintenance key</summary>
+  <p>Let a scheduled client run maintenance and check progress. It cannot read chats or Taste.</p>
   <form class="personal-form"><label>Client name<input name="label" maxlength="80" required disabled={!writable} placeholder="My scheduled agent" /></label><button disabled={!writable}>Create maintenance key</button></form>
-  <div class="personal-notice" data-new-key hidden><label>New maintenance key<input type="password" readonly autocomplete="off" data-key /></label><div class="personal-actions"><button type="button" data-copy-key>Copy key</button><button type="button" data-dismiss-key>Dismiss key</button></div></div>
+  <div class="personal-notice" data-new-key hidden><p>Shown once. Store it privately in your client.</p><label>New maintenance key<input type="password" readonly autocomplete="off" data-key /></label><div class="personal-actions"><button type="button" data-copy-key>Copy key</button><button type="button" data-dismiss-key>Dismiss key</button></div></div>
  </details>
  <p role="alert" class="personal-error" data-maintenance-error hidden={!error}>{error}</p><p role="status" data-maintenance-status></p>
  <div data-matie-region="maintenance-key-list">{keys.filter(key => !key.revoked_at).map(key => <div class="personal-maintenance-key"><div><strong>{key.label}</strong><p>{key.last_used_at ? `Last used ${new Date(key.last_used_at).toUTCString()}` : "Not used yet"}</p></div><button type="button" data-revoke-key={key.id}>Revoke</button></div>)}</div>
 </matie-maintenance-connections>
-<script>import "./maintenance-connections-controller.ts";</script>
+<script>import "./client-connections-controller.ts";</script>

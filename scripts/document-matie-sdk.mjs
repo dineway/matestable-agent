@@ -17,7 +17,8 @@ import { gameMediaIdSchema, gameMediaSettingsSchema, gameMediaStatusSchema, game
 
 import { runnerPairStartSchema, runnerPairPollSchema, runnerPairDecisionSchema, runnerPulseSchema, runnerClaimSchema, runnerPublishSchema, runnerJobSchema, runnerStatusSchema, runnerCodeSchema, runnerTokenPattern } from "@matestable/matie-contracts/model-runner";
 
-import { questionBranchSchema, chatInput, chatEventSchema, chatTurnSchema, personalChatSchema, conversationSchema, chatReadingSchema, chatSeenInput, personalChatJobSchema, personalChatAction } from "@matestable/matie-contracts/chat";
+import { contentInputs as catalogueInputs, contentOutputs as catalogueOutputs } from "@matestable/matie-contracts/content";
+import { savedVenueSchema, saveVenueInput, chatAttachmentSchema, chatPreferenceInput, questionBranchSchema, chatInput, chatEventSchema, chatTurnSchema, personalChatSchema, conversationSchema, chatReadingSchema, chatSeenInput, personalChatJobSchema, personalChatAction } from "@matestable/matie-contracts/chat";
 import { personalStateSchema, personalSettingsSchema, personalModelChangeSchema } from "@matestable/matie-contracts/personal";
 import { maintenanceRunSchema, maintenanceStatusSchema, maintenanceConnectionSchema } from "@matestable/matie-contracts/maintenance";
 import { personalXStatusSchema } from "@matestable/matie-contracts/social";
@@ -34,7 +35,7 @@ const json = schema => { const { $schema, ...value } = z.toJSONSchema(schema, { 
 const ref = name => ({ $ref: `#/components/schemas/${name}` });
 const response = (description, schema) => ({ description, content: { "application/json": { schema } } });
 const displayScope = { name: "scope", in: "query", schema: { type: "string", enum: ["playground"] } };
-const displayState = personalStateSchema.pick({ writable: true, draftScope: true, settings: true, modelKeyAvailable: true }).extend({ hasMemory: z.boolean() });
+const displayState = personalStateSchema.pick({ writable: true, draftScope: true, settings: true, modelKeyAvailable: true }).extend({ hasMemory: z.boolean(), backgroundChat:z.literal(true).optional(), modelKeyMatches:z.boolean().optional() });
 const tastePanels = z.object({ status: maintenanceStatusSchema, x: personalXStatusSchema, connections: consolidationViewSchema.nullable() });
 const fieldIdentity = z.object({ cabinet: z.string(), field: z.string(), version: z.string() }).strict();
 const error = z.object({ error: z.string(), message: z.string() });
@@ -67,6 +68,8 @@ const spec = {
   "/state": { get: { ...operation("personalState", "Read the private workspace. With scope=playground, return only display settings and whether saved memories exist. draftScope identifies local drafts and cannot authenticate requests.",
    { oneOf: [ref("PersonalState"), ref("PlaygroundState")] }), parameters: [displayScope] } },
   "/settings": { get: operation("personalSettings", "Read Character/model settings and their version. Model names do not prove authorization or allowance.", json(personalSettingsSchema)), post: operation("savePersonalSettings", "Save under the current settings version and writable Taste custody. Credentials are configured through host secret storage, not this API.", json(personalSettingsSchema), json(personalSettingsSchema)) },
+  "/settings/models": { post: operation("listConnectionModels", "List model IDs at the API address bound to the host secret. Requires an owner session.", json(z.object({ models: z.array(z.string()) })), json(personalSettingsSchema.shape.model.pick({baseUrl:true}).strict())) },
+  "/settings/test": { post: operation("testConnectionModel", "Test the saved model with a short isolated request. Requires an owner session and can use provider allowance.", json(z.object({ model:z.string(), latencyMs:z.number() })), json(z.object({version:z.number().int().nonnegative()}).strict())) },
   "/settings/model": { post: operation("savePersonalModel", "Change only this instance's model configuration under the current settings version. The verified owner can repair model access for its independent game while Taste is read-only, including during a prepared transfer. Character, showcase, Taste revision and custody remain unchanged in that state. Credentials remain in host secret storage.", json(personalSettingsSchema), json(personalModelChangeSchema)) },
   "/x": { get: operation("personalXStatus", "Read deliberate X capture/framework status. Does not collect a timeline. X capture operations use the owner MCP tools.", json(personalXStatusSchema)) },
   "/chat/originals": { get: { ...operation("readOriginalTranscripts", "Read inert original imported messages. Without id, list up to 30 matching conversations; with id, read up to 50 original messages. query searches original text. offset and nextOffset page within the selected result. Attachments metadata omits bytes; use the authenticated download route. Never feeds imported messages to inference or replays jobs.", json(z.union([
@@ -75,8 +78,19 @@ const spec = {
   ]))), parameters: [{ name: "id", in: "query", schema: { type: "string" } }, { name: "query", in: "query", schema: { type: "string", maxLength: 200 } }, { name: "offset", in: "query", schema: { type: "integer", minimum: 0, maximum: 10000 } }] } },
   "/chat/original-file/{id}": { get: { ...operation("downloadOriginalAttachment", "Download an owner-only original attachment with verified bytes, no-store, nosniff and attachment Content-Disposition. Never redirects to its previous host.", {}), parameters: [{ name: "id", in: "path", required: true, schema: { type: "string" } }], responses: { 200: { description: "Original bytes downloaded as an attachment", content: { "application/octet-stream": { schema: { type: "string", format: "binary" } } } } } } },
   "/transfer/destination": { get: operation("receiveTasteDestination", "Verify the initialized owner instance is empty and writable and return a non-secret destination file. The source can inspect this file before preparing a move; restoration still performs its own atomic empty-instance check.", json(z.object({ format: z.literal("matie-destination"), origin: z.string(), archiveVersions: z.array(tasteArchiveVersionSchema), createdAt: z.string() }))) },
+  "/chat/targets": { get: operation("chatMentionTargets", "Read the owner’s virtual home city and custom Taste cabinet names.", json(z.object({city:z.string().nullable(),cabinets:z.array(z.object({id:z.string(), name:z.string()}))}))) },
+  "/chat/saved-venues": {
+   get: operation("readSavedVenues","Read this independent Playground’s private list of saved restaurants.",json(z.object({venues:z.array(savedVenueSchema.extend({saved_at:z.string()}))}))),
+   post: operation("changeSavedVenues","Save or remove a restaurant and get the updated list.",json(z.object({venues:z.array(savedVenueSchema.extend({saved_at:z.string()}))})),json(saveVenueInput)),
+  },
+  "/chat/venues": { post: operation("chatDiningSearch","Search published restaurants. Send only public search fields to the catalogue.",json(catalogueOutputs.matie_find_venues),json(catalogueInputs.matie_find_venues)) },
+  "/chat/venue": { get: { ...operation("chatDiningVenue","Read the latest public restaurant details.",json(catalogueOutputs.matie_venue)),parameters:[{in:"query",name:"id",required:true,schema:{type:"string"}}] } },
+  "/chat/attachments": { post: { ...operation("uploadChatAttachment", "Stage a private JPEG, PNG, WebP or PDF up to 3 MiB for the next chat message.", json(chatAttachmentSchema)), requestBody: { required:true,content:{"multipart/form-data":{schema:{type:"object", required:["file"],properties:{file:{type:"string",contentEncoding:"binary"}}}}} } } },
+  "/chat/attachments/discard": { post: operation("discardChatAttachment", "Remove an unsent attachment.", json(z.object({removed:z.literal(true)})),json(z.object({id:z.uuid()}).strict())) },
+  "/chat/preferences": { post: operation("organizePersonalChat", "Rename, pin, unpin, archive or restore an owned chat at its current revision.", json(personalChatSchema), json(chatPreferenceInput)) },
   "/chat": {
-   get: { ...operation("readPersonalConversations", "Without id, return up to 30 conversations at offset. With id, return up to 30 turns before the exclusive sequence cursor, ordered chronologically. A null before ends pagination. Failed/interrupted work remains saved.", json(z.union([z.object({ chats: z.array(personalChatSchema) }), conversationSchema]))), parameters: [
+   get: { ...operation("readPersonalConversations", "Without id, return up to 30 conversations at offset. With id, return up to 30 turns before the exclusive sequence cursor, ordered chronologically. A null before ends pagination. Failed/interrupted work remains saved.", json(z.union([z.object({ chats: z.array(personalChatSchema), backgroundChat:z.literal(true).optional(), attachments:z.literal(true).optional() }), conversationSchema]))), parameters: [
+    { name: "archived", in: "query", schema: { type: "boolean" } }, { name: "title", in: "query", schema: { type:"string", maxLength:180 } },
     { name: "id", in: "query", schema: { type: "string" } }, { name: "offset", in: "query", schema: { type: "integer", minimum: 0, maximum: 10000, default: 0 } }, { name: "before", in: "query", schema: { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER } },
    ] },
    post: { ...operation("personalChat", "Persist a requestId/chatId and stream saved, text/progress, done or error events. Only done with turn.status=completed is success. Reuse the same request ID/input for uncertain delivery; retry=true explicitly permits another failed/interrupted model attempt. Supplying meal runs an isolated JTBD comparison. See chat-api.md.", {}, json(chatInput)), responses: { ...operation("", "", {}).responses,
@@ -182,6 +196,9 @@ spec.paths["/taste/add-field"] = { post: { ...operation("legacyAddField", "Legac
 for (const reset of [false, true]) spec.paths[reset ? "/taste/public-reset" : "/taste/public"] = { post: { ...operation(reset ? "legacyResetPublicTaste" : "legacyEditPublicTaste", "Legacy whole-instance revision operation. Prefer the inline field API. Retained for existing version-1 consumers.", json(z.object({ saved: z.literal(true) })), json(z.object({ field: z.string(), revision: z.number().int().min(1), ...(reset ? {} : { text: z.string().trim().max(1500) }) }))), deprecated: true } };
 spec.paths["/chat/queue"].post.responses[202] = spec.paths["/chat/queue"].post.responses[200];
 delete spec.paths["/chat/queue"].post.responses[200];
+spec.paths["/chat/attachments"].post["x-matie-max-body-bytes"] = 3 * 1024 * 1024 + 65536;
+spec.paths["/chat/attachments"].post.responses[201] = spec.paths["/chat/attachments"].post.responses[200];
+delete spec.paths["/chat/attachments"].post.responses[200];
 spec.paths["/avatar-upload"].post["x-matie-max-body-bytes"] = 10 * 1024 * 1024 + 65536;
 spec.paths["/avatar-upload"].post.responses[201] = spec.paths["/avatar-upload"].post.responses[200];
 delete spec.paths["/avatar-upload"].post.responses[200];

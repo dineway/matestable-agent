@@ -1,10 +1,13 @@
 import { archiveDefaultAvatarSource, isDefaultAvatarSource } from "@matestable/matie-contracts/avatar";
+import { savedVenuesAvailable } from "./saved-venues.js";
+import { chatPreferencesAvailable } from "./chat-preferences.js";
+import { chatFilesAvailable } from "./chat-files.js";
 import { PersonalTranscriptFiles } from "./transcript-files.ts";
 import { transcriptsAvailable, readOriginalTranscripts, transcriptRows, transcriptMessageRows } from "./transcripts.ts";
 import { PersonalAvatarArchive, type AvatarArchiveOptions } from "../avatar/archive.ts";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "@matestable/matie-contracts/errors";
-import { PersonalTasteStore } from "./taste-store.ts";
+import { personalTasteOwner, PersonalTasteStore } from "./taste-store.ts";
 import { buildTasteArchive, storedMemory, tasteArchiveDigest, validateTasteArchive, supportedTasteArchiveVersion, defaultTasteArchiveVersion, type TasteArchiveVersion } from "./taste-archive.ts";
 import type { PersonalDatabase, SqlValue, Statement } from "./database.ts";
 import { PersonalSettingsStore, defaultPersonalModel } from "./settings.ts";
@@ -65,7 +68,7 @@ export class PersonalTasteTransfer {
 			? { ...character, avatar: { ...character.avatar, src: archiveDefaultAvatarSource } } : character;
 		const portable = version >= 5 ? await this.assets.export(archiveCharacter) : { character: archiveCharacter, avatars: [] };
 		const transcripts = includeHistory ? await readOriginalTranscripts(this.db, this.originalFiles) : undefined;
-		if ((await this.store.read()).revision !== snapshot.revision) throw new ApiError(409, "TASTE_CHANGED", "Taste changed during export. Try again.");
+		if ((await personalTasteOwner(this.db, this.ownerId)).revision !== snapshot.revision) throw new ApiError(409, "TASTE_CHANGED", "Taste changed during export. Try again.");
 		return buildTasteArchive(snapshot, this.origin, revisions, null, portable.character, version, history, portable.avatars, transcripts);
 	}
 
@@ -77,12 +80,14 @@ export class PersonalTasteTransfer {
 	}
 
 	async status() {
-		const snapshot = await this.store.read();
+		const snapshot = await personalTasteOwner(this.db, this.ownerId);
 		await this.assets.cleanup();
 		const transfers = await this.db.all<Pick<Transfer, "id" | "direction" | "state" | "digest" | "origin" | "destination" | "retention" | "updated_at">>({
 			sql: "SELECT id,direction,state,digest,origin,destination,retention,updated_at FROM matie_personal_transfers ORDER BY created_at DESC LIMIT 20",
 		});
-		return { writable: snapshot.writable, revision: snapshot.revision, transfers };
+		const writable = Boolean(snapshot.writable);
+  const canReceive = writable && !transfers.length && await this.isEmpty();
+  return { writable, revision: snapshot.revision, transfers, canReceive };
 	}
 
 	prepare(destination: string, retention: "retain" | "delete", version: TasteArchiveVersion = defaultTasteArchiveVersion, includeHistory = false) {
@@ -107,6 +112,11 @@ export class PersonalTasteTransfer {
 		if (archive.handoff && archive.handoff.destination !== this.origin) throw new ApiError(400, "TASTE_DESTINATION_MISMATCH", "This transfer belongs to another personal instance.");
 		const snapshot = await this.store.read();
 		if (archive.version === 6 && !await transcriptsAvailable(this.db)) throw new ApiError(426, "TASTE_TRANSCRIPTS_UNAVAILABLE", "Update this instance before restoring original conversations.");
+  const savedVenues = "history" in archive ? archive.history?.savedVenues : undefined;
+  if (savedVenues?.length && !await savedVenuesAvailable(this.db))
+   throw new ApiError(426, "MATIE_RESTAURANTS_UPDATE_REQUIRED", "Update the destination before restoring saved restaurants.");
+  const preferences = "history" in archive ? archive.history?.preferences : undefined;
+  if (preferences?.length && !await chatPreferencesAvailable(this.db)) throw new ApiError(426, "MATIE_CHAT_UPDATE_REQUIRED", "Update the destination before restoring pinned or archived conversations.");
   const branches = "history" in archive ? archive.history?.branches : undefined;
   if (branches?.length && !await personalBranchesAvailable(this.db)) throw new ApiError(426,"MATIE_BRANCH_UNAVAILABLE","Update this instance before restoring message versions.");
 		await this.assets.cleanup();
@@ -118,7 +128,7 @@ export class PersonalTasteTransfer {
 			if (existing.digest !== digest) throw new ApiError(409, "TASTE_TRANSFER_CHANGED", "This transfer already contains a different archive.");
 			return { transferId: id, digest, destination: this.origin, state: existing.state };
 		}
-		await this.requireEmpty(snapshot);
+		await this.requireEmpty();
 		const staged = await this.assets.stage((archive.version === 5 || archive.version === 6) ? archive.avatars : [], archive.character, this.ownerId, snapshot.revision);
 		const mutation = randomUUID(), at = new Date().toISOString();
   let originalRows: Awaited<ReturnType<PersonalTranscriptFiles["stage"]>>["rows"] = [];
@@ -134,6 +144,8 @@ export class PersonalTasteTransfer {
 				...insertRows("matie_personal_memory_revisions", archive.revisions.map(({ data, ...revision }) => ({ ...revision, data_json: JSON.stringify(storedMemory(data)) })), mutation),
 				...(archive.version === 6 ? [...insertRows("matie_personal_transcripts", transcriptRows(archive.transcripts), mutation), ...insertRows("matie_personal_transcript_messages", transcriptMessageRows(archive.transcripts), mutation), ...insertRows("matie_personal_transcript_files", originalRows, mutation)] : []),
 				...("history" in archive && archive.history ? [...insertRows("matie_personal_chats", archive.history.chats, mutation), ...insertRows("matie_personal_turns", restoredChatRows(archive.history), mutation),
+     ...(savedVenues?.length ? insertRows("matie_personal_saved_venues", savedVenues, mutation) : []),
+     ...(preferences?.length ? insertRows("matie_personal_chat_preferences", preferences, mutation) : []),
      ...(branches?.length ? insertRows("matie_personal_branches", branches.map(b=>({chat_id:b.chat,table_name:b.kind,record_key:b.id,
       payload_json:JSON.stringify({value:b.target,position:b.position})})),mutation) : [])] : []),
 				...("consolidation" in archive ? insertRows("matie_personal_taste_dismissals", archive.consolidation.dismissals.map(item => ({ id: item.id, kind: item.kind, evidence_json: JSON.stringify(item.evidence), dismissed_at: item.dismissedAt })), mutation) : []),
@@ -157,19 +169,35 @@ export class PersonalTasteTransfer {
 		return { transferId: id, digest, destination: this.origin, state: "restored" };
 	}
 
- private async requireEmpty(snapshot: Awaited<ReturnType<PersonalTasteStore["read"]>>) {
-		const previousTransfers = await this.db.all({ sql: "SELECT id FROM matie_personal_transfers LIMIT 1" });
-		const previousOriginals = await transcriptsAvailable(this.db) ? await this.db.all({ sql: "SELECT id FROM matie_personal_transcripts LIMIT 1" }) : [];
-		const previousChats = await this.db.all({ sql: "SELECT id FROM matie_personal_chats LIMIT 1" });
-		const avatarRows = await personalAvatarsAvailable(this.db) ? await this.db.all({ sql: "SELECT id FROM matie_personal_avatars LIMIT 1" }) : [];
-		const settings = await new PersonalSettingsStore(this.db, this.ownerId).read();
-		if (previousOriginals.length || avatarRows.length || previousTransfers.length || previousChats.length || settings.version > 0 || snapshot.memories.length || snapshot.sources.length || snapshot.cabinets.length || snapshot.fields.length || snapshot.consolidation?.dismissals.length || snapshot.profile.entries_json !== "[]" || snapshot.profile.edits_json !== "{}")
-			throw new ApiError(409, "TASTE_RESTORE_REQUIRES_EMPTY_INSTANCE", "Restore into a new personal instance so existing Taste cannot be overwritten.");
+ private async isEmpty() {
+  // Check for existing data without loading private conversations or the owner's full Taste.
+  const optional = ["matie_personal_transcripts", "matie_personal_avatars", "matie_personal_taste_dismissals", "matie_personal_saved_venues"];
+  const tables = await this.db.all<{ name: string }>({
+   sql: "SELECT name FROM sqlite_master WHERE type='table' AND name IN (?, ?, ?, ?)", values: optional,
+  });
+  const conditions = optional.filter(name => tables.some(row => row.name === name))
+   .map(name => " AND NOT EXISTS (SELECT 1 FROM " + name + ")").join("");
+  const [row] = await this.db.all<{ available: number }>({
+   sql: `SELECT NOT EXISTS (SELECT 1 FROM matie_personal_transfers)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_chats)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_settings WHERE version > 0)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_memories)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_sources)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_cabinets)
+    AND NOT EXISTS (SELECT 1 FROM matie_personal_fields)
+    AND EXISTS (SELECT 1 FROM matie_personal_public_taste WHERE id='personal' AND entries_json='[]' AND edits_json='{}')
+    ${conditions} AS available`,
+  });
+  return Boolean(row?.available);
+ }
+ private async requireEmpty() {
+  if (!await this.isEmpty())
+   throw new ApiError(409, "TASTE_RESTORE_REQUIRES_EMPTY_INSTANCE", "Restore into a new personal instance so existing Taste cannot be overwritten.");
  }
  async destination() {
-  const snapshot = await this.store.read();
+  const snapshot = await personalTasteOwner(this.db, this.ownerId);
   if (!snapshot.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "Use a new empty instance to receive this move.");
-  await this.requireEmpty(snapshot);
+  await this.requireEmpty();
   return { format: "matie-destination", origin: this.origin, archiveVersions: await transcriptsAvailable(this.db) ? [6] : [5], createdAt: new Date().toISOString() };
  }
 
@@ -178,7 +206,12 @@ export class PersonalTasteTransfer {
 		const statements: Statement[] = [{ sql: "UPDATE matie_personal_instance SET revision=revision+1,last_mutation=?,updated_at=? WHERE id='personal' AND owner_id=? AND writable=0 AND revision=?",
 			values: [mutation, release.issuedAt, this.ownerId, transfer.revision] }];
 		if (transfer.retention === "delete") {
-			if (await transcriptsAvailable(this.db)) { statements.push(...this.originalFiles.retirement(mutation)); statements.push({ sql: `DELETE FROM matie_personal_transcripts WHERE ${guard}`, values: [mutation] }); }
+   if (await savedVenuesAvailable(this.db)) statements.push({sql:"DELETE FROM matie_personal_saved_venues WHERE "+guard,values:[mutation]});
+   if (await chatFilesAvailable(this.db)) statements.push(
+    {sql:"INSERT OR IGNORE INTO matie_personal_avatar_objects(object_key,lease_until) SELECT object_key,0 FROM matie_personal_chat_uploads WHERE "+guard,values:[mutation]},
+    {sql:"DELETE FROM matie_personal_chat_uploads WHERE "+guard,values:[mutation]},
+   );
+   if (await transcriptsAvailable(this.db)) { statements.push(...this.originalFiles.retirement(mutation)); statements.push({ sql: `DELETE FROM matie_personal_transcripts WHERE ${guard}`, values: [mutation] }); }
 			if (transfer.archive_version >= 5) statements.push(...this.assets.retirement(mutation));
 			if (await consolidationAvailable(this.db)) for (const table of ["matie_personal_taste_connections", "matie_personal_taste_dismissals", "matie_personal_consolidation_receipts"])
 				statements.push({ sql: `DELETE FROM ${table} WHERE ${guard}`, values: [mutation] });

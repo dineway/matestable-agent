@@ -1,0 +1,63 @@
+---
+import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
+import { personalReasoningEfforts, defaultPersonalModel } from "@matestable/matie-contracts/personal-settings";
+import type { PersonalWorkspaceState } from "./native-environment.ts";
+import PersonalRunnerConnections from "./PersonalRunnerConnections.astro";
+import IdentityIcon from "../IdentityIcon.astro";
+interface Props { state: PersonalWorkspaceState; runners?: RunnerStatus; capabilities: string[]; error: string }
+const { state, runners, capabilities, error } = Astro.props;
+const model = state.settings.model;
+const local = model.mode === "codex";
+const apiModel = local ? "" : model.model;
+const supported = capabilities.includes("codex-runner");
+const diagnostics = capabilities.includes("model-checks");
+const paired = runners?.connections.some(device=>!device.revoked);
+---
+<form class="personal-form settings-model" data-settings-form>
+ <fieldset>
+  <div class="settings-method" role="group" aria-label="Model access">
+   <label><input type="radio" name="model.mode" value="openai-compatible" checked={!local} /><IdentityIcon name="lock" />API key</label>
+   <label><input type="radio" name="model.mode" value="codex" checked={local} /><IdentityIcon name="network" />Local plan</label>
+  </div>
+  <div data-api-mode hidden={local} class="settings-fields">
+   <div class="settings-key">
+    <strong data-connection-state data-key={state.modelKeyAvailable ? "present" : "missing"} data-unbound={state.modelKeyMatches === false || undefined}>{state.modelKeyAvailable ? "Key configured" : "API key needed"}</strong>
+    <button type="button" data-copy-setup="api"><IdentityIcon name="copy" />Copy setup request</button>
+   </div>
+   <label>API base address<input name="model.baseUrl" type="url" value={model.baseUrl || defaultPersonalModel.baseUrl} required autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1" /></label>
+   <div class="settings-model-id">
+    <label>Model<input name="model.model" data-api-model value={apiModel} maxlength="200" required autocomplete="off" placeholder="Enter a model ID" spellcheck="false" /></label>
+
+    {diagnostics && <button type="button" data-load-models disabled={!state.modelKeyAvailable} aria-expanded="false" aria-controls="matie-models">List models</button>}
+   </div>
+   <div id="matie-models" hidden class="model-picker">
+    <input type="search" aria-label="Filter models" placeholder="Filter available models" autocomplete="off" />
+    <ul aria-label="Available models"></ul>
+    <p role="status" hidden>No matching models. Enter a model ID above.</p>
+   </div>
+   <details class="settings-more" open={!state.modelKeyAvailable || state.modelKeyMatches === false}>
+    <summary>Provider setup</summary>
+    <p>Use your host’s secrets panel for <code>AI_GATEWAY_API_KEY</code> and set <code>AI_GATEWAY_BASE_URL</code> to the address above. The key stays on the server.</p>
+   </details>
+   <details class="settings-more"><summary>Response options</summary>
+    <div class="settings-fields">
+     <label>Maximum reply tokens<input name="model.maxOutputTokens" type="number" min="256" max="16000" required value={model.maxOutputTokens} /></label>
+     {capabilities.includes("model-reasoning") && <label>Reasoning effort<select name="model.reasoningEffort"><option value="" selected={!model.reasoningEffort}>Provider default</option>{personalReasoningEfforts.map(effort => <option value={effort} selected={model.reasoningEffort === effort}>{effort === "none" ? "Off" : effort.charAt(0).toUpperCase() + effort.slice(1)}</option>)}</select></label>}
+    </div>
+   </details>
+  </div>
+  <div data-codex-mode hidden={!local||!paired} class="settings-fields">
+   <label>Local computer<select name="model.runnerId" required><option value="">Choose a connected computer</option></select></label>
+   <label>Model<select name="model.model" data-runner-model required><option value="">Choose a model</option></select></label>
+  </div>
+ </fieldset>
+ <div class="personal-actions settings-footer" data-model-footer hidden={local && !paired}>
+  <button data-save-settings>Save changes</button>
+  {diagnostics && <button type="button" data-test-model>Test connection</button>}
+
+ </div>
+ <span role="status" data-settings-status></span>
+ {diagnostics && <p class="personal-caption" data-test-note hidden={local && !paired}>Testing sends a short request and may use credits or plan allowance.</p>}
+ <label data-setup-fallback hidden>Setup request<textarea rows="3" readonly></textarea></label>
+</form>
+<div data-runner-panel hidden={!local}><PersonalRunnerConnections status={runners} {supported} {error} /></div>

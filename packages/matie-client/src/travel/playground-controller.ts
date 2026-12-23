@@ -51,8 +51,20 @@ export class MatieTravelPlayground extends HTMLElement {
    url.searchParams.set("diaryPage", String(page));
    this.setAddress(url.href, "replace");
   });
+  const openMenu = () => this.querySelector<HTMLDetailsElement>(".playground-owner-menu[open]");
+  document.addEventListener("pointerdown", event => {
+   const menu = openMenu();
+   if (menu && !menu.contains(event.target as Node)) menu.open = false;
+  }, {signal});
+  this.addEventListener("keydown",event=>{
+   const menu = openMenu();
+   if (event.key !== "Escape" || !menu) return;
+   event.preventDefault(); menu.open=false; menu.querySelector("summary")?.focus();
+  },{signal});
   this.addEventListener("click", event => {
    const target = event.target instanceof Element ? event.target : null;
+   const menu = target?.closest<HTMLDetailsElement>(".playground-owner-menu");
+   if (menu && target?.closest("a")) menu.open=false;
    if (target?.closest("[data-open-takeaway]")) {
     event.preventDefault();
     if (this.preparing) return;
@@ -180,7 +192,7 @@ export class MatieTravelPlayground extends HTMLElement {
  }
  private canPoll() {
   const focused = this.contains(document.activeElement);
-  return !this.closest("[hidden],[data-personal-panel]") && !document.hidden && !this.preparing && !this.querySelector("dialog[open]")
+  return !this.closest("[hidden],[data-personal-panel]") && !document.hidden && !this.preparing && !this.querySelector("dialog[open], .travel-utilities details[open]")
    && (!focused || !!this.querySelector("[data-home-clock]") && !!document.activeElement?.closest(".travel-utilities"));
  }
  private href(panel: TravelPanelName | null, trip?: string) {
@@ -323,7 +335,8 @@ export class MatieTravelPlayground extends HTMLElement {
    // A gallery replaces the panel slot. Keep the closed form only for the same owner
    // and only where opening it checks the latest balance and inventory before departure.
    const environment = browserEnvironment(this) as TravelEnvironment;
-   if (environment.preparePath && fresh.dataset.owner === "true" && browserEnvironment(fresh).draftScope === environment.draftScope
+   const sameOwner = this.dataset.owner === "true" && fresh.dataset.owner === "true" && browserEnvironment(fresh).draftScope === environment.draftScope;
+   if (environment.preparePath && sameOwner
     && fresh.querySelector("[data-open-packing]:not([disabled])") && !fresh.querySelector("matie-prepare-trip")) {
     const idle = this.querySelector("dialog:not([open]) matie-prepare-trip:not([data-character-changed])");
     this.packingPanel ??= idle?.closest<HTMLElement>("matie-travel-panel") ?? undefined;
@@ -334,15 +347,20 @@ export class MatieTravelPlayground extends HTMLElement {
    this.toggleAttribute("data-travel-updating", fresh.hasAttribute("data-travel-updating"));
    this.schedulePoll();
    const paused = this.querySelector('[data-pause-activity]')?.getAttribute("aria-label") === "Resume recent activity";
-   const focused = background ? Array.from(this.querySelectorAll(".travel-utilities a")).indexOf(document.activeElement!) : -1;
+   // The owner may have reopened settings while a save was refreshing the scene.
+   const controls = ".travel-utilities a, .travel-utilities summary";
+   const preserve = sameOwner && mode === "restore";
+   const menu = preserve && this.querySelector(".travel-utilities details[open]");
+   if (menu) fresh.querySelector(".travel-utilities details")?.setAttribute("open", "");
+   const focused = preserve ? Array.from(this.querySelectorAll(controls)).indexOf(document.activeElement!) : -1;
    if (!background) this.setAddress(href, mode);
    this.clockStart = Date.now();
    this.replaceChildren(...Array.from(fresh.childNodes));
    this.homecoming();
-   if (focused >= 0) this.querySelectorAll<HTMLElement>(".travel-utilities a")[focused]?.focus({ preventScroll: true });
+   if (focused >= 0) this.querySelectorAll<HTMLElement>(controls)[focused]?.focus({ preventScroll: true });
    if (paused) this.querySelector<HTMLButtonElement>("[data-pause-activity]")?.click();
    if (!background) this.focusGallery();
-   if (!background && !this.querySelector("dialog[open]")) this.focusHome();
+   if (!background && !menu && focused < 0 && !this.querySelector("dialog[open]")) this.focusHome();
   } catch (reason) { if (!loading.signal.aborted) throw reason; }
   finally {
    if (this.loading === loading) {

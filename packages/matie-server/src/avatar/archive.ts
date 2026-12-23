@@ -1,3 +1,5 @@
+import { presetFromSprite, presetSprite } from "@matestable/matie-contracts/avatar-catalog";
+import { fetchPresetSheet, presetLibraryId } from "./preset.js";
 import { createHash, randomUUID } from "node:crypto";
 import { imageSize } from "image-size";
 import { ApiError } from "@matestable/matie-contracts/errors";
@@ -45,7 +47,7 @@ export async function validateAvatarFiles(avatars: PortableAvatar[]) {
  }
 }
 
-export interface AvatarArchiveOptions { storage?: GameMediaStorage; basePath?: string }
+export interface AvatarArchiveOptions { storage?: GameMediaStorage; basePath?: string; assets?:{ fetch(request:Request):Promise<Response> } }
 export class PersonalAvatarArchive {
  constructor(private db: PersonalDatabase, private options: AvatarArchiveOptions = {}) {}
  async available() {
@@ -69,8 +71,24 @@ export class PersonalAvatarArchive {
     image: { ...JSON.parse(row.image_json), src: portableAvatarPath(row.id) },
     file: { mime: image.mime, size: image.bytes.length, sha256: digest(image.bytes), data: Buffer.from(image.bytes).toString("base64") } });
   }
-  const selected = rows.find(row => JSON.parse(row.image_json).src === character.avatar.src);
-  const portable = { ...character, avatar: { ...character.avatar, ...(selected ? { src: portableAvatarPath(selected.id) } : {}) } };
+  let selected = rows.find(row => JSON.parse(row.image_json).src === character.avatar.src)?.id;
+  const preset = !selected && !isDefaultAvatarSource(character.avatar.src) && presetFromSprite(character.avatar.src);
+  if (preset) {
+   // A destination may bundle a different single preset. Carry these verified bytes just like an uploaded sheet.
+   const expected=presetSprite(preset),assets=this.options.assets;
+   if (character.avatar.width!==expected.width || character.avatar.height!==expected.height || character.avatar.spriteVersionNumber!==expected.spriteVersionNumber) throw fail();
+   const bytes=await fetchPresetSheet("https://matestable.com",preset,assets ? (url,init)=>assets.fetch(new Request(url,init)) : fetch)
+    .catch(()=>{throw new ApiError(409,"TASTE_AVATAR_FILE_UNAVAILABLE","The installed avatar could not be verified. Restore its original sprite before exporting.");});
+   const [instance]=await this.db.all<{created_at:string}>({sql:"SELECT created_at FROM matie_personal_instance WHERE id='personal'"});
+   const hash=preset.sha256;
+   selected = presetLibraryId(preset);
+   if (avatars.length>=64 || encodedBytes + Math.ceil(bytes.length/3)*4 > MAX_TASTE_ASSET_ARCHIVE_BYTES)
+    throw new ApiError(413,"TASTE_AVATAR_ARCHIVE_TOO_LARGE","The selected avatar and library exceed the backup limit. No partial backup was created.");
+   avatars.push({id:selected,name:preset.name,kind:"upload",createdAt:instance.created_at,
+    image:{...expected,alt:expected.alt ?? preset.name,src:portableAvatarPath(selected)},
+    file:{mime:preset.sheet.endsWith(".png")?"image/png":"image/webp",size:bytes.length,sha256:hash,data:bytes.toString("base64")}});
+  }
+  const portable = { ...character, avatar: { ...character.avatar, ...(selected ? { src: portableAvatarPath(selected) } : {}) } };
   const parsed = portableAvatarLibrarySchema.safeParse(avatars);
   if (!parsed.success) throw fail();
   validateAvatarManifest(parsed.data, portable); await validateAvatarFiles(parsed.data);

@@ -1,0 +1,46 @@
+---
+import { defaultNearbyRadius, MAX_CHAT_VENUES, priceBands } from "@matestable/matie-contracts/chat";
+import { fallbackCities } from "@matestable/matie-contracts/onboarding";
+import IdentityIcon from "../IdentityIcon.astro";
+---
+<dialog class="chat-dining" aria-label="Restaurants">
+ <header>
+  <button type="button" data-dining-back hidden aria-label="Back to results"><IdentityIcon name="chevronLeft" /></button>
+  <h2>Restaurants</h2>
+  <button type="button" data-dining-close aria-label="Close restaurants"><IdentityIcon name="close" /></button>
+ </header>
+ <section data-dining-search>
+  <form role="search">
+   <select aria-label="City" required name="city"><option value="">City</option>{fallbackCities.map(city=><option value={city.id}>{city.name}</option>)}</select>
+   <input type="search" name="query" maxlength="120" placeholder="Name, cuisine or area" aria-label="Restaurant search" />
+   <button type="submit" aria-label="Search restaurants"><IdentityIcon name="view" /></button>
+  </form>
+  <nav>
+   <button type="button" data-near-me aria-pressed="false">Near me</button>
+   <button type="button" data-show-map aria-pressed="false" disabled>Map</button>
+   <button type="button" data-dining-saved>Saved</button>
+   <button type="button" data-filter aria-expanded="false">Filters</button>
+  </nav>
+  <p data-near-note hidden></p>
+ </section>
+ <form class="restaurant-filters" data-restaurant-filters hidden>
+  <fieldset><legend>Price</legend><div>{priceBands.map(price=><label><input type="checkbox" name="price" value={price} />{price}</label>)}</div></fieldset>
+  <label>Minimum recommendations<input type="number" inputmode="numeric" min="0" max="10000" name="minimum" value="0" required /></label>
+  <label>Nearby radius (km)<input type="number" inputmode="decimal" name="radius" min="0.5" max="50" step="any" value={defaultNearbyRadius} required /></label>
+  <div><button type="reset">Clear filters</button><button type="submit">Show results</button></div>
+ </form>
+ <p data-dining-status role="status" hidden></p>
+ <section class="chat-dining-results">
+  <div class="chat-map-frame">
+   <div data-dining-map aria-label="Restaurant map" hidden></div>
+   <span data-map-status role="status" hidden>Loading map…</span>
+  </div>
+  <ul data-result-list></ul>
+  <button type="button" data-dining-more hidden>Show more</button>
+  <div data-dining-detail hidden></div>
+ </section>
+ <footer>
+  <span data-selection-count>Choose up to {MAX_CHAT_VENUES}</span>
+  <button type="button" data-dining-apply>Add to chat</button>
+ </footer>
+</dialog>

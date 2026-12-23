@@ -74,7 +74,7 @@ export function showError(element: HTMLElement, reason: unknown) {
 }
 
 /** Fetch fresh server HTML rather than maintaining a second browser template. */
-export async function readRegion(element: HTMLElement, href = location.href, signal?: AbortSignal) {
+export async function readRegion(element: HTMLElement, href = element.closest<HTMLElement>("[data-matie-page]")?.dataset.matiePage ?? location.href, signal?: AbortSignal) {
  const id = element.dataset.matieRegion;
  if (!id) throw new Error("The Matie region has no identifier.");
  const url = new URL(href, location.href);

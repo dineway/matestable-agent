@@ -173,6 +173,23 @@ test("native world setup and packing use the real API, settle one trip and expos
  } finally { await h.close(); f.sqlite.close(); }
 });
 
+test("a delayed scene update keeps the owner's open settings menu and keyboard focus", async () => {
+ const f = await gameFixture();
+ const h = await harness(request => personalRequest(request, { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false, game: { now: f.now } }));
+ try {
+  await h.load();
+  const playground = h.host.querySelector<HTMLElement & { refreshCharacter(): void }>("matie-travel-playground")!;
+  const menu = playground.querySelector<HTMLDetailsElement>(".personal-game-menu")!;
+  playground.refreshCharacter();
+  menu.open = true;
+  menu.querySelector("summary")!.focus();
+  await until(() => !menu.isConnected);
+  assert.ok(playground.querySelector(".personal-game-menu[open]"));
+  assert.equal(document.activeElement?.id, "matie-game-settings");
+  assert.equal(h.navigations, 0);
+ } finally { await h.close(); f.sqlite.close(); }
+});
+
 test("packing stays instant after the gallery and a failed balance check can be retried", async () => {
  const f = await gameFixture();
  let fail = true, openings = 0;

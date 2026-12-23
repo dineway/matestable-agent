@@ -32,7 +32,7 @@ for await (const text of model({ instructions: culinaryInstructions, messages },
 - `signIn({profileId?, label?, reconsent?, signal?, openAuthorization})` starts the loopback listener before exposing its authorization URL. For reconnection, supply the saved profile ID. Complete a new registration before making it active. Browser login/consent is always performed by the owner.
 - `selectProfile(id)` changes the active local connection. Account registrations remain distinct even if they have the same email. Models must be refreshed after switching.
 - `models(profileId?)` returns the selected account's visible model slugs/names, in server order. It selects no default and proves no model entitlement.
-- `model(slug, profileId?)` returns the same `PersonalTextModel` interface used by Matie services. Pass an explicit chosen slug. It supports text only, a bounded explicit context, a 110-second request budget and a 60,000-character output guard. It never falls back to another model or billing route.
+- `model(slug, profileId?)` returns the same `PersonalTextModel` interface used by Matie services. Pass an explicit chosen slug. It accepts text and optional images or PDFs attached to the current user message, with a 110-second request budget and a 60,000-character output guard. The chosen model must support the attached format. It never falls back to another model or billing route.
 - `signOut(profileId?)` attempts remote renewable-session revocation, then clears that local credential set while preserving its registration/host identity. If `revocationConfirmed` is false, tell the owner to check ChatGPT Settings; do not describe remote access as revoked.
 
 `fetch` and `now` options are host adapters for controlled runtime integration and testing. They are never accepted from a remote Site request. Do not supply an untrusted transport or use them to redirect the owner's credentials.
@@ -68,9 +68,11 @@ Never reuse maintenance keys, browser cookies or model tokens for either role.
    owner enters that code and confirms the matching computer in the Site.
 3. Run `matie-plan serve --site https://your-site.example`. It binds the chosen
    local account for this process; `--profile <id>` chooses an explicit account.
-4. In Connections & models, select **My Codex / ChatGPT plan**, that computer and
+4. In Connections & models, select **Chat model → Local plan**, that computer and
    an offered model, then save. No model is selected automatically.
-5. Keep the local process running. Complete a real Site chat, refresh to verify
+5. Keep the local process running. Use **Test connection** with the owner’s
+   approval. This sends a small request through the saved computer and model
+   without chat history or Taste. Complete a real Site chat, refresh to verify
    persistence, then verify an independent meal decision. Inspect usage errors
    separately from transport status. Neither online status nor a listed model
    proves available allowance.
@@ -115,9 +117,13 @@ status only; it does not expose approval, credentials or prepared job payloads.
   never restart inference automatically after an expired lease. Results are
   full snapshots with consecutive sequences starting at one. Repeat the exact
   payload after a lost acknowledgement; changing the same sequence conflicts.
-- Only explicit culinary instructions and messages cross to the local process.
-  Prepared JSON is limited to 250,000 UTF-8 bytes, output to 60,000 characters,
-  and each runner POST to 400,000 bytes. Completed requires nonempty text.
+- A paired computer receives the prepared instructions, conversation context
+  and the current user message, including any images or PDFs attached to it.
+  The Site stores file references in the job and resolves them on claim.
+  Prepared JSON with references is limited to 250,000 UTF-8 bytes. The claim
+  response allows 13,000,000 bytes including encoded files. Each runner POST
+  is limited to 400,000 bytes. Completed output must contain text and is
+  limited to 60,000 characters.
   The Site checks and persists the domain result, then clears temporary context
   and reply from the task row. Abandoned task payloads expire logically and are
   removed opportunistically by later model work; there is no platform cron.
@@ -136,7 +142,13 @@ service access. Never embed keys, OAuth grants or private Taste in its prompt.
 
 ## Request and failure contract
 
-Only explicit instructions and user/assistant messages enter Responses. Each request uses `POST https://api.openai.com/v1/responses`, `store:false`, `stream:true`; it does not send previous response IDs, a conversation ID, tools, general host history, or files. Do not forward a host assistant's biography or work context. Matie's JTBD service constructs and validates its own dining/evidence context before and after calling this adapter.
+Requests use POST at https://api.openai.com/v1/responses with `store:false` and `stream:true`.
+Matie sends explicit instructions, prepared user and assistant messages, and
+up to three images or PDFs of up to 3 MiB each on the last user message.
+The adapter sends file data inline. It omits host history, tools, previous
+response IDs and conversation IDs. Model availability and supported inputs
+depend on the selected account and model. A successful text probe verifies
+text access only. Test a supported file separately with the owner's approval.
 
 The plan route does not support `max_output_tokens`; the usual compatible-model token setting is not an enforced limit here. The runtime applies elapsed-time and output-size guards and does not infer a monetary allowance. The owner manages plan/app limits at [ChatGPT Settings → Usage](https://chatgpt.com/settings/usage).
 
@@ -144,11 +156,12 @@ A stream succeeds only after a completed terminal event and nonempty text. Inter
 
 ## Sources and evidence
 
-Verified against official documentation on November 7, 2026:
+See the OpenAI guidance for the plan and model formats.
 
 - [Open-source plan usage and eligibility](https://developers.openai.com/siwc/token-sharing-open-source)
 - [Registration, loopback callback and identity verification](https://developers.openai.com/siwc/token-sharing-open-source/sign-in)
 - [Accounts, refresh, revocation and local storage](https://developers.openai.com/siwc/token-sharing-open-source/profiles-and-sessions)
+- [File inputs](https://developers.openai.com/api/docs/guides/pdf-files)
 - [Models and completed inference](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference)
 - [Preview request limitations](https://developers.openai.com/siwc/token-sharing-open-source/preview-limitations)
 

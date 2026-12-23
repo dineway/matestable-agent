@@ -24,7 +24,8 @@ const environment: TravelEnvironment = {
  apiBase: "/__matie-official", draftScope: `official:${config.officialOrigin}:${identity?.slug ?? "visitor"}`,
  writable: Boolean(snapshot?.owner), homeHref: home + Astro.url.search,
  profileHref: `${config.officialOrigin}/profile/edit/`, recommendationBase: `${config.officialOrigin}/profile/recommendations/new/`,
- chatHref: snapshot?.owner && identity?.slug ? config.officialOrigin + "/matie/" + encodeURIComponent(identity.slug) + "/" : undefined,
+ ownerPanels: Boolean(snapshot?.owner && identity?.slug),
+ chatHref: snapshot?.owner && identity?.slug ? config.officialOrigin + "/matie/" + encodeURIComponent(identity.slug) + "/?chat=1" : undefined,
  preparePath: "travel/open/",
 };
 const publicState = async (query: string) => {

@@ -25,7 +25,8 @@ export class MatieTasteOverview extends HTMLElement {
    const name = new FormData(form).get("name");
    void this.run(async () => {
     const cabinet = await browserClient(this).request<{ id: string }>("taste/cabinets", { name });
-    location.assign(cabinetHref(browserEnvironment(this) as TasteEnvironment, cabinet.id));
+    const href = cabinetHref(browserEnvironment(this) as TasteEnvironment, cabinet.id);
+    if (this.dispatchEvent(new CustomEvent("matie:open-cabinet", {bubbles:true,cancelable:true,detail:href}))) location.assign(href);
    });
   }, { signal });
   if (this.dataset.pending) this.polling = setInterval(() => {

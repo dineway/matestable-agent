@@ -1,4 +1,10 @@
 export const PLAYGROUND_PROTOCOL = "matie-playground/1";
+export const ownerPanels = ["chat","taste","character","world","data"] as const;
+export type OwnerPanel = (typeof ownerPanels)[number];
+
+export function isOwnerPanel(value: unknown): value is OwnerPanel {
+ return typeof value === "string" && ownerPanels.some(panel => panel === value);
+}
 export interface PlaygroundConnection { url: string | null; savedUrl?: string | null; version: string }
 export interface PlaygroundIdentity {
 	name: string; owner: string; slug: string; cityNumber?: string | null;

@@ -10,6 +10,27 @@ or deploy. Use it from the selected target client SDK, not a floating `latest`.
 Git and Node 22 or later are required. Never import this entry into a browser or
 Worker handler.
 
+## Upgrading the independent Playground to 0.4
+
+Back up the existing Site first. Keep its private audience, owner, data, installed
+look and model settings. Apply the next three migrations in order from the same
+migration chain the Site already uses.
+
+| Storage layout | Conversation organization | Staged chat files | Saved places |
+| --- | --- | --- | --- |
+| Server SDK | `0028_chat_preferences.sql` | `0029_chat_uploads.sql` | `0030_saved_venues.sql` |
+| Independent Astro starter | `0025_chat_preferences.sql` | `0026_chat_uploads.sql` | `0027_saved_venues.sql` |
+
+Use only one row of that table. The chat worker must share the Site’s D1 database
+and private R2 bucket. Update its bindings and code if background replies are
+enabled. Keep the existing worker name and queue. The Site's assets binding
+lets exports include a verified copy of the current installed character.
+
+Open a saved conversation and try a draft before closing the panel. Reopen it
+and check the draft. Verify the saved model without reading credentials. Send
+a short test only when the owner has authorized a request. A connected
+Playground uses the official account and requires no independent migration.
+
 ## Update prompts in ChatGPT Sites
 
 The independent and connected starters check the published SDK set after the

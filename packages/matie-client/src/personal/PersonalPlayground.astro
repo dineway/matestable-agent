@@ -1,4 +1,5 @@
 ---
+import SettingsTitle from "./SettingsTitle.astro";
 import GameScripts from "./GameScripts.astro";
 import { fallbackCities } from "@matestable/matie-contracts/onboarding";
 import type { PersonalGameState } from "@matestable/matie-contracts/travel/personal-game";
@@ -21,7 +22,7 @@ try {
  supported = capabilities.includes("local-travel"); mediaAvailable = capabilities.includes("game-media");
  if (supported) game = await client.request<PersonalGameState>("travel/state/");
 } catch (reason) { error = errorMessage(reason); }
-const settingsOpen = Boolean(showSetup && game && Astro.url.searchParams.get("worldSettings") === "1");
+const settingsOpen = Boolean(showSetup && game && !Astro.url.searchParams.has("view") && Astro.url.searchParams.get("worldSettings") === "1");
 let cities: Array<{ id: string; name: string; country: string }> = [], cityError = "";
 if (settingsOpen) {
  try { cities = (await client.request<{ cities: typeof cities }>("travel/cities")).cities; }
@@ -58,23 +59,26 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
  </div>
  <SiteUpdate />
 </section>
-{showSetup && game && <WorldPanel data-world-panel><PersonalGamePanel title="World settings" returnHref={homeHref + "#matie-game-settings"}>
- <matie-world-settings id="world-settings" data-matie-environment data-load-cities={!settingsOpen || undefined}>
+{showSetup && game && <WorldPanel data-world-panel><PersonalGamePanel title="World settings" kind="world" returnHref={homeHref + "#matie-game-settings"}>
+ <matie-world-settings class="settings-sheet" id="world-settings" data-matie-environment data-load-cities={!settingsOpen || undefined}>
   <script type="application/json" data-matie-config set:html={jsonScript(travelEnvironment)} />
   <script type="application/json" data-world-config set:html={jsonScript(game.config)} />
+  <SettingsTitle icon="recommendation" title="World settings" />
   <form class="personal-form personal-world-settings">
-   <h2>{!game.config.city ? "Where does your world begin?" : "Your world"}</h2>
+
    <label>Virtual home city<select name="city"><option value="">Choose a city</option>
     {game.config.city && !cityChoices.some(item => item.id === game!.config.city) && <option value={game.config.city} selected>{game.config.city}</option>}
     {cityChoices.map(item => <option value={item.id} selected={game!.config.city === item.id}>{item.name}, {item.country}</option>)}
    </select></label>
-   <p class="personal-caption">Matie starts from a public city location, never your real home address. Virtual journeys are part of the game, not your real food experiences.</p>
+   <p class="personal-caption">Trips start from a public spot in this city. Your home address stays private.</p>
    <p class="personal-error" role="alert" data-city-error hidden={!cityError}><span>{cityError}</span> <a href={settingsHref}>Try cities again</a></p>
-   <label><input name="showcase" type="checkbox" checked={game.config.showcase} />Share my world with visitors</label>
-   <p class="personal-caption">Visitors can see Matie and keepsakes. Your Taste, conversations, detailed journeys and controls stay private. Your website must also allow visitors.</p>
-   <p class="personal-caption">Ask your Matie skill in Codex to change travel costs, rewards or timing. Trips already underway keep their original rules.</p>
-   <button data-save-world disabled={!game.config.city}>Save world settings</button><button type="button" data-reload-world>Reload world settings</button>
-   <p role="status" data-world-status></p>
+   <label class="settings-switch"><input name="showcase" role="switch" type="checkbox" checked={game.config.showcase} />Share my world with visitors</label>
+   <p class="personal-caption">If your Site allows visitors, they can see Matie and keepsakes. Chats and Taste stay private.</p>
+   <div class="personal-actions settings-footer">
+    <button data-save-world disabled={!game.config.city}>Save world settings</button>
+    <button type="button" data-reload-world>Reset</button>
+    <span role="status" data-world-status></span>
+   </div>
   </form>
  </matie-world-settings>
 </PersonalGamePanel></WorldPanel>}

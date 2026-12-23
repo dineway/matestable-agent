@@ -218,3 +218,13 @@ Version 6 adds original-message transcripts, attachment files and Character
 description/creation theme without changing v1–v5 signatures. See
 [original-transcripts.md](original-transcripts.md) for the full contract and
 normal browser file handoff. Receivers advertise v6 only after its migration.
+
+
+With 0.4, the owner’s transfer status includes `canReceive`. A Site with existing
+chats, saved restaurants, settings, avatars, transfers or Taste cannot receive an import. Check
+again at restore time. When history is included, v6 preserves attachment files,
+restaurant citations, saved restaurants, pinned chats and archived chats. Move to a receiver with
+the matching migrations. Credentials, local plan sessions and unsent drafts
+stay out of the archive. A non-default installed look is verified against the
+catalogue and travels with the backup, so another Site can display it even
+when it bundles a different character.

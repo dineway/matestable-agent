@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-contracts",
-  "version": "0.3.0",
+  "version": "0.4.4",
   "description": "Matie browser-safe domain contracts",
   "type": "module",
   "files": [

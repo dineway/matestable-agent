@@ -32,8 +32,9 @@ export class PersonalTranscripts {
   const { query, offset } = parsed.data;
   const rows = await this.db.all<{ id: string; title: string; source_origin: string; updated_at: string; archived_at: string | null }>({
    sql: `SELECT id,title,source_origin,updated_at,archived_at FROM matie_personal_transcripts
-    WHERE ?='' OR instr(lower(title),lower(?))>0 OR EXISTS(SELECT 1 FROM matie_personal_transcript_messages m WHERE m.transcript_id=matie_personal_transcripts.id AND instr(lower(json_extract(m.body_json,'$.text')),lower(?))>0)
-    ORDER BY updated_at DESC,id LIMIT 31 OFFSET ?`, values: [query, query, query, offset] });
+    WHERE NOT (substr(id,1,6)='files:' AND EXISTS(SELECT 1 FROM matie_personal_chats c WHERE c.id=substr(matie_personal_transcripts.id,7)))
+    AND (?='' OR instr(lower(title),lower(?))>0 OR EXISTS(SELECT 1 FROM matie_personal_transcript_messages m WHERE m.transcript_id=matie_personal_transcripts.id AND instr(lower(json_extract(m.body_json,'$.text')),lower(?))>0)
+    ) ORDER BY updated_at DESC,id LIMIT 31 OFFSET ?`, values: [query, query, query, offset] });
   return { conversations: rows.slice(0, 30), nextOffset: rows.length > 30 ? offset + 30 : null, query };
  }
  async read(id: string, input: unknown = {}) {

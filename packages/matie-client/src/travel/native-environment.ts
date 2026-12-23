@@ -4,6 +4,7 @@ import { playgroundUrl, type TravelPanelName } from "./location.js";
 export interface TravelEnvironment extends BrowserEnvironment {
  homeHref: string;
  chatHref?: string;
+ ownerPanels?: boolean;
  profileHref?: string;
  profileLabel?: string;
  connectionsHref?: string;

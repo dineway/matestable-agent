@@ -3,6 +3,44 @@
 Verify registry availability for the exact version before installing. Historical
 preview versions below were local candidates, not registry releases.
 
+## 0.4.6 — unpublished candidate
+
+- Choose either a Codex request or a destination file for a move. Keep transfer errors visible until retry and show only the relevant next step while a copy is read-only.
+- Use with the 0.4.4 server and contracts. No new migration is required.
+
+## 0.4.5 — unpublished candidate
+
+- Keep the owner panel registration in optimized browser bundles. Data export, transfer tabs, Taste fields and writing editors now activate when a host imports the owner controls dynamically.
+- Use with the 0.4.4 server and contracts. This change needs no additional database migration.
+
+## 0.4.4 — unpublished candidate
+
+- Explain which device and provider receive attached files before pairing a computer and in conversation privacy settings.
+- Use the matching 0.4.4 client, server and contracts. Apply the three 0.4 migrations once.
+
+## 0.4.3 — unpublished candidate
+
+- Keep questions as local drafts until a model is configured. Enter focuses the connection link. A temporarily offline paired computer can still accept queued questions when background chat is enabled.
+- Pair the client with the 0.4.2 server and contracts for the complete independent workspace.
+
+## 0.4.2 — unpublished candidate
+
+- Keep the owner's menu open and preserve focus when a delayed world or character update completes.
+- Let the first settings or chat request run before speculative Takeaway loading. Opening Takeaway directly still starts the menu immediately.
+- Save restaurants in the independent Playground, open a single pin and share a public link without sharing chat. Include conversations to carry saved places in a backup or transfer.
+- Apply all three 0.4 migrations listed in the [upgrade guide](upgrades.md) and use matching client, server and contract packages.
+
+## 0.4.1 — unpublished candidate
+
+- Keep custom conversation switchers usable when the host omits the restaurant picker, upload button or conversation menu.
+
+## 0.4.0 — unpublished candidate
+
+- Open owner settings, Taste and conversations in the running scene. Connected scenes request a trusted Mate’s Table window for private actions.
+- In independent Playgrounds, choose a model from the host’s provider or a paired computer. Save the choice before sending an explicit test.
+- Organize conversations, revisit message versions, attach private files and compare up to six restaurants. Nearby search supports price, radius and recommendation filters.
+- Upgrade the client, server and contracts together. Apply the two new independent migrations before enabling chat organization and uploads.
+
 ## 0.3.3
 
 - Align the nameplate, cord and character in landscape. Keep the travel controls and recent activity clear of the pendant on short screens.

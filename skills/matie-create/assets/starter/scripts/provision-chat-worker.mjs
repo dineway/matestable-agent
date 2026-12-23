@@ -11,6 +11,7 @@ const { values } = parseArgs({ options: {
 } });
 const sitePath = resolve(values.config);
 const site = JSON.parse(readFileSync(sitePath, "utf8"));
+const bucket = site.r2_buckets?.find(binding => binding.binding === "BUCKET");
 const database = site.d1_databases?.find(binding => binding.binding === "DB");
 if (!database?.database_id) throw new Error("Bind the personal site's D1 database before provisioning chat.");
 if (!values["dry-run"] && (site.name === "matie-personal-site" || database.database_id === "00000000-0000-4000-8000-000000000000"))
@@ -33,6 +34,7 @@ try {
 		name, main: resolve("worker/chat.ts"), account_id: site.account_id,
 		compatibility_date: site.compatibility_date, compatibility_flags: site.compatibility_flags,
 		workers_dev: false, preview_urls: false,
+		...(bucket?.bucket_name ? { r2_buckets: [bucket] } : {}),
 		d1_databases: [{ binding: "DB", database_id: database.database_id, database_name: database.database_name }],
 		durable_objects: { bindings: [{ name: "CHAT_CONVERSATIONS", class_name: "PersonalChatConversation" }] },
 		migrations: [{ tag: "v1", new_sqlite_classes: ["PersonalChatConversation"] }],

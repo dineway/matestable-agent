@@ -1,6 +1,7 @@
-export type IdentityIconName = "return" | "view" | "edit" | "taste" | "share" | "copy" | "checkmark" | "regenerate" | "download" | "close" | "enlarge" | "x" | "linkedin" | "whatsapp" | "recommendation" | "guide" | "answer" | "arrow" | "settings" | "badge" | "check" | "question" | "history" | "chevronDown" | "chevronLeft" | "chevronRight" | "shuffle" | "compose" | "more" | "pin" | "archive" | "network" | "growth" | "profile" | "lock";
+export type IdentityIconName = "attach" | "return" | "view" | "edit" | "taste" | "share" | "copy" | "checkmark" | "regenerate" | "download" | "close" | "enlarge" | "x" | "linkedin" | "whatsapp" | "recommendation" | "guide" | "answer" | "arrow" | "settings" | "badge" | "check" | "question" | "history" | "chevronDown" | "chevronLeft" | "chevronRight" | "shuffle" | "compose" | "more" | "pin" | "archive" | "network" | "growth" | "profile" | "lock";
 
 export const identityIconPaths: Record<IdentityIconName, string> = {
+ attach: "m8 12 7-7a4 4 0 0 1 6 6L10 22A6 6 0 0 1 2 13L13 2m4 6-8 8a2 2 0 0 1-3-3l7-7",
  return: "m9 14-5-5 5-5M4 9h11a4 4 0 0 1 4 4v7",
  lock: "M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4V10ZM12 15v3",
  history: "M3 11a9 9 0 1 1 2.6 7M3 4v7h7M12 7v5l3 2",

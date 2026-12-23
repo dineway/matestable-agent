@@ -1,5 +1,20 @@
 # Changelog
 
+## Client 0.4.6, server and contracts 0.4.4 — unpublished candidates
+
+- Separate Codex and file moves. Show the next action for each read-only copy and support retry when the transfer status is unavailable.
+
+- Keep Taste and portability controls active in optimized production bundles.
+- Explain how the selected provider and paired computer receive attached files before pairing and in chat privacy settings.
+- Keep drafts until a model is connected. A paired computer can still receive queued requests when it comes back online.
+- Preserve keyboard focus in customized chat layouts that omit optional controls. Keep settings open when an earlier save finishes, and let foreground requests go before Takeaway previews.
+- Open Character, World settings, Taste and Data in focused dialogs. Connected sites hand off private actions to the verified Mate’s Table account.
+- Choose an API model or a paired computer in Connections & models. Test the saved selection explicitly and return to the draft.
+- Organize and search chats, attach files, mention Taste, filter restaurants and compare up to six places in an independent Playground.
+- Preserve the installed look, chat attachments, restaurant links and pinned or archived chats when moving to an updated independent Site.
+- Bookmark restaurants, see a single place on the map or share its public link. Saved places move with private conversations.
+- Apply independent migrations `0025_chat_preferences`, `0026_chat_uploads` and `0027_saved_venues`. The standalone server equivalents are 0028 through 0030. Background chat uses the same private media bucket as the Site.
+
 ## Client SDK 0.3.11 and server SDK 0.3.4
 
 - Restore the full two-cord swing. Animate the same loaded portrait used for the eyelet so dragging cannot trigger CSS revalidation and leave a bare ring.

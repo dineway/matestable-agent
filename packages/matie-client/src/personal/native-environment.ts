@@ -2,7 +2,7 @@ import type { PersonalState } from "@matestable/matie-contracts/personal";
 import type { BrowserEnvironment } from "@matestable/matie-client-sdk/browser/environment";
 
 export type PersonalWorkspaceState = Pick<PersonalState, "draftScope" | "writable" | "settings" | "modelKeyAvailable">
- & ({ hasMemory: boolean } | Pick<PersonalState, "memories">);
+ & {modelKeyMatches?:boolean; backgroundChat?:true} & ({ hasMemory: boolean } | Pick<PersonalState, "memories">);
 
 export interface PersonalEnvironment extends BrowserEnvironment {
  homeHref: string;

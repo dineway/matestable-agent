@@ -1,3 +1,4 @@
+import { cityDirectory, fillCities } from "./city-options.js";
 import { DINING_JOBS } from "@matestable/matie-contracts/dining/jobs";
 import { mealPrompt, mealRequestSchema, type MealRequest } from "@matestable/matie-contracts/meal";
 import type { PersonalChatInput } from "@matestable/matie-contracts/chat";
@@ -15,6 +16,11 @@ class MatieMealForm extends HTMLElement {
   this.draft = recoverDraft(browserEnvironment(this).draftScope, "personal-meal", initialMealDraft, (value): value is MealFormDraft => sameDraftShape(value, initialMealDraft) && (value as MealFormDraft).goals.length > 0 && (value as MealFormDraft).goals.length <= 6 && (value as MealFormDraft).constraints.length <= 8);
   protectTabDraft(this.draft, () => JSON.stringify(this.draft.value) !== JSON.stringify(initialMealDraft), signal);
   this.fill();
+  const city = this.querySelector<HTMLSelectElement>("[name=city]")!;
+  if (this.draft.value.city && !city.value) city.add(new Option(this.draft.value.city,this.draft.value.city,true,true));
+  void cityDirectory(this,"meal/cities").then(cities=>{
+   if (!signal.aborted) fillCities(city,cities,city.value);
+  }).catch(()=>{ if (!signal.aborted) this.querySelector<HTMLElement>("[data-city-note]")!.hidden=false; });
   this.addEventListener("input", () => this.capture(), { signal });
   this.addEventListener("change", event => {
    if (event.target instanceof HTMLSelectElement && event.target.name === "jobId") {

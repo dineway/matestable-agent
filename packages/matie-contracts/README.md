@@ -12,6 +12,10 @@ npm install @matestable/matie-contracts
 
 Pin the version tested with your client and server. Install `@matestable/matie-client-sdk` for the standard Astro interface and HTTP client, or `@matestable/matie-server-sdk` to run an independent Taste Agent.
 
+## Chat messages and saved restaurants
+
+Chat accepts up to six published restaurant IDs and three private image or PDF references per message. A bookmark records the public ID, name and city separately from the conversation. The selected model receives only files explicitly attached to a message.
+
 ## Validate a response
 
 ```ts

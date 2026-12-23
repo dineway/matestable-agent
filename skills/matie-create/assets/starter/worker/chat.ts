@@ -1,3 +1,4 @@
+import { avatarR2Storage } from "@matestable/matie-server-sdk/avatar";
 import { nextPersonalChatJob, personalChatForJob, redeliverPersonalChatJobs, runPersonalChatJob, type ChatJobQueue } from "@matestable/matie-server-sdk/chat/jobs";
 import { MatestableContentClient } from "@matestable/matie-server-sdk/content";
 import { deferPersonalMaintenance } from "@matestable/matie-server-sdk/maintenance";
@@ -39,7 +40,7 @@ export class PersonalChatConversation {
   }
   const connection = { apiKey: this.env.AI_GATEWAY_API_KEY, keyBaseUrl: this.env.AI_GATEWAY_BASE_URL };
   const content = new MatestableContentClient(fetch, this.env.MATIE_CONTENT_URL);
-  const result = await runPersonalChatJob(db, job.id, this.env.CHAT_JOBS, { connection, content,
+  const result = await runPersonalChatJob(db, job.id, this.env.CHAT_JOBS, { connection, content, storage:this.env.BUCKET ? avatarR2Storage(this.env.BUCKET) : undefined,
    onTasteChanged: () => this.state.waitUntil(db.all<{ owner_id: string }>({ sql: "SELECT owner_id FROM matie_personal_instance WHERE id='personal'" })
     .then(([instance]) => { if (instance) deferPersonalMaintenance({ db, userId: instance.owner_id, modelConnection: connection, defer: work => this.state.waitUntil(work) }); })),
   });

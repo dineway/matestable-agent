@@ -1,3 +1,6 @@
+import { savedVenues } from "./saved-venues.js";
+import { changeChatPreference } from "./chat-preferences.js";
+import { availableModels, testModel } from "./model-checks.ts";
 import { personalFirstMeal } from "./first-meal.ts";
 import { PersonalClientKeys, personalClientOwner, personalClientKeysAvailable } from "./client-keys.ts";
 import { PersonalHostedChatGrants, hostedChatGrantsAvailable, personalHostedChat } from "./hosted-chat.ts";
@@ -9,6 +12,8 @@ import { PersonalTranscripts, transcriptsAvailable } from "./transcripts.ts";
 import { MAX_TASTE_ASSET_ARCHIVE_BYTES } from "@matestable/matie-contracts/avatar-archive";
 import { PersonalConsolidation, consolidationAvailable } from "./consolidation.ts";
 import { ApiError } from "@matestable/matie-contracts/errors";
+import { contentInputs } from "@matestable/matie-contracts/content";
+import { chatFilesAvailable, discardUploads, uploadChatFile } from "./chat-files.js";
 import { boundedBody, boundedJson, isJsonRequest } from "../http/body.ts";
 import { tasteCabinets } from "@matestable/matie-contracts/taste-cabinets";
 import { PersonalTasteStore, personalPublicTaste, personalTasteDocument, personalTasteOwner } from "./taste-store.ts";
@@ -128,14 +133,14 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 			]);
 			return json({ apiVersion: "1", archiveVersions: tasteArchiveVersions.filter(version => version < 6 || originalsAvailable), defaultArchiveVersion: defaultTasteArchiveVersion, capabilities: [
 				...(clientKeys ? ["agent-client-keys", "agent-onboarding"] : []), ...(grants ? ["hosted-chat-grants"] : []),
-				"taste", "inline-taste", "model-reasoning", "chat", "chat-search", ...(originalsAvailable ? ["original-transcripts"] : []), ...(consolidation ? ["private-consolidation"] : []), ...(continuity ? ["chat-context"] : []),
+				"taste", "inline-taste", "model-reasoning", "model-checks", "chat", "chat-search", ...(originalsAvailable ? ["original-transcripts"] : []), ...(consolidation ? ["private-consolidation"] : []), ...(continuity ? ["chat-context"] : []),
 				"jtbd", "maintenance", "transfer", "x-learning", ...(avatars ? ["avatars", "codex-pet"] : []),
 				...(travel ? ["local-travel"] : []), ...(travel && takeaway ? ["local-takeaway"] : []), ...(media ? ["game-media"] : []), ...(runner ? ["codex-runner"] : []),
 			] });
 		}
 		if (post && request.headers.has("origin") && request.headers.get("origin") !== url.origin) throw new ApiError(403, "MATIE_ORIGIN_INVALID", "Open your personal Matie to make this change.");
 		if (path.startsWith("codex/")) {
-			const runner = new PersonalModelRunner(context.db, context.userId), token = request.headers.get("Matie-Runner-Key") ?? "";
+			const runner = new PersonalModelRunner(context.db, context.userId,{storage:context.avatars?.storage ?? context.game?.media?.storage}), token = request.headers.get("Matie-Runner-Key") ?? "";
 			if (path === "codex/status" && !post) return json(await runner.status());
 			if (!post) throw new ApiError(405, "MATIE_RUNNER_METHOD_INVALID", "Use a POST request for this model-connection operation.");
 			if (!isJsonRequest(request)) throw new ApiError(415, "MATIE_JSON_REQUIRED", "Send a JSON request.");
@@ -163,7 +168,7 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 			if (!input.success) throw new ApiError(400, "MATIE_MAINTENANCE_INPUT_INVALID", "Run one to four bounded maintenance steps.");
 			return json(await maintenance.run({ ...input.data, signal: request.signal }));
 		}
-		const avatarOptions = { storage: context.avatars?.storage ?? context.game?.media?.storage, ...context.avatars, basePath: context.basePath };
+		const avatarOptions = { deploymentPreset: context.deploymentPreset, storage: context.avatars?.storage ?? context.game?.media?.storage, ...context.avatars, basePath: context.basePath };
 		const avatarFile = /^avatar-file\/([a-f0-9-]+)$/.exec(path);
 		if (avatarFile && !post) {
 			const [instance] = await context.db.all<{ owner_id: string }>({ sql: "SELECT owner_id FROM matie_personal_instance WHERE id='personal'" });
@@ -174,8 +179,13 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (!context.userId) throw new ApiError(401, "MATIE_SIGN_IN_REQUIRED", "Sign in with ChatGPT to use your private Matie.");
 		const store = new PersonalTasteStore(context.db, context.userId), settings = new PersonalSettingsStore(context.db, context.userId);
 		const transfer = new PersonalTasteTransfer(context.db, context.userId, url.origin, avatarOptions);
-		if (path === "state" && !post && url.searchParams.get("scope") === "playground")
-			return json({ ...await settings.workspace(), draftScope: context.userId, modelKeyAvailable: context.modelKeyAvailable });
+  if (path === "state" && !post && url.searchParams.get("scope") === "playground") {
+   const workspace=await settings.workspace();
+   const address = context.modelConnection?.keyBaseUrl?.replace(/\/+$/,"");
+   return json({ ...workspace,draftScope:context.userId,modelKeyAvailable:context.modelKeyAvailable,
+    ...(context.chatQueue && { backgroundChat:true }),
+    ...(context.modelKeyAvailable && context.modelConnection && {modelKeyMatches:Boolean(address && address===workspace.settings.model.baseUrl.replace(/\/+$/,""))}) });
+  }
 		// These reads verify the owner inside the game before reading any personal state.
 		if (path === "travel/state" && !post)
 			return json(await new PersonalGame(context.db, context.userId, context.game?.now, context.game?.initialConfig, context.basePath).state());
@@ -186,7 +196,16 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (path === "avatars" && !post) return json(await avatars.list());
 		if (path === "pet" && !post) return json(personalPetIdentity((await settings.read()).character, url.origin));
 		if (path === "avatar" && !post) return json(await avatars.state());
-		if (path === "avatar-upload" && post) {
+		if (post && (path === "chat/attachments" || path === "chat/attachments/discard")) {
+   if (!avatarOptions.storage || !await chatFilesAvailable(context.db))
+    throw new ApiError(503,"MATIE_CHAT_STORAGE_REQUIRED","Connect private file storage and update the Site before adding attachments.");
+   if (path === "chat/attachments") return json(await uploadChatFile(request,context.db,avatarOptions.storage),201);
+   const body = await boundedJson(request,200);
+   if (typeof body.id !== "string" || !/^[a-f0-9-]{36}$/.test(body.id)) throw new ApiError(400,"MATIE_CHAT_FILE_INVALID","Choose an uploaded file.");
+   await discardUploads(context.db,avatarOptions.storage,body.id);
+   return json({removed:true});
+  }
+  if (path === "avatar-upload" && post) {
 			const type = request.headers.get("Content-Type") ?? "";
 			if (!type.startsWith("multipart/form-data;")) throw new ApiError(415, "INVALID_AVATAR_UPLOAD", "Choose a PNG or WebP spritesheet.");
 			const bytes = await boundedBody(request, MAX_AVATAR_BYTES + 65536);
@@ -296,7 +315,14 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 		if (path === "connections/keys") { const keys = new PersonalClientKeys(context.db, context.userId); return json(post ? await keys.create(input) : { keys: await keys.list() }); }
 		if (path === "connections/keys/revoke" && post) return json(await new PersonalClientKeys(context.db, context.userId).revoke(String(input.id ?? "")));
 		if (path === "settings") return json(post ? await settings.save(input) : await settings.read());
+		if (post && (path === "settings/models" || path === "settings/test")) {
+			if (request.headers.has("Matie-Client-Key")) throw new ApiError(403, "MATIE_OWNER_REQUIRED", "Use the owner settings panel to test model access.");
+			return json(path === "settings/models"
+				? await availableModels(input, context.modelConnection ?? {}, request.signal)
+				: await testModel(input, settings, context.db, context.userId, context.modelConnection ?? {}, request.signal));
+		}
 		if (path === "settings/model" && post) return json(await settings.saveModel(input));
+  if (post && path === "chat/preferences") return json(await changeChatPreference(context.db, context.userId, input));
   if (post && path === "chat/branch") {
    const parsed = questionBranchSchema.safeParse(input.command);
    if (!parsed.success || parsed.data.action !== "select") throw new ApiError(400,"MATIE_BRANCH_INVALID","Choose an existing question version.");
@@ -318,7 +344,7 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 				return json({ saved: true });
 			}
 		}
-		if (path === "chat" && post) return await personalChat(request, input, { db: context.db, userId: context.userId, connection: context.modelConnection ?? {}, model: context.model, content: context.content, onTasteChanged: () => deferPersonalMaintenance(context) });
+		if (path === "chat" && post) return await personalChat(request, input, { storage: avatarOptions.storage, db: context.db, userId: context.userId, connection: context.modelConnection ?? {}, model: context.model, content: context.content, onTasteChanged: () => deferPersonalMaintenance(context) });
 		if (path === "chat/reading") {
 			const chat = url.searchParams.get("chat") ?? "";
 			await personalTasteOwner(context.db, context.userId);
@@ -338,12 +364,29 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 			}]);
 			return json({ saved: true });
 		}
-		if (path === "meal/cities" && !post) return json(await (context.content ?? new MatestableContentClient()).call("matie_cities", {}, request.signal));
+		if (path === "chat/targets" && !post) {
+   const [cabinets,world]=await Promise.all([
+    context.db.all<{id:string;name:string}>({sql:"SELECT id,name FROM matie_personal_cabinets ORDER BY name"}),
+    await personalGameAvailable(context.db) ? context.db.all<{city:string|null}>({sql:"SELECT json_extract(config_json,'$.city') city FROM matie_game_account WHERE id='personal'"}) : [],
+   ]);
+   return json({cabinets,city:world[0]?.city ?? null});
+  }
+  if (path === "chat/saved-venues") return json(await savedVenues(context.db, context.userId, post ? input : undefined));
+  if (path === "chat/venues" && post) {
+   const args=contentInputs.matie_find_venues.safeParse(input);
+   if (!args.success) throw new ApiError(400,"MATIE_CHAT_SEARCH_INVALID","Choose a city and check the search terms.");
+   return json(await (context.content ?? new MatestableContentClient()).call("matie_find_venues",args.data,request.signal));
+  }
+  if (path === "chat/venue" && !post) {
+   const id=url.searchParams.get("id") ?? "";
+   return json(await (context.content ?? new MatestableContentClient()).call("matie_venue",{id},request.signal));
+  }
+  if (path === "meal/cities" && !post) return json(await (context.content ?? new MatestableContentClient()).call("matie_cities", {}, request.signal));
 		if (path === "chat" && !post) {
 			const chats = new PersonalChatStore(context.db, context.userId), id = url.searchParams.get("id");
 			const offset = Number(url.searchParams.get("offset") ?? 0), before = Number(url.searchParams.get("before") ?? Number.MAX_SAFE_INTEGER);
 			if (!Number.isSafeInteger(offset) || offset < 0 || offset > 10_000 || !Number.isSafeInteger(before) || before < 1) throw new ApiError(400, "MATIE_CHAT_PAGE_INVALID", "Choose an existing conversation page.");
-			return json(id ? await chats.read(id, before) : { chats: await chats.list(offset, Boolean(context.chatQueue)), ...(context.chatQueue ? { backgroundChat: true } : {}) });
+			return json(id ? await chats.read(id, before) : { ...(avatarOptions.storage && await chatFilesAvailable(context.db)?{attachments:true}:{}), chats: await chats.list(offset, Boolean(context.chatQueue), url.searchParams.get("archived") === "true", (url.searchParams.get("title") ?? "").trim().slice(0,180)), ...(context.chatQueue ? { backgroundChat: true } : {}) });
 		}
 		if (path === "chat/originals" && !post) {
    const originals = new PersonalTranscripts(context.db, context.userId, avatarOptions.storage), id = url.searchParams.get("id"), query = url.searchParams.get("query") ?? "", offset = Number(url.searchParams.get("offset") ?? 0);

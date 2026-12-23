@@ -5,6 +5,38 @@ the host's verified owner session. A Sites service-access token, maintenance key
 or model-runner key does not grant private chat access. Requests use
 `Matie-API-Version: 1`; JSON and SSE responses identify that same version.
 
+## Independent Playground controls
+
+The signed-in owner can list models with `POST /settings/models` using only
+`baseUrl`. The host checks the address against the private key binding before
+contacting the provider. A manual model ID also works if discovery is unavailable.
+After saving, `POST /settings/test` accepts only the saved settings `version`.
+It sends a short request without Taste, attachments or conversation history.
+It may use provider credits or plan allowance and never runs on page load.
+
+Use `POST /chat/preferences` with the current chat ID and preference revision
+to rename, pin, unpin, archive or restore a conversation. Archived chats stay
+readable. Restore one before sending another message.
+
+Stage each file as the `file` part of a multipart request to `/chat/attachments`.
+Include the returned IDs in `attachmentIds` on the next message. The limit is
+three files of up to 3 MiB each. Supported formats are JPEG, PNG, WebP and PDF.
+The host needs private storage. The selected model must support the file type.
+Removing a draft attachment calls `/chat/attachments/discard`. A pending queue
+entry retains its files. A reply can be retried without uploading them again.
+
+Use `/chat/targets` for private Taste names and the saved city. For public
+restaurant results send the city and search terms to `/chat/venues`. The picker
+rounds device coordinates to three decimal places on an explicit nearby search.
+Only selected `venueIds` go in the chat request. The server checks up to six
+published records and attaches their links to the saved question.
+
+Use GET /chat/saved-venues for the independent owner's saved list. POST an
+ID, name, city and saved=true to add a bookmark, or an ID and saved=false
+to remove it. This list is private and does not change Taste. A backup or
+transfer includes it when the owner includes conversations. Sharing a place
+uses its public restaurant link and leaves the conversation private.
+
 ## Save, stream and return
 
 `POST /chat` accepts `chatId` and `requestId` UUIDs, `text` (1–8,000 trimmed

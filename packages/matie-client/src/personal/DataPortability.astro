@@ -1,47 +1,89 @@
 ---
+import SettingsTitle from "./SettingsTitle.astro";
 type Transfer = { id: string; direction: string; state: string; origin: string; destination: string; digest: string; retention: string };
 interface Props { writable: boolean; hasMemory: boolean; transfers: Transfer[]; error?: string; hosted?: boolean }
 const { writable, hasMemory, transfers, error = "", hosted = false } = Astro.props;
 const restored = transfers.find(transfer => transfer.direction === "inbound" && transfer.state === "restored");
+const outbound = transfers.filter(transfer => transfer.direction === "outbound" && (transfer.state === "prepared" || transfer.state === "released"));
+const showRestore = !error && !hosted && (writable || !!restored);
+const showMove = !error && (writable || outbound.length > 0);
+const tab = restored && showRestore ? "restore" : outbound.length && showMove ? "move" : "export";
 ---
-<matie-personal-data class="personal-panel" data-matie-region="personal-data">
- <header class="personal-panel-heading"><div><h1>Data & portability</h1><p>Your Taste has a home you control. Carry its structure, evidence and corrections with you.</p></div></header>
- <div class="personal-notice"><strong>{writable ? "This is your current Taste" : "This copy is read-only"}</strong><p>{writable ? "Edits from this Site and your connected clients use the same memory." : "Your saved Taste is available to read and export. Check the transfer below before making it current."}</p></div>
- <p class="personal-error" role="alert" data-data-error hidden={!error}>{error}</p>
- <section class="personal-data-section"><h2>Keep a backup</h2><p>Download your culinary judgments, original sources, revision history, custom fields, character settings and your local avatar library. Connection keys stay out.</p>
-  <label class="personal-check"><input type="checkbox" data-include-history />Include private conversations and saved restaurant comparisons</label>
+<matie-personal-data class="personal-panel settings-sheet" data-tasks data-matie-region="personal-data">
+ <SettingsTitle title="Data & portability" icon="download" />
+ {(showRestore || showMove) && <nav class="settings-tabs" aria-label="Manage data">
+  <button type="button" data-task="export" aria-pressed={tab === "export"}>Export</button>
+  {showRestore && <button type="button" data-task="restore" aria-pressed={tab === "restore"}>Restore</button>}
+  {showMove && <button type="button" data-task="move" aria-pressed={tab === "move"}>Move</button>}
+ </nav>}
+ {error && <div class="personal-error" role="alert" data-transfer-unavailable>
+  <p>{error}</p><button type="button" data-retry-transfer>Retry transfer status</button>
+ </div>}
+ <p class="personal-error" role="alert" data-data-error hidden></p>
+ <section class="personal-data-section" data-task-content="export" hidden={tab !== "export"}><h2>Download a backup</h2>
+  <p>{!writable && "This copy is read-only. "}Save your Taste, sources, edits, character and avatars in a private JSON file. Keys stay on this Site.</p>
+  <label class="personal-check"><input type="checkbox" data-include-history />{hosted ? "Include private conversations and saved restaurant comparisons" : "Include private conversations, saved restaurants and comparisons"}</label>
   <button type="button" data-download-backup>Download Taste backup</button>
  </section>
- {!hosted && <section class="personal-data-section"><h2>Restore your Taste</h2><button type="button" data-download-destination>Download destination file</button><p class="personal-caption">For a move, first download this file from your empty new Matie and open it at the old Matie. It contains the address and supported format, without credentials.</p><p>Restore into an empty instance. It starts as a read-only copy so your existing Matie keeps its place.</p>
-  <label class="personal-file">Choose a Matie backup<input type="file" accept="application/json,.json" disabled={hasMemory} data-restore-backup /></label>
-  {restored && <div class="personal-notice"><p>A restored copy from {restored.origin} is ready.</p>
+ {showRestore && <section class="personal-data-section" data-task-content="restore" hidden={tab !== "restore"}>
+  <h2>{restored ? "Review the restored copy" : "Restore your Taste"}</h2>
+  {!restored && (hasMemory ? <p>This Matie already has data. Restore into a new, empty Playground to keep both copies safe.</p> : <div class="settings-fields"><p>Open a backup or transfer file here. Verify the read-only copy before making it current.</p>
+   <label class="personal-file">Choose a Matie backup<input type="file" accept="application/json,.json" data-restore-backup /></label>
+   <details class="settings-more"><summary>Receive a move from another Matie</summary><p>Open this destination file at your old Matie to prepare a transfer.</p>
+    <button type="button" data-download-destination>Download destination file</button>
+   </details>
+  </div>)}
+  {restored && <div class="settings-fields"><p>This copy from <strong>{restored.origin}</strong> is read-only while you check your Taste, character and conversations.</p>
    {restored.id.length === 64 ? <>
     <label class="personal-check"><input type="checkbox" data-recover-confirmation />The previous current instance is unavailable. Make this my current Taste.</label>
     <button type="button" disabled data-recover-backup={restored.id}>Recover as current Taste</button>
-   </> : <><p>Review Taste, Character and included conversations here. Download this receipt and open it at the old Matie to release the move.</p>
+   </> : <><p>Open this receipt at your old Matie. Then bring the release file back here.</p>
     <button type="button" data-download-receipt data-receipt={JSON.stringify({ transferId: restored.id, digest: restored.digest, destination: restored.destination, state: "restored" })}>Download restore receipt</button>
     <label>Release file from the old Matie<input type="file" accept="application/json,.json" data-activate-release /></label>
    </>}
   </div>}
  </section>}
- <section class="personal-data-section"><h2>Move to another Matie</h2><p>Codex can move Taste between your instances and verify the result before the old copy is retired.</p>
-  {hosted && <p class="personal-notice">This moves your private Taste, hidden Character instructions and optionally your own Matie conversations. Official travel, coins, rewards, published work and account media stay on Matestable. Deleting the old copy does not delete your account.</p>}
-  <form data-move-form><label>New Matie address<input type="url" name="destination" placeholder="https://your-new-matie…" required /></label>
+ {showMove && <div data-task-content="move" hidden={tab !== "move"}>
+ {writable && <section class="personal-data-section">
+  <h2>Move to another Matie</h2>
+  <p>Use an empty Playground. You’ll verify the new copy before switching.</p>
+  {hosted && <details class="settings-more">
+   <summary>What moves with me?</summary>
+   <p>Your private Taste, character instructions and selected conversations move. Travel, coins, rewards, published work, account media and your account stay on Mate’s Table.</p>
+  </details>}
+  <form data-move-form>
+   <div class="settings-method" role="group" aria-label="Move using">
+    <label><input type="radio" name="moveMethod" value="codex" checked />With Codex</label>
+    <label><input type="radio" name="moveMethod" value="files" />Using files</label>
+   </div>
+   <label data-move-address>New Matie address<input type="url" name="destination" placeholder="https://your-new-matie…" required /></label>
+   <div class="settings-fields" data-move-files hidden>
+    <label>Destination file from your new Matie<input type="file" accept="application/json,.json" data-destination-file required disabled /></label>
+    <p class="personal-caption" data-file-target>On the new Playground, open Data & portability → Restore to get this file.</p>
+   </div>
    <label>Old private data<select name="retention"><option value="retain">Keep a read-only backup</option><option value="delete">Delete after verified restoration</option></select></label>
-   <label class="personal-check"><input type="checkbox" name="includeHistory" />Include private conversations</label>
-   <p class="personal-caption">Deleting the old private copy also removes its conversations. Include them if you want to keep them.</p>
-   <button disabled={!writable}>Copy move request for Codex</button>
-   <details><summary>Move using files</summary><p>Starting pauses edits here. You can cancel before releasing the old copy.</p>
-    <label>Destination file from your empty new Matie<input type="file" accept="application/json,.json" data-destination-file /></label>
-    <button type="button" disabled={!writable} data-prepare-transfer>Prepare transfer file</button>
-   </details>
+   <label class="personal-check"><input type="checkbox" name="includeHistory" />{hosted ? "Include private conversations" : "Include private conversations and saved restaurants"}</label>
+   <p class="personal-caption" data-delete-warning hidden>Deleting this copy also removes its {hosted ? "conversations" : "conversations and saved restaurants"}. Include them to keep them.</p>
+   <button type="submit" data-copy-move>Copy move request for Codex</button>
+   <p class="personal-caption" data-move-pause hidden>Preparing the file pauses edits here. You can cancel before you release this copy.</p>
+   <button type="submit" data-prepare-transfer hidden disabled>Prepare transfer file</button>
   </form>
   <label hidden data-copy-fallback>Move request<textarea readonly rows="5"></textarea></label>
- </section>
- {transfers.filter(transfer => transfer.direction === "outbound" && transfer.state === "prepared").map(transfer => <div class="personal-notice"><strong>Move waiting to finish</strong><p>{transfer.destination}</p><button type="button" data-resume-transfer={transfer.id}>Download transfer file again</button>
-  <label>Restore receipt from the new Matie<input type="file" accept="application/json,.json" data-release-source /></label>
-  <button type="button" data-cancel-transfer={transfer.id}>Cancel move and keep using this Matie</button></div>)}
- {transfers.filter(transfer => transfer.direction === "outbound" && transfer.state === "released").map(transfer => <div class="personal-notice"><strong>Move released</strong><p>Continue at {transfer.destination}. This copy remains read-only.</p><button type="button" data-download-release data-receipt={JSON.stringify({ transferId: transfer.id, digest: transfer.digest, destination: transfer.destination })}>Download release file again</button></div>)}
+ </section>}
+ {outbound.map(transfer => transfer.state === "prepared" ?
+  <section class="personal-data-section">
+   <h2>Move waiting to finish</h2>
+   <p>Edits are paused. Restore the transfer file at <strong>{transfer.destination}</strong>, verify the copy, then bring its receipt here.</p>
+   <label>Restore receipt from the new Matie<input type="file" accept="application/json,.json" data-release-source /></label>
+   <button type="button" data-resume-transfer={transfer.id}>Download transfer file again</button>
+   <button type="button" data-cancel-transfer={transfer.id}>Cancel move and keep using this Matie</button>
+  </section> :
+  <section class="personal-data-section">
+   <h2>Move released</h2>
+   <p>Open the release file at <strong>{transfer.destination}</strong> to finish. This copy is read-only.</p>
+   <button type="button" data-download-release data-receipt={JSON.stringify({ transferId: transfer.id, digest: transfer.digest, destination: transfer.destination })}>Download release file again</button>
+  </section>)}
+ </div>}
  <p role="status" data-data-status></p>
 </matie-personal-data>
 <script>import "./data-portability-controller.ts";</script>

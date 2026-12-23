@@ -1,0 +1,671 @@
+/* The scene stays in place while the owner works on a single task. */
+.personal-game-panel:is(
+  [data-panel-kind="world"],
+  [data-panel-kind="character"],
+  [data-panel-kind="data"],
+  [data-panel-kind="connections"]
+) {
+  width: min(574px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+}
+.personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
+  max-height: calc(100dvh - 48px);
+  height: auto;
+  padding: 0 28px 28px;
+  scrollbar-gutter: auto;
+}
+.personal-game-panel:has(.settings-sheet) .personal-game-panel__close {
+  top: 15px;
+  right: 16px;
+  background: var(--surface-soft);
+  width: 38px;
+  height: 38px;
+}
+.personal-game-panel .personal-game-panel__close:hover {
+  background: var(--surface-lavender);
+  color: var(--purple-ink);
+}
+.personal-game-panel::backdrop {
+  background: rgb(36 26 47 / 0.31);
+}
+.settings-sheet {
+  display: block;
+  min-width: 0;
+  color: var(--ink);
+  line-height: 1.46;
+  overflow-wrap: anywhere;
+}
+.settings-sheet > .settings-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding-right: 40px;
+  background: var(--surface);
+  margin-bottom: 12px;
+}
+.personal-game-panel .settings-title {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.settings-title > span {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-lavender);
+  color: var(--purple-ink);
+}
+.settings-sheet .settings-title h1 {
+  font: 700 23px/1.15 var(--sans);
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.settings-sheet h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 680;
+}
+.settings-sheet :is(p, .personal-caption) {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--ink-soft);
+}
+.settings-sheet :is(button, a) {
+  transition:
+    color 0.15s,
+    background-color 0.15s,
+    border-color 0.15s;
+}
+.settings-sheet button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  font: 600 14px/1.25 var(--sans);
+  padding: 9px 16px;
+}
+.settings-sheet button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 22px;
+  background: var(--surface-soft);
+  border-radius: 15px;
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs > :is(a, button) {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-radius: 11px;
+  font: 600 14px/1.2 var(--sans);
+  text-decoration: none;
+  padding: 7px 11px;
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs > :is([aria-current="page"], [aria-pressed="true"]) {
+  color: var(--purple-ink);
+  background: var(--surface);
+  box-shadow: 0 1px 4px #291d5321;
+}
+@media (hover: hover) {
+  :is(.settings-sheet, .personal-chat-switcher) .settings-tabs > :is(button, a):hover {
+    color: var(--purple-ink);
+    background: var(--surface-lavender);
+  }
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs--small {
+  padding: 0;
+  background: none;
+  gap: 8px;
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs--small > button {
+  flex: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+:is(.settings-sheet, .personal-chat-switcher) .settings-tabs--small > button[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--surface-lavender);
+  border-color: transparent;
+}
+.settings-sheet
+  :is(
+    .settings-fields,
+    .personal-form,
+    .personal-form fieldset,
+    .personal-data-section,
+    .personal-data-section form,
+    .personal-maintenance-connections,
+    matie-game-media-settings
+  ) {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.settings-sheet label {
+  display: grid;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+}
+.settings-sheet :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+  box-sizing: border-box;
+  border-radius: 12px;
+  padding: 11px 13px;
+  font: 400 16px/1.4 var(--sans);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.settings-sheet :is(input, textarea, select):focus-visible {
+  outline: 3px solid var(--surface-lavender);
+  border-color: var(--purple);
+}
+.settings-sheet .personal-check,
+.settings-sheet label:has(> input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 500;
+  min-height: 42px;
+}
+.settings-sheet :is([type="radio"], [type="checkbox"]) {
+  margin: 0;
+  flex: none;
+}
+.settings-sheet .settings-switch:has(input) {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 600;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.settings-switch input[role="switch"] {
+  appearance: none;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  background: var(--line-strong);
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.settings-switch input[role="switch"]::after {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #0002;
+}
+.settings-switch input[role="switch"]:checked {
+  background: var(--purple-ink);
+}
+.settings-switch input[role="switch"]:checked::after {
+  transform: translateX(18px);
+}
+.settings-sheet .settings-switch + .personal-caption {
+  margin-top: -12px;
+}
+.settings-sheet .settings-identity {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.settings-sheet .settings-look {
+  position: relative;
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.settings-sheet .personal-avatar-preview {
+  padding: 7px;
+  width: 100px;
+  height: 100px;
+  background: var(--surface-warm);
+  border: 1px solid #d9ba9440;
+  border-radius: 26px;
+}
+.settings-sheet .settings-look::after {
+  content: "+";
+  position: absolute;
+  bottom: -3px;
+  right: -3px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+  font: 600 20px/23px var(--sans);
+  background: var(--purple-ink);
+  color: white;
+}
+.settings-sheet .personal-avatar-preview .matie-mascot {
+  width: 86px !important;
+  height: 86px !important;
+}
+.settings-sheet .personal-choices {
+  gap: 9px;
+  grid-template-columns: 1fr;
+}
+.settings-sheet .personal-choices label {
+  grid-template-columns: 20px 1fr;
+  padding: 13px;
+  gap: 3px 11px;
+}
+.settings-sheet .personal-choices label:has(:checked) {
+  border-color: var(--purple);
+  background: var(--surface-lavender);
+}
+.settings-sheet .personal-choices input {
+  grid-row: span 2;
+}
+.settings-sheet .personal-choices span {
+  line-height: 1.4;
+}
+.settings-sheet .settings-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin: 2px 0 0;
+}
+.settings-sheet .settings-footer button:first-child,
+.settings-sheet [data-download-backup],
+.settings-sheet [data-move-form] > button[type="submit"],
+.settings-sheet [data-approve-pair] {
+  background: var(--purple-ink);
+  color: #fff;
+  border-color: transparent;
+  padding-inline: 20px;
+}
+.settings-sheet .settings-footer button:first-child:hover,
+.settings-sheet [data-download-backup]:hover {
+  background: var(--tomato-deep);
+}
+.settings-sheet [role="status"]:empty,
+.settings-sheet [role="alert"]:empty {
+  display: none;
+}
+.settings-sheet [role="status"]:not(:empty) {
+  font-size: 14px;
+  font-weight: 550;
+  color: var(--teal);
+}
+.settings-sheet .personal-error,
+.settings-sheet [role="alert"]:not(:empty) {
+  color: #943324;
+  background: #fff1ed;
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+.settings-sheet .settings-more {
+  border-top: 1px solid var(--line);
+}
+.settings-sheet .settings-more summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  font: 600 15px/1.3 var(--sans);
+  color: var(--ink);
+  min-height: 42px;
+  padding: 10px 0;
+  list-style: none;
+}
+.settings-sheet .settings-more summary::-webkit-details-marker {
+  display: none;
+}
+.settings-sheet .settings-more summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-right: 1.8px solid;
+  border-bottom: 1.8px solid;
+  transform: rotate(45deg);
+}
+.settings-sheet .settings-more[open] > summary::after {
+  transform: rotate(225deg);
+}
+.settings-sheet .settings-more[open] > :not(summary) {
+  margin: 6px 0 12px;
+}
+.settings-sheet .personal-pet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings-sheet .personal-pet h2 {
+  display: none;
+}
+.settings-method {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.settings-method label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  border-radius: 12px;
+  padding: 12px;
+  min-height: 50px;
+  border: 1px solid var(--line-strong);
+  cursor: pointer;
+}
+.settings-method label:has(:checked) {
+  color: var(--purple-ink);
+  background: var(--surface-lavender);
+  border-color: var(--purple);
+}
+.settings-method label:focus-within {
+  outline: 3px solid var(--surface-lavender);
+}
+.settings-method input {
+  position: absolute;
+  opacity: 0;
+}
+.settings-method label svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+}
+.settings-sheet .settings-key,
+.settings-sheet .settings-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+.settings-key strong::before {
+  display: inline-block;
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: #3a947c;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+.settings-key [data-key="missing"]::before {
+  background: #d98e32;
+}
+.settings-sheet :is(.settings-row, .settings-key) button {
+  color: var(--purple-ink);
+  background: none;
+  min-height: 36px;
+  padding: 4px;
+  border: 0;
+}
+.settings-model-id {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+.settings-model-id label {
+  flex: 1;
+}
+.settings-sheet pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--surface-soft);
+  padding: 12px;
+  font-size: 12px;
+}
+.settings-sheet matie-runner-connections {
+  display: block;
+  margin-top: 20px;
+}
+.settings-sheet matie-runner-connections .settings-more {
+  margin-block: 10px;
+}
+.settings-sheet matie-runner-connections :is([data-runner-status], [data-pair-description]) {
+  padding-block: 8px;
+}
+.settings-sheet .personal-maintenance-key {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.settings-sheet [data-data-status]:not(:empty) {
+  margin-top: 16px;
+}
+.settings-sheet [data-task-content] .personal-notice {
+  margin: 12px 0;
+  display: grid;
+  gap: 10px;
+}
+.settings-sheet [data-task-content] input[type="file"] {
+  padding: 8px;
+  font-size: 14px;
+}
+.settings-sheet [data-task-content] input::file-selector-button {
+  font: inherit;
+  padding: 6px 12px;
+  border: none;
+  color: var(--purple-ink);
+  background: var(--surface-lavender);
+  border-radius: 10px;
+  margin-right: 10px;
+}
+.settings-sheet .personal-data-section {
+  overflow-wrap: anywhere;
+}
+.settings-sheet .personal-data-section input[type="file"] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.settings-sheet [data-move-form] .settings-method label {
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px;
+}
+.settings-sheet [data-transfer-unavailable] button {
+  margin-top: 10px;
+}
+.settings-sheet [hidden] {
+  display: none !important;
+}
+.personal-game-menu nav {
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 600px) {
+  .personal-game-panel:has(.settings-sheet),
+  .personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
+    max-height: calc(100dvh - 24px);
+  }
+  .personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
+    padding: 0 18px 22px;
+  }
+  .settings-sheet .settings-title {
+    min-height: 68px;
+    padding-right: 34px;
+    gap: 9px;
+  }
+  .settings-sheet .settings-title h1 {
+    font-size: 20px;
+  }
+  :is(.settings-sheet, .personal-chat-switcher) .settings-tabs {
+    gap: 2px;
+    margin-bottom: 18px;
+  }
+  :is(.settings-sheet, .personal-chat-switcher) .settings-tabs > :is(a, button) {
+    font-size: 13px;
+    padding: 7px 6px;
+  }
+  .settings-sheet .settings-identity {
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 13px;
+  }
+  .settings-sheet .personal-avatar-preview {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+  }
+  .settings-sheet .personal-avatar-preview .matie-mascot {
+    width: 70px !important;
+    height: 70px !important;
+  }
+  .settings-sheet :is(.settings-row, .settings-key) button {
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .settings-sheet .settings-title h1 {
+    font-size: 18px;
+  }
+  :is(.settings-sheet, .personal-chat-switcher) .settings-tabs > :is(a, button) {
+    font-size: 12px;
+    padding: 6px 4px;
+  }
+}
+
+.settings-sheet .model-picker {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-soft);
+}
+.model-picker ul {
+  display: grid;
+  gap: 3px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  max-height: min(218px, 28dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.model-picker li {
+  min-width: 0;
+}
+.settings-sheet .model-picker button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-weight: 550;
+  border: 0;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  background: var(--surface);
+}
+.settings-sheet .model-picker button:is(:hover, [aria-pressed="true"]) {
+  background: var(--surface-lavender);
+  color: var(--purple-ink);
+}
+.settings-sheet [data-settings-status]:empty,
+.settings-sheet [data-runner-status]:empty {
+  display: none;
+}
+.settings-sheet [data-settings-status]:not(:empty) {
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.settings-sheet .settings-model [data-test-note] {
+  font-size: 13px;
+}
+
+.settings-sheet .personal-maintenance-connections {
+  display: block;
+}
+.settings-sheet .personal-maintenance-connections .personal-form {
+  margin-top: 14px;
+}
+.settings-sheet .personal-maintenance-connections .settings-more {
+  margin-top: 12px;
+}
+.settings-sheet .personal-maintenance-key > div {
+  min-width: 0;
+  flex: 1 1 135px;
+  overflow-wrap: anywhere;
+}
+.settings-sheet .settings-grants {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.settings-sheet .settings-grants li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-block: 8px;
+}
+.settings-sheet [data-new-key]:not([hidden]) {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] > .taste-field-shortcuts {
+  display: none;
+}
+:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] .taste-inline-field {
+  padding: 16px 0;
+}
+:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] .taste-inline-field header {
+  min-height: 24px;
+  margin-bottom: 6px;
+}
+:is(.playground-owner-window, .personal-game-panel) .taste-field-shortcuts {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:is(.playground-owner-window, .personal-game-panel) .taste-inline-field {
+  scroll-margin-top: 135px;
+}
+
+.settings-sheet .settings-back-to-chat {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  margin-top: 10px;
+  color: var(--purple-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.settings-sheet .settings-back-to-chat:not([hidden]) + .settings-title {
+  padding-top: 0;
+  min-height: 54px;
+}

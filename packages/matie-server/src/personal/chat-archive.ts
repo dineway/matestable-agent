@@ -1,3 +1,5 @@
+import { listSavedVenues, savedVenuesAvailable } from "./saved-venues.js";
+import { chatPreferencesAvailable } from "./chat-preferences.js";
 import { personalBranchesAvailable } from "../chat/branches.js";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import type { PersonalChat } from "@matestable/matie-contracts/chat";
@@ -18,7 +20,11 @@ export async function readPortableChats(db: PersonalDatabase, origin: string): P
  const branches = branchSchema ? await db.all({ sql: `SELECT chat_id AS chat,record_key AS id,table_name AS kind,
    json_extract(payload_json,'$.value') AS target,coalesce(json_extract(payload_json,'$.position'),0) AS position FROM matie_personal_branches
    WHERE table_name IN ('branch_member','branch_hidden') ORDER BY chat_id,table_name,record_key LIMIT 10001` }) : [];
- return portableChatHistorySchema.parse({ chats, ...(branches.length ? {branches} : {}), turns: rows.map(turn => {
+ const preferences = await chatPreferencesAvailable(db) ? await db.all({
+  sql: "SELECT chat_id,pinned_at,archived_at FROM matie_personal_chat_preferences WHERE pinned_at IS NOT NULL OR archived_at IS NOT NULL ORDER BY chat_id",
+ }) : [];
+ const savedVenues = await savedVenuesAvailable(db) ? await listSavedVenues(db) : [];
+ return portableChatHistorySchema.parse({ chats, ...(savedVenues.length ? {savedVenues} : {}), ...(preferences.length ? {preferences} : {}), ...(branches.length ? {branches} : {}), turns: rows.map(turn => {
 		const { importedFrom, ...visible } = visibleTurn(turn, true, now);
 		return { ...visible, sourceOrigin: importedFrom ?? origin, contextHash: turn.taste_hash };
 	}) });

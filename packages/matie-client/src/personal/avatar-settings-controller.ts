@@ -1,6 +1,6 @@
 import type { PersonalSettings } from "@matestable/matie-contracts/personal";
 import type { PersonalAvatarView } from "../avatar/picker.js";
-import { MatieAvatarPicker } from "../avatar/avatar-picker-controller.js";
+import type { MatieAvatarPicker } from "../avatar/avatar-picker-controller.js";
 import { browserClient, readData, showError } from "../browser/environment.js";
 
 class MatiePersonalAvatar extends HTMLElement {

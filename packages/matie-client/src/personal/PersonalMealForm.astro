@@ -1,21 +1,19 @@
 ---
 import type { MatieClient } from "../http.ts";
-import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import { fallbackCities } from "@matestable/matie-contracts/onboarding";
 import { initialGoal, initialConstraint } from "./meal-form.ts";
 import MealGoal from "./MealGoal.astro";
 import MealConstraint from "./MealConstraint.astro";
 interface Props { client: MatieClient; chatId: string; closeHref: string; writable: boolean }
-const { client, chatId, closeHref, writable } = Astro.props;
-let cities: Array<{ id: string; name: string; country: string }> = [], error = "";
-try { cities = (await client.request<{ cities: typeof cities }>("meal/cities")).cities; } catch (reason) { error = errorMessage(reason); }
+const { chatId, closeHref, writable } = Astro.props;
 ---
 <matie-meal-form data-chat-id={chatId}>
  <form class="personal-meal-form">
   <div class="personal-panel-heading"><div><h2>A restaurant for this meal</h2><p>Describe what the meal should help you do. Your saved Taste boundaries are included.</p></div><a href={closeHref}>Close</a></div>
-  <div class="personal-error" role="alert" data-meal-error hidden={!error}><p>{error}</p></div>
-  {!cities.length && <a href={Astro.url.pathname + Astro.url.search}>Retry restaurant connection</a>}
+  <div class="personal-error" role="alert" data-meal-error hidden><p></p></div>
+  <small role="status" data-city-note hidden>Using the saved city list. Try again when online.</small>
   <fieldset disabled={!writable}>
-   <div class="personal-meal-grid"><label>City<select name="city"><option value="">Choose a city</option>{cities.map(city => <option value={city.id}>{city.name}, {city.country}</option>)}</select></label>
+   <div class="personal-meal-grid"><label>City<select name="city"><option value="">Choose a city</option>{fallbackCities.map(city => <option value={city.id}>{city.name}, {city.country}</option>)}</select></label>
     <label>Restaurant, cuisine or neighbourhood<input name="query" maxlength="120" placeholder="For example, ramen or Surry Hills" /></label>
    </div>
    <div data-goals><MealGoal goal={initialGoal} /></div>
@@ -34,7 +32,7 @@ try { cities = (await client.request<{ cities: typeof cities }>("meal/cities")).
     <button type="button" data-add-constraint>Add a requirement</button>
    </details>
    <label>Answer language<select name="language"><option value="en">English</option><option value="zh">中文</option></select></label>
-   <button disabled={!cities.length}>Compare restaurants</button>
+   <button>Compare restaurants</button>
   </fieldset>
  </form>
 </matie-meal-form>

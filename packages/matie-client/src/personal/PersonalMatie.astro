@@ -40,7 +40,7 @@ try {
  }
 } catch (reason) { error = errorMessage(reason); state = undefined; showcase = undefined; }
 environment.draftScope = state?.draftScope ?? ""; environment.writable = state?.writable ?? false;
-const builtInPanels = state && view === "playground" && !Astro.url.searchParams.has("worldSettings")
+const builtInPanels = state && !panelOnly
  && !["playground", "chat", "taste", "settings", "data"].some(slot => Astro.slots.has(slot));
 const labels = { playground: "Playground", chat: "Chat", taste: "Taste", character: "Character", connections: "Connections & models", data: "Data & portability" };
 const returnHref = personalHref(environment, "playground") + (view === "taste" ? "#matie-game-taste" : view === "chat" ? "#matie-game-chat" : "#matie-game-settings");
@@ -59,9 +59,9 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
   </div>}
   {showcase && <><slot name="showcase"><PersonalPublicPlayground state={showcase} {client} {environment} /></slot><a class="personal-owner-entry" href={environment.signInHref} target="_top">Owner sign in</a></>}
   {state && <>
-   {!panelOnly && <slot name="playground"><PersonalPlayground {state} {client} {environment} {capabilities} showSetup={view === "playground"} /></slot>}
+   {!panelOnly && <slot name="playground"><PersonalPlayground {state} {client} {environment} {capabilities} showSetup={true} /></slot>}
    {view !== "playground" && <PersonalGamePanel title={labels[view]} {returnHref} kind={view}>
-    {!state.writable && <div class="personal-readonly" role="status">Taste memory is read-only in this copy. Your local world can keep travelling. <a href={personalHref(environment, "data")}>Review its home</a></div>}
+    {!state.writable && view !== "data" && <div class="personal-readonly" role="status">Taste memory is read-only in this copy. Your local world can keep travelling. <a href={personalHref(environment, "data")}>Review its home</a></div>}
     {view === "taste" && <slot name="taste"><PersonalTaste {state} {client} {environment} {cabinet} /></slot>}
     {view === "chat" && <slot name="chat"><PersonalChat {state} {client} {environment} /></slot>}
     {(view === "character" || view === "connections") && <slot name="settings"><PersonalSettings {state} {client} {environment} mode={view} tab={Astro.url.searchParams.get("tab") ?? undefined} /></slot>}
@@ -85,10 +85,18 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
    if (this.hasAttribute("data-native-panels")) installWorkspacePanels(this, signal);
    this.addEventListener("matie:character-saved", event => {
     const character = (event as CustomEvent<PersonalSettings["character"]>).detail;
+    const currentName = this.querySelector(".matie-nameplate [data-character-name]")?.textContent;
+    const currentImage = this.querySelector("[data-personal-character-image] [data-matie-avatar] img")?.getAttribute("src");
+    if (currentName === character.name && currentImage === character.avatar.src) return;
     this.querySelector(".personal-world")?.setAttribute("aria-label", character.name + "'s Playground");
+    this.querySelector("[data-swing-pet]")?.setAttribute("aria-label","Swing "+character.name);
     this.querySelector<MatieTravelPlayground>("matie-travel-playground")?.refreshCharacter();
     for (const name of this.querySelectorAll<HTMLElement>("[data-character-name]")) updateCharacterName(name, character.name);
     for (const avatar of this.querySelectorAll("[data-personal-character-image] [data-matie-avatar]")) {
+     if (avatar.querySelector("img")?.getAttribute("src") === character.avatar.src) {
+      avatar.setAttribute("aria-label", character.name + ", Taste Agent");
+      continue;
+     }
      const fresh = createMatieAvatar(character.avatar);
      fresh.style.removeProperty("width"); fresh.style.removeProperty("height");
      fresh.removeAttribute("aria-hidden"); fresh.setAttribute("role", "img"); fresh.setAttribute("aria-label", `${character.name}, Taste Agent`);

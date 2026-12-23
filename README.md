@@ -63,16 +63,16 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-Both Playground starters pin client 0.3.6, server 0.3.2 and contracts 0.3.0 from npm. Their
-[release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
-records the verified download URLs and integrity checks. The chat workflow
-uses the Skills directly and needs no package installation.
+Both Playground starters on this branch use the bundled client 0.4.6, server 0.4.4 and contracts 0.4.4.
+Run `npm ci` in the prepared starter with its lockfile and `vendor/` directory.
+The [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
+records exact versions, hashes and publication status. These local builds
+are not registry releases. The conversation uses the Skills directly.
 
-For a custom Playground deployment, run this in the site project.
-
-```sh
-npm install --save-exact @matestable/matie-contracts@0.3.0 @matestable/matie-client-sdk@0.3.6 @matestable/matie-server-sdk@0.3.2
-```
+For an existing Site, follow the [upgrade guide](packages/matie-client/docs/upgrades.md)
+and preserve its storage and access settings. Independent sites need three
+additional database migrations. The connected starter uses Mate’s Table
+for account settings, private chat and Taste.
 
 | npm | Source and usage |
 | --- | --- |

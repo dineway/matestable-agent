@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-client-sdk",
-  "version": "0.3.11",
+  "version": "0.4.6",
   "description": "Native Astro components and typed HTTP clients for Matie Taste Agents",
   "license": "MIT",
   "type": "module",
@@ -95,6 +95,11 @@
       "import": "./scripts/prepare-upgrade.mjs"
     },
     "./fonts.css": "./dist/styles/fonts.css",
+    "./browser/owner-panels": {
+      "types": "./dist/browser/owner-panels.d.ts",
+      "import": "./dist/browser/owner-panels.js"
+    },
+    "./owner-settings.css": "./dist/personal/settings.css",
     "./travel.css": "./dist/styles/travel.css",
     "./components/IdentityIcon.astro": "./src/IdentityIcon.astro",
     "./components/MatieMascot.astro": "./src/avatar/MatieMascot.astro",
@@ -207,6 +212,7 @@
     "./src/playground/garden.ts",
     "./src/playground/flower-garden.ts",
     "./dist/**/*-controller.js",
+    "./dist/browser/owner-panels.js",
     "./dist/onboarding/controller.js",
     "./dist/onboarding/agent-preview.js",
     "./dist/playground/garden.js",

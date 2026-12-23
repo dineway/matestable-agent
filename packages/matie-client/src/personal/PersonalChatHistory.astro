@@ -9,6 +9,7 @@ const { client, environment } = Astro.props;
 const query = Astro.url.searchParams.get("search") ?? "", chatId = Astro.url.searchParams.get("searchChat") ?? "";
 const before = Astro.url.searchParams.get("searchBefore");
 let result: ChatSearchResult | undefined, error = "";
+const titles = query && !chatId ? client.request<{chats:{ id:string; title:string }[]}>("chat?title="+encodeURIComponent(query)).then(data=>data.chats.filter(chat=>chat.title.toLowerCase().includes(query.toLowerCase()))).catch(()=>[]) : [];
 if (query) {
  const params = new URLSearchParams({ query, ...(chatId ? { chatId } : {}), ...(before ? { before } : {}) });
  try { result = await client.request<ChatSearchResult>(`chat/search?${params}`); } catch (reason) { error = errorMessage(reason); }
@@ -25,6 +26,7 @@ if (query) {
  </form>
  {chatId && <p>Searching one conversation. <a href={personalHref(environment, "chat", { search: query })}>Search all conversations</a></p>}
  {error && <p class="personal-error" role="alert">{error}</p>}
+ {(await titles).map(chat=><a class="personal-chat-hit" href={personalHref(environment,"chat",{chat:chat.id})}>{chat.title}</a>)}
  <ChatSearchResults {result} sourceHref={hit => `${personalHref(environment, "chat", { chat: hit.chatId, before: String(hit.sequence + 1) })}#turn-${hit.turnId}`}
   moreHref={result?.before ? personalHref(environment, "chat", { search: query, ...(chatId ? { searchChat: chatId } : {}), searchBefore: String(result.before) }) : undefined}
   emptyMessage="No matching messages in conversations started here." />

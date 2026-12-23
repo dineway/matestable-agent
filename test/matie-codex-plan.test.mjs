@@ -41,7 +41,7 @@ async function fixture() {
    const body = JSON.parse(init.body); assert.deepEqual(Object.keys(body).sort(), ["input", "instructions", "model", "store", "stream"]);
    assert.equal(body.model, "owner-selected-model"); assert.equal(body.store, false); assert.equal(body.stream, true);
    assert.equal(body.instructions, "Use only the supplied culinary context.");
-   assert.deepEqual(body.input, [{ role: "user", content: "Balance sourness and richness." }]);
+   assert.deepEqual(body.input, controls.expectedInput ?? [{ role: "user", content: "Balance sourness and richness." }]);
    const events = [{ type: "response.output_text.delta", delta: "A balanced fixture answer." }];
    if (controls.stream === "complete") events.push({ type: "response.completed", response: { status: "completed" } });
    if (controls.stream === "limit") events.push({ type: "response.failed", response: { error: { code: "subscription_sharing_usage_limit_exceeded" } } });
@@ -77,6 +77,22 @@ test("loopback sign-in validates PKCE and identity, persists privately and perfo
   const reopened = await LocalChatGPTPlan.open({ directory: f.directory, fetch: f.fetcher });
   assert.equal((await reopened.status()).activeProfileId, connected.activeProfileId);
  } finally { await f.close(); }
+});
+
+test("the local plan transmits only explicitly attached user file data", async () => {
+ const f=await fixture();
+ try {
+  await f.signIn();
+  const data=Buffer.from("%PDF-1.4\nfixture\n%%EOF").toString("base64");
+  const attachments=[{id:crypto.randomUUID(),mime:"application/pdf",name:"Menu.pdf",size:Buffer.from(data,"base64").length,data}];
+  f.controls.expectedInput=[{role:"user",content:[{type:"input_text",text:"Read the menu."},{type:"input_file",filename:"Menu.pdf",file_data:"data:application/pdf;base64,"+data}]}];
+  let result="";
+  const run=f.runtime.model("owner-selected-model");
+  for await (const text of run({instructions:"Use only the supplied culinary context.",messages:[{role:"user",content:"Read the menu.",attachments}]},new AbortController().signal)) result+=text;
+  assert.equal(result,"A balanced fixture answer.");
+  const invalid=run({instructions:"No file on assistant turns.",messages:[{role:"assistant",content:"Reply",attachments}]},new AbortController().signal);
+  await assert.rejects(invalid.next(),{code:"MATIE_PLAN_CONTEXT_INVALID"});
+ }finally{await f.close();}
 });
 
 test("declined permission and invalid identity cannot silently enable plan usage or replace another account", async () => {

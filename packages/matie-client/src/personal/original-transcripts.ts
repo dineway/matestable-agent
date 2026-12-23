@@ -7,9 +7,10 @@ export interface OriginalTranscriptPage {
  list?: { conversations: Array<{ id: string; title: string; source_origin: string; archived_at: string | null }>; nextOffset: number | null };
  detail?: { conversation: OriginalTranscript; files: Array<Omit<TranscriptAttachment, "data">>; nextOffset: number | null; totalMessages: number };
 }
-export async function loadOriginalTranscripts(client: MatieClient, url: URL): Promise<OriginalTranscriptPage> {
+export async function loadOriginalTranscripts(client: MatieClient, url: URL, messagesOnly = false): Promise<OriginalTranscriptPage> {
  const page: OriginalTranscriptPage = { id: url.searchParams.get("transcript") ?? "", query: url.searchParams.get("search") ?? url.searchParams.get("originalSearch") ?? "",
   offset: Math.max(0, Number(url.searchParams.get("originalOffset")) || 0), available: false, error: "" };
+ if (messagesOnly) return page;
  try {
   page.available = (await client.request<{ capabilities: string[] }>("capabilities")).capabilities.includes("original-transcripts");
   if (page.available) {

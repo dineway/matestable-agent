@@ -17,7 +17,7 @@ const runnerId = "01234567-0123-4567-8901-012345678901";
 const codex = query.has("codex"), online = query.get("online") === "1";
 const environment = { apiBase: "/owner-api", homeHref: "/personal/", signInHref: "/login", signInLabel: "Sign in", signOutHref: "/logout", writable: !query.has("readonly"), draftScope: query.get("owner") ?? "native-personal-owner" };
 const state: PersonalState = { owner: true, writable: environment.writable, revision: 1, custodyVersion: 1, draftScope: environment.draftScope,
- cabinets: [], memories: [], publicTaste: emptyPublicTaste(), publicEdits: {}, modelKeyAvailable: !codex,
+ cabinets: [], memories: [], publicTaste: emptyPublicTaste(), publicEdits: {}, modelKeyAvailable: !codex && !query.has("missingKey"), modelKeyMatches: !query.has("mismatch"),
  settings: { version: 1, character: defaultPersonalCharacter, model: { ...defaultPersonalModel, ...(codex ? { mode: "codex" as const, runnerId, model: "fixture-model" } : {}) }, showcase: false } };
 const turns: ChatTurn[] = JSON.parse(query.get("turns") ?? "[]");
 const last = turns.at(-1), chatId = last?.chat_id ?? query.get("chat") ?? "";
@@ -30,17 +30,18 @@ const client = createMatieClient({ baseUrl: "/owner-api", fetch: async input => 
  if (path === "chat/originals") return Response.json(url.searchParams.has("id") ? { conversation: { id: "original-chat", title: "Original food notes", sourceOrigin: "https://old.example", archivedAt: "2026-11-08T00:00:00.000Z", pinned: false, messages: [{ id: "greeting", role: "assistant", text: "Welcome to your food notes.", createdAt: "2026-11-08T00:00:00.000Z", state: "complete", label: null, citations: [], attachments: [], evidence: [] }, { id: "recipe", role: "user", text: "My recipe <script>untrusted</script>", createdAt: "2026-11-08T00:00:00.000Z", state: "complete", label: null, citations: [], attachments: ["original-file"], evidence: [] }] }, files: [{ id: "original-file", name: "Recipe.pdf" }], totalMessages: 2, nextOffset: null } : { conversations: [{ id: "original-chat", title: "Original food notes", source_origin: "https://old.example", archived_at: "2026-11-08T00:00:00.000Z" }], nextOffset: null });
  if (path === "chat/search") return Response.json({ query: "broth", before: null, scanned: 1, hits: [{ chatId: "saved-chat", turnId: "saved-turn", sequence: 4, title: "A broth question", createdAt: "2026-11-07T00:00:00.000Z", status: "completed", matches: [{ role: "assistant", before: "Try ", match: "broth", after: "<script>untrusted</script>" }] }] });
  if (path === "chat/context") return Response.json({ state: "ready", cursor: { sequence: 2, role: "assistant", offset: 4, complete: true }, remainingTurns: 0, retiredTurns: 3, error: null, entries: [{ text: "The user asked about broth.", sources: [{ sourceId: "saved-turn/user/0/5", quote: "broth" }] }] });
- if (path === "chat") return Response.json(url.searchParams.has("id") ? { chat, turns, before: null } : { chats: chatId ? [chat] : [] });
- if (path === "codex/status") return Response.json({ pairs: [], connections: [{ id: runnerId, label: "My computer", profileLabel: "My account", online, available: online, revoked: false, models: [{ id: "fixture-model", name: "Fixture model" }] }] });
+ if (path === "chat") return Response.json(url.searchParams.has("id") ? { chat, turns, before: null } : { chats: chatId ? [chat] : [], backgroundChat:query.has("queue") });
+ if (path === "codex/status") return Response.json({ pairs: [], connections: [{ id: runnerId, label: "My computer", profileLabel: "My account", online, available: online, revoked: query.has("revoked"), models: [{ id: "fixture-model", name: "Fixture model" }] }] });
  if (path === "avatars") return Response.json([]);
  if (path === "avatar") return Response.json({ version: state.settings.version, character: state.settings.character.avatar, personal: state.settings, creation: null });
- if (path === "capabilities") return Response.json({ capabilities: ["codex-runner", ...(query.has("transcript") || query.has("emptyOriginals") ? ["original-transcripts"] : []), ...(query.has("avatars") ? ["avatars", "codex-pet"] : [])] });
+ if (path === "capabilities") return Response.json({ capabilities: ["codex-runner", "model-checks", ...(query.has("transcript") || query.has("emptyOriginals") ? ["original-transcripts"] : []), ...(query.has("avatars") ? ["avatars", "codex-pet"] : [])] });
  if (path === "taste/connections") return Response.json({ connections: query.has("dismissed") ? [] : [{ id: "a".repeat(64), kind: "tension", text: "Different meal conditions may explain these judgments.", evidence: [{ id: "first", version: 1, quote: "Clear broth for lunch" }, { id: "second", version: 1, quote: "Rich broth in winter" }], createdAt: "2026-11-08T00:00:00.000Z" }], reviewed: 2, total: 2, totalConnections: query.has("dismissed") ? 0 : 1, nextOffset: null });
  if (path === "maintenance/keys") return Response.json({ keys: [] });
  if (path === "maintenance/status") return Response.json({ task: "public-taste", state: status, processed: status === "current" ? 2 : 0, total: 2, updatedAt: "2026-11-07T00:00:00.000Z", error: status === "needs-attention" ? { code: "MATIE_MODEL_KEY_REQUIRED", message: "Connect your model, then retry. Your notes are saved." } : null });
  if (path === "meal/cities") return Response.json({ cities: [{ id: "sydney", name: "Sydney", country: "Australia" }] });
  if (path === "status") return Response.json({ initialized: true, owner: true, signedIn: true, setupAvailable: false });
- if (path === "transfer/status") return Response.json({ transfers: JSON.parse(query.get("transfers") ?? "[]") });
+ if (path === "transfer/status" && query.has("unavailable")) return Response.json({ error:"TEMPORARY", message:"Transfer status unavailable." }, { status:503 });
+ if (path === "transfer/status") return Response.json({ canReceive: !query.has("occupied"), transfers: JSON.parse(query.get("transfers") ?? "[]") });
  if (path === "state") return Response.json(state);
  throw new Error(`Unexpected native personal fixture request: ${path}`);
 } });

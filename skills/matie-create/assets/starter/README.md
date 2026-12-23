@@ -62,11 +62,19 @@ Older instances must rename their former `MATIE_MODEL_API_KEY` and
 their values and keep local keys in the ignored `.dev.vars` file.
 Codex subscription access uses an explicitly paired local runner with no automatic
 API-key fallback. The runner must be online to complete its queued model work.
+In **Connections & models → Chat model**, choose **API key** or **Local plan**.
+Save a model and select **Test connection** to send a short request. This may
+use credits or plan allowance. No secret is required in the browser form.
+
+Upgrading an existing independent starter to 0.4 adds migrations
+`0025_chat_preferences.sql`, `0026_chat_uploads.sql` and `0027_saved_venues.sql`. Keep its existing
+migration journal, Site identity, bucket, owner and all prior migrations.
 
 ### Provision background chat on Cloudflare
 
 Use the instance's unique Worker name and its own D1 binding in the Wrangler
-configuration. The site and its chat Worker share this D1 database. Apply the
+configuration. The Site and its chat Worker share this D1 database and the same private R2
+bucket for chat attachments. Apply the
 instance's D1 migrations, then run
 `node scripts/provision-chat-worker.mjs` from the template root. The script
 deploys a private companion Worker in the same account. Its queue schedules

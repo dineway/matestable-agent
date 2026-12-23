@@ -1,3 +1,6 @@
+import type { ChatRestaurant } from "@matestable/matie-contracts/chat";
+import { turnSources, prepareChatFiles } from "./chat-files.js";
+import { chatPreferencesAvailable, preferenceColumns, preferenceJoin, requireActiveConversation } from "./chat-preferences.js";
 import { branchConflict, selectedBranchGuard, personalBranchCommand, personalBranchWrite, personalTranscriptTables, questionVersions } from "../chat/branches.js";
 import { chatInput, type PersonalChatInput, type PersonalChat, type ChatTurn } from "@matestable/matie-contracts/chat";
 export { chatInput, type PersonalChatInput, type PersonalChat, type ChatTurn } from "@matestable/matie-contracts/chat";
@@ -27,11 +30,17 @@ export function visibleTurn(turn: PersonalTurn, writable: boolean, now = Date.no
 
 export class PersonalChatStore {
 	constructor(private db: PersonalDatabase, private ownerId: string, private jobLease?: PersonalChatJobLease) {}
-	async list(offset = 0, background = false) {
+	async list(offset = 0, background = false, archived = false, query = "") {
 		await personalTasteOwner(this.db, this.ownerId);
-		const tables = await personalTranscriptTables(this.db);
-		if (background) return this.db.all<PersonalChat>({
-			sql: `SELECT chat.*, CASE
+  const [tables, preferences] = await Promise.all([personalTranscriptTables(this.db),chatPreferencesAvailable(this.db)]);
+  if (!preferences && archived) return [];
+  const columns = preferences ? preferenceColumns : "", join = preferences ? preferenceJoin : "";
+  const filter = (preferences ? "WHERE pref.archived_at IS " + (archived ? "NOT NULL" : "NULL") : "WHERE 1=1")
+   + (query ? " AND instr(lower(chat.title),lower(?))>0" : "");
+  const args = [...(query ? [query] : []),offset];
+  const order = "ORDER BY " + (preferences ? "pref.pinned_at DESC," : "") + "chat.updated_at DESC,chat.id LIMIT 30 OFFSET ?";
+  if (background) return this.db.all<PersonalChat>({
+			sql: `SELECT chat.*${columns}, CASE
 				WHEN job.state='failed' THEN 'Needs retry'
 				WHEN job.state='stopped' THEN 'Paused'
 				WHEN job.state='waiting' THEN 'Waiting for model'
@@ -39,24 +48,27 @@ export class PersonalChatStore {
 				WHEN reply.id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM matie_chat_seen seen
 					WHERE seen.chat_id=chat.id AND seen.reader_id=?
 					AND seen.message_id IN (reply.id,reply.id||':'||turn.attempt_id)) THEN 'New reply' END AS status
-			FROM matie_personal_chats chat
+			FROM matie_personal_chats chat${join}
 			LEFT JOIN matie_personal_chat_jobs job ON job.id=(SELECT id FROM matie_personal_chat_jobs candidate
 				WHERE candidate.chat_id=chat.id AND candidate.owner_id=? AND candidate.state IN ('queued','running','waiting','failed','stopped')
 				ORDER BY candidate.sequence LIMIT 1)
 			LEFT JOIN matie_personal_chat_jobs reply ON reply.id=(SELECT id FROM ${tables.jobs} completed
 				WHERE completed.chat_id=chat.id AND completed.owner_id=? AND completed.state='completed' ORDER BY completed.sequence DESC LIMIT 1)
 			LEFT JOIN matie_personal_turns turn ON turn.id=reply.id
-			ORDER BY chat.updated_at DESC,chat.id LIMIT 30 OFFSET ?`, values: [this.ownerId, this.ownerId, this.ownerId, offset],
+			${filter} ${order}`, values: [this.ownerId, this.ownerId, this.ownerId, ...args],
 		});
-		return this.db.all<PersonalChat>({ sql: "SELECT * FROM matie_personal_chats ORDER BY updated_at DESC,id LIMIT 30 OFFSET ?", values: [offset] });
+		return this.db.all<PersonalChat>({ sql: `SELECT chat.*${columns} FROM matie_personal_chats chat${join} ${filter} ${order}`, values: args });
 	}
 	async read(chatId: string, before?: number) {
 		const owner = await personalTasteOwner(this.db, this.ownerId);
-		const [chat] = await this.db.all<PersonalChat>({ sql: "SELECT * FROM matie_personal_chats WHERE id=?", values: [chatId] });
+		const prefs = await chatPreferencesAvailable(this.db);
+		const [chat] = await this.db.all<PersonalChat>({ sql: `SELECT chat.*${prefs ? preferenceColumns : ""} FROM matie_personal_chats chat${prefs ? preferenceJoin : ""} WHERE chat.id=?`, values: [chatId] });
 		if (!chat) throw new ApiError(404, "MATIE_CHAT_NOT_FOUND", "This conversation is unavailable.");
 		const tables = await personalTranscriptTables(this.db);
 		const rows = await this.db.all<PersonalTurn>({ sql: `SELECT * FROM ${tables.turns} WHERE chat_id=? AND sequence<? ORDER BY sequence DESC LIMIT 31`, values: [chatId, before ?? Number.MAX_SAFE_INTEGER] });
-		return { chat, ...(tables.enabled ? { questionVersions: await questionVersions(this.db,"personal",chatId) } : {}), turns: rows.slice(0, 30).reverse().map(turn => visibleTurn(turn, Boolean(owner.writable))), before: rows.length > 30 ? rows[29].sequence : null };
+  const ids = rows.map(row=>row.id);
+  const sources = await turnSources(this.db,ids);
+  return { chat, ...(tables.enabled ? { questionVersions: await questionVersions(this.db,"personal",chatId) } : {}), turns: rows.slice(0, 30).reverse().map(turn => ({...visibleTurn(turn,Boolean(owner.writable)),...sources.get(turn.id)})), before: rows.length > 30 ? rows[29].sequence : null };
 	}
 	async history(chatId: string, before: number, tasteHash: string) {
 		await personalTasteOwner(this.db, this.ownerId);
@@ -66,7 +78,7 @@ export class PersonalChatStore {
 	private async turn(id: string) {
 		return (await this.db.all<PersonalTurn>({ sql: "SELECT * FROM matie_personal_turns WHERE id=?", values: [id] }))[0];
 	}
-	async begin(input: PersonalChatInput, model: PersonalModel, tasteHash: string, contextEpoch?: string) {
+	async begin(input: PersonalChatInput, model: PersonalModel, tasteHash: string, contextEpoch?: string, venues?:{origin:string;items:ChatRestaurant[]}) {
 		const owner = await personalTasteOwner(this.db, this.ownerId), previous = await this.turn(input.requestId), now = Date.now();
 		if (previous) {
 			if (previous.chat_id !== input.chatId || previous.prompt !== input.text || previous.request_json !== (input.meal ? JSON.stringify(input.meal) : null)) throw new ApiError(409, "MATIE_CHAT_REQUEST_CHANGED", "This message ID already belongs to another message. Start a new message.");
@@ -77,6 +89,7 @@ export class PersonalChatStore {
 			if (later) throw new ApiError(409, "MATIE_CHAT_RETRY_OLD", "Newer messages follow this one. Ask again in a new message.");
 		}
 		if (!owner.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "This copy is read-only. Continue in your current Matie.");
+		await requireActiveConversation(this.db,input.chatId);
 		const [active] = await this.db.all({ sql: "SELECT id FROM matie_personal_turns WHERE chat_id=? AND status='running' AND lease_until>? LIMIT 1", values: [input.chatId, now] });
 		if (active) throw new ApiError(409, "MATIE_CHAT_BUSY", "Matie is already replying in this conversation.");
 		const attempt = randomUUID(), mutation = randomUUID(), at = new Date(now).toISOString();
@@ -94,6 +107,7 @@ export class PersonalChatStore {
 			values: [model.model, model.mode, tasteHash, attempt, now + leaseMs, at, input.requestId, mutation] });
 		else statements.push({ sql: `INSERT INTO matie_personal_turns(id,chat_id,prompt,status,model,model_mode,taste_hash,original_taste_hash,attempt_id,lease_until,created_at,updated_at,request_json) SELECT ?,?,?,'running',?,?,?,?,?,?,?,?,? WHERE ${mutationGuard}`,
 			values: [input.requestId, input.chatId, input.text, model.model, model.mode, tasteHash, tasteHash, attempt, now + leaseMs, at, at, input.meal ? JSON.stringify(input.meal) : null, mutation] });
+  if (!previous) statements.push(...await prepareChatFiles(this.db,input,mutation,at,venues));
 		if (contextEpoch) statements.push({ sql: `UPDATE matie_personal_turns SET context_epoch=?,transcript_hash=NULL WHERE id=? AND ${mutationGuard}`, values: [contextEpoch, input.requestId, mutation] });
 		const result = await this.db.batch(statements);
 		if (fork && !result[0].changes) throw branchConflict();

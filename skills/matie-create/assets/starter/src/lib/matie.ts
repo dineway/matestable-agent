@@ -29,7 +29,7 @@ export const matie = createAstroMatie(request => {
   deploymentPreset: preset,
   modelKeyAvailable: Boolean(env.AI_GATEWAY_API_KEY),
   modelConnection: { apiKey: env.AI_GATEWAY_API_KEY, keyBaseUrl: env.AI_GATEWAY_BASE_URL },
-  avatars: { storage: env.BUCKET ? avatarR2Storage(env.BUCKET) : undefined },
+  avatars: { assets: env.ASSETS, storage: env.BUCKET ? avatarR2Storage(env.BUCKET) : undefined },
   game: {
    initialConfig: gameDefaults,
    media: {

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
 import { z } from "zod";
+import { runnerContextSchema } from "@matestable/matie-contracts/model-runner";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import type { PersonalTextModel, PersonalModelRequest } from "../personal/model.ts";
 import { LocalPlanStore, type PlanProfile, type PlanState } from "./store.ts";
@@ -9,7 +10,6 @@ import { authorizeLocally, boundedPlanJson, identityVerifier, planScope, PlanOAu
 export type LocalPlanStatus = { activeProfileId: string | null; profiles: Array<{ id: string; label: string; email: string | null; connected: boolean; planUsage: boolean }> };
 export type LocalPlanModel = { id: string; name: string };
 const scopeList = (value: string | undefined) => (value ?? "").split(/\s+/).filter(Boolean);
-const requestSchema = z.object({ instructions: z.string().max(200_000), messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(60_000) }).strict()).min(1).max(100) }).strict();
 function selected(state: PlanState, id = state.active): PlanProfile {
  const profile = state.profiles.find(item => item.id === id);
  if (!profile) throw new ApiError(401, "MATIE_PLAN_SIGN_IN_REQUIRED", "Continue with ChatGPT in your local Matie connection first.");
@@ -146,13 +146,24 @@ export class LocalChatGPTPlan {
   if (!model.trim() || model.length > 200) throw new ApiError(400, "MATIE_PLAN_MODEL_REQUIRED", "Choose a model from this ChatGPT connection. Matie never selects a fallback automatically.");
   return async function* (this: LocalChatGPTPlan, request: PersonalModelRequest, callerSignal: AbortSignal) {
    callerSignal.throwIfAborted();
-   if (!requestSchema.safeParse(request).success || Buffer.byteLength(JSON.stringify(request), "utf8") > 250_000) throw new ApiError(400, "MATIE_PLAN_CONTEXT_INVALID", "Supply bounded culinary instructions and explicit user/assistant messages only.");
+   if (!runnerContextSchema.safeParse(request).success ||
+       request.messages.some((message,index) => message.attachments && (message.role !== "user" || index !== request.messages.length-1)) ||
+       Buffer.byteLength(JSON.stringify(request,(key,value)=>key==="attachments"?undefined:value), "utf8") > 250_000) throw new ApiError(400, "MATIE_PLAN_CONTEXT_INVALID", "Supply bounded culinary instructions and explicit user/assistant messages only.");
    const access = await this.access(profileId), controller = new AbortController(), signal = AbortSignal.any([callerSignal, controller.signal, AbortSignal.timeout(110_000)]);
    const { token } = access;
    const client = new OpenAI({ apiKey: token, baseURL: resource, fetch: this.fetcher, maxRetries: 0, timeout: 110_000, fetchOptions: { redirect: "manual" } });
    let completed = false, length = 0;
    try {
-    const stream = await client.responses.create({ model, instructions: request.instructions, input: request.messages.map(message => ({ role: message.role, content: message.content })), store: false, stream: true }, { signal });
+    const stream = await client.responses.create({ model, instructions: request.instructions, input: request.messages.map(message => ({
+     role: message.role, content: !message.attachments?.length || message.role !== "user" ? message.content : [
+      {type:"input_text" as const, text:message.content},
+      ...message.attachments.map(file=>{
+       const url = "data:"+file.mime+";base64,"+file.data;
+       return file.mime === "application/pdf" ? { type:"input_file" as const, filename:file.name, file_data:url }
+        : { type:"input_image" as const, detail:"auto" as const, image_url:url };
+      }),
+     ],
+    })), store: false, stream: true }, { signal });
     for await (const event of stream) {
      if (event.type === "response.output_text.delta") { length += event.delta.length; if (length > 60_000) throw new ApiError(502, "MATIE_REPLY_TOO_LARGE", "The model reply was too long. Your saved request is kept."); yield event.delta; }
      else if (event.type === "response.completed") completed = event.response.status === "completed";

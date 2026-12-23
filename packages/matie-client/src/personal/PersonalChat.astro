@@ -7,6 +7,10 @@ import { jsonScript, errorMessage } from "@matestable/matie-client-sdk/browser/e
 import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } from "./native-environment.ts";
 import PersonalChatTurn from "./PersonalChatTurn.astro";
 import PersonalMealForm from "./PersonalMealForm.astro";
+import PersonalChatDining from "./PersonalChatDining.astro";
+import PersonalChatToolbar from "./PersonalChatToolbar.astro";
+import MatieMascot from "../avatar/MatieMascot.astro";
+import IdentityIcon from "../IdentityIcon.astro";
 import PersonalChatHistory from "./PersonalChatHistory.astro";
 import PersonalTranscripts from "./PersonalTranscripts.astro";
 import { loadOriginalTranscripts } from "./original-transcripts.ts";
@@ -29,32 +33,43 @@ const before = Astro.url.searchParams.get("before");
 const original = Boolean(Astro.url.searchParams.get("transcript"));
 const searching = Boolean(Astro.url.searchParams.get("search")) || original || Boolean(Astro.url.searchParams.get("originalSearch"));
 const mealOpen = Astro.url.searchParams.get("meal") === "1";
-const transcripts = loadOriginalTranscripts(client, Astro.url);
+const messagesOnly = Boolean(chatId) && Astro.request.headers.get("X-Matie-Region") === "personal-chat-messages";
+const transcripts = loadOriginalTranscripts(client, Astro.url, messagesOnly);
 const firstMealDraft = !chatId && !searching && !mealOpen && !before && !question && state.writable
  ? client.request<{ draft: FirstMealDraft | null }>("onboarding/first-meal").then(result => result.draft).catch(() => null)
  : null;
 let chats: Chat[] = [], conversation: Conversation | undefined, error = "";
-let backgroundChat = false, jobs: PersonalChatJob[] = [];
+let attachments = false, backgroundChat = false, jobs: PersonalChatJob[] = [];
 let chatContext: ChatContext | undefined;
 try {
  const [list, selected] = await Promise.all([
-  client.request<{ chats: Chat[]; backgroundChat?: true }>("chat?offset=0"),
+  messagesOnly ? undefined : client.request<{ chats: Chat[]; backgroundChat?: true; attachments?:true }>("chat?offset=0"),
   chatId ? client.request<Conversation>(`chat?id=${encodeURIComponent(chatId)}${before && /^\d+$/.test(before) ? `&before=${before}` : ""}`) : undefined,
  ]);
  conversation = selected;
- chats = list.chats; backgroundChat = Boolean(list.backgroundChat);
+ chats = list?.chats ?? []; attachments = Boolean(list?.attachments); backgroundChat = Boolean(list?.backgroundChat || state.backgroundChat);
  if (chatId && backgroundChat && !before) jobs = (await client.request<{ jobs: PersonalChatJob[] }>(`chat/queue?chat=${encodeURIComponent(chatId)}`)).jobs;
 } catch (reason) { error = errorMessage(reason); }
 if (conversation) {
  try { chatContext = await client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`); }
  catch { /* Older servers can still render their saved conversations. */ }
 }
-let modelNotice = !state.writable || state.modelKeyAvailable ? "" : "Connect a model for replies here, or ask your Agent in the original conversation. Saved messages can be retried after connecting.";
-if (state.writable && state.settings.model.mode === "codex") {
+const archived = Boolean(conversation?.chat.archived_at);
+let modelNotice = !state.writable ? "" : !state.modelKeyAvailable ? "Connect a model for replies."
+ : state.modelKeyMatches === false ? "The saved key belongs to a different API address." : "";
+let needsModel = state.settings.model.mode !== "codex" && !!modelNotice;
+if (!messagesOnly && state.writable && state.settings.model.mode === "codex") {
  try {
   const status = await client.request<RunnerStatus>("codex/status");
   const connection = status.connections.find(item => item.id === state.settings.model.runnerId && !item.revoked);
-  modelNotice = !state.settings.model.runnerId ? "Choose a connected computer and model in Connections & models." : connection?.online && connection.available ? "" : backgroundChat
+  const ready = connection?.online && connection.available;
+  const listed = connection?.models.some(model => model.id === state.settings.model.model);
+  needsModel = !connection || (ready ? !listed : !backgroundChat);
+  modelNotice = !state.settings.model.runnerId ? "Choose a connected computer and model in Connections & models."
+   : !connection ? "This computer is no longer paired. Reconnect it or choose another model."
+   : ready && !listed
+    ? "This model is no longer listed on your computer. Choose an available model."
+   : ready ? "" : backgroundChat
    ? "Your local model connection is offline. Queued messages will run when it returns."
    : "Your local model connection is offline. Start it on your computer, then retry. Your saved messages are kept.";
  } catch (reason) { modelNotice = errorMessage(reason); }
@@ -65,96 +80,78 @@ const firstMeal = error ? null : meal;
 const chineseMeal = firstMeal && /\p{Script=Han}/u.test(firstMeal.question);
 const last = conversation?.turns.at(-1), running = last?.status === "running";
 const activeReply = backgroundChat ? jobs.some(job => job.state === "running") : running;
-const versionProps = { versions: conversation?.questionVersions, editable: Boolean(state.writable && conversation?.questionVersions),
+const versionProps = { apiBase:environment.apiBase, versions: conversation?.questionVersions, editable: Boolean(!needsModel && !archived && state.writable && conversation?.questionVersions),
  busy: running || jobs.some(job => ["queued","running","waiting","stopped","failed"].includes(job.state)) };
 const jobIds = new Set(jobs.map(job => job.id));
 const chatHref = personalHref(environment, "chat", chatId ? { chat: chatId } : {});
 const tasteHref = personalHref(environment, "taste");
 ---
-<matie-personal-chat class="personal-chat" data-matie-environment data-matie-region="personal-chat" data-chat-id={chatId} data-first-meal-id={firstMeal?.id} data-initial-question={question || firstMeal?.question} data-home-href={environment.homeHref} data-background-chat={backgroundChat || undefined}>
+<matie-personal-chat class="personal-chat" data-needs-model={needsModel || undefined} data-matie-environment data-matie-region="personal-chat" data-chat-id={chatId} data-preference-revision={conversation?.chat.preferenceRevision} data-archived-chat={archived || undefined} data-first-meal-id={firstMeal?.id} data-initial-question={question || firstMeal?.question} data-home-href={environment.homeHref} data-background-chat={backgroundChat || undefined}>
  <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.writable, draftScope: state.draftScope })} />
- <header class="personal-panel-heading personal-chat-heading"><h1 class="sr-only">Chat with {state.settings.character.name}</h1><details data-personal-chat-menu>
-  <summary><span data-personal-chat-title>{conversation?.chat.title ?? "New conversation"}</span></summary>
-  <div class="personal-chat-switcher">
-   <ul data-personal-chat-list>{chats.map(chat => <li><a data-chat-link={chat.id} href={personalHref(environment, "chat", { chat: chat.id })} aria-current={chat.id === chatId ? "page" : undefined}><span>{chat.title}</span><small data-personal-chat-status>{chat.status}</small></a></li>)}</ul>
-   <p data-personal-chat-list-empty hidden={chats.length > 0}>Saved conversations will appear here.</p>
-   <button type="button" data-more-chats data-offset={chats.length} hidden={chats.length !== 30}>More conversations</button>
-  </div>
- </details><a href={personalHref(environment, "chat")} data-personal-new-chat hidden={!chatId}>New conversation</a></header>
+ <h1 class="sr-only">Chat with {state.settings.character.name}</h1>
+ <PersonalChatToolbar {state} {environment} {chats} chat={conversation?.chat} />
  <p role="status" data-personal-opening hidden>Opening conversation…</p>
- <PersonalChatHistory {client} {environment} />
- <PersonalTranscripts view={originals} {environment} name={state.settings.character.name} initialOpen={!chats.length} />
+ {Astro.url.searchParams.has("search") && <PersonalChatHistory {client} {environment} />}
+ {(!searching || originals.detail || originals.list?.conversations.length || originals.error) && <PersonalTranscripts view={originals} {environment} name={state.settings.character.name} initialOpen={!chats.length} />}
  <div class="personal-error" role="alert" data-chat-error hidden={!error}><p data-chat-error-text>{error}</p><button type="button" data-reload-chat hidden={!chatId}>Reload conversation</button></div>
- {modelNotice && !searching && !before && <div class="personal-notice"><p role="status">{modelNotice}</p><a href={personalHref(environment, "connections")}>Connections & models</a></div>}
+
  {firstMeal && <div class="personal-chat-empty" data-chat-empty>
   <h2>{chineseMeal ? "这一餐怎么选？" : "What should we order?"}</h2>
   <p>{chineseMeal ? "可以先修改问题，点发送后再问我。" : "Edit your meal question, then send it when you’re ready."}</p>
  </div>}
- {!firstMeal && !conversation && !mealOpen && !searching && !error && !originals.error && !hasOriginals && <div class="personal-chat-empty" data-chat-empty><h2>What made your last meal memorable?</h2><p>A texture you liked, a technique you’re curious about, or something you’d order again is a good place to start.</p></div>}
+ {!firstMeal && !conversation && !mealOpen && !searching && !error && !originals.error && !hasOriginals && <div class="personal-chat-empty" data-chat-empty><MatieMascot image={state.settings.character.avatar} size={92} /><h2>What are you in the mood for?</h2><p>Ask {state.settings.character.name} about a dish or find your next meal.</p></div>}
  <div data-branch-revision={conversation?.questionVersions?.revision} class="personal-chat-messages" aria-label="Conversation" data-matie-region="personal-chat-messages" data-running={running || undefined}>
   {chatContext && <PersonalChatContext context={chatContext} {chatId} {environment} />}
   {before && <p>Reading saved history. <a href={chatHref}>Latest messages</a> to continue this conversation.</p>}
   {conversation?.before && <a data-earlier-chat href={personalHref(environment, "chat", { chat: chatId, before: String(conversation.before) })}>Earlier messages</a>}
-  {conversation?.turns.filter(turn => !jobIds.has(turn.id)).map(turn => <PersonalChatTurn {...versionProps} image={state.settings.character.avatar} {turn} name={state.settings.character.name} {tasteHref} canRetry={state.writable && !before && !searching && !jobs.length && turn.id === last?.id} />)}
+  {conversation?.turns.filter(turn => !jobIds.has(turn.id)).map(turn => <PersonalChatTurn {...versionProps} image={state.settings.character.avatar} {turn} name={state.settings.character.name} {tasteHref} canRetry={!archived && state.writable && !before && !searching && !jobs.length && turn.id === last?.id} />)}
   {jobs.map(job => <article data-chat-job={job.id} data-job-state={job.state} data-job-partials={job.partials.length} id={`job-${job.id}`}>
     {job.turn ? <PersonalChatTurn {...versionProps} image={state.settings.character.avatar} turn={job.turn} name={state.settings.character.name} {tasteHref} canRetry={false} partials={job.partials} waiting={job.state === "waiting"} />
-      : <div class="personal-chat-user"><strong>You</strong><p>{job.prompt}</p><MessageActions text={job.prompt} /></div>}
+      : <div class="personal-chat-user"><strong>You</strong>{job.pendingFiles?.map(name=><span class="personal-file-link">{name}</span>)}<p>{job.prompt}</p><MessageActions text={job.prompt} /></div>}
     {job.state === "queued" && <p class="personal-chat-status">Queued</p>}
     {job.state === "waiting" && <p class="personal-chat-status" role="status">Waiting for your model connection…</p>}
     {job.state === "failed" && !job.turn?.error_message && <p class="personal-chat-status" role="status">This reply needs attention.</p>}
     {job.state === "stopped" && <p class="personal-chat-status" role="status">Conversation paused.</p>}
     {job.state === "skipped" && <p class="personal-chat-status">Skipped</p>}
-    {state.writable && <div class="personal-actions">
+    {state.writable && !archived && <div class="personal-actions">
       {job.state === "queued" && <button type="button" data-chat-job-action="withdraw">Withdraw</button>}
       {job.state === "stopped" && <button type="button" data-chat-job-action="resume">Resume queue</button>}
       {job.state === "failed" && <><button type="button" data-chat-job-action="retry">Retry</button><button type="button" data-chat-job-action="skip">Skip</button></>}
     </div>}
   </article>)}
  </div>
+ <article class="personal-chat-pending" hidden data-chat-pending>
+  <div class="personal-chat-user"><strong>You</strong><p></p></div>
+  <small role="status">Sending…</small>
+ </article>
  <div data-chat-end></div>
  <p role="status" class="sr-only" data-chat-announcement></p>
- <a data-open-meal hidden={mealOpen || searching || Boolean(before) || !state.writable} href={personalHref(environment, "chat", { ...(chatId ? { chat: chatId } : {}), meal: "1" })}>Find a restaurant for this meal</a>
+
  {mealOpen && <PersonalMealForm {client} {chatId} closeHref={chatHref} writable={state.writable} />}
- <div class="personal-chat-dock">
+ <div class="personal-chat-dock" hidden={archived || searching || Boolean(before)}>
+  {modelNotice && <div class="personal-chat-connect"><span role="status">{modelNotice}</span> <a href={personalHref(environment, "connections")}>Connections & models</a></div>}
+  <div class="personal-chat-tools" hidden={mealOpen || !state.writable}>
+   <button type="button" data-find-dining aria-haspopup="dialog"><IdentityIcon name="recommendation" />Restaurants</button>
+   <button type="button" data-mention-taste aria-label="Mention Taste">@ Taste</button>
+   <a data-open-meal hidden={mealOpen || !state.writable} href={personalHref(environment, "chat", { ...(chatId ? { chat: chatId } : {}), meal:"1" })}>Plan a meal</a>
+  </div>
   <button type="button" data-personal-jump hidden>Jump to latest</button>
-  <form class="personal-chat-compose" data-chat-compose hidden={mealOpen || searching || Boolean(before)}>
+  <form class="personal-chat-compose" data-chat-compose hidden={archived || mealOpen || searching || Boolean(before)}>
+   <div class="chat-mentions" role="listbox" id="chat-mentions" aria-label="Taste and restaurants" hidden></div>
+   <div class="personal-draft-files" data-chat-venues hidden></div>
+   <div class="personal-draft-files" data-chat-files hidden></div>
+   <p data-chat-file-status role="status" hidden></p>
+   {attachments && state.writable && <>
+    <input type="file" multiple data-chat-upload accept="image/png,image/jpeg,image/webp,application/pdf" hidden />
+    <button type="button" data-attach aria-label="Attach images or PDF" title="Up to 3 images or PDFs · 3 MB each"><IdentityIcon name="attach" /></button>
+   </>}
    <label for="personal-chat-message" class="sr-only">Your message</label>
-   <textarea id="personal-chat-message" name="text" rows="1" maxlength="8000" disabled={!state.writable} placeholder={`Message ${state.settings.character.name}`}></textarea>
+   <textarea aria-autocomplete="list" id="personal-chat-message" name="text" rows="1" maxlength="8000" disabled={!state.writable} placeholder={`Message ${state.settings.character.name}`}></textarea>
    <ChatAction stopping={activeReply} disabled={!state.writable || !activeReply} />
    <button type="submit" data-queue-draft hidden>Queue message</button>
    <p role="status" data-chat-draft-status hidden>Restored your unsent message.</p>
   </form>
  </div>
+ <PersonalChatDining />
 </matie-personal-chat>
 <script>import "./chat-controller.ts";</script>
-<style>
- matie-personal-chat { display:block; }
- [hidden] { display:none !important; }
- .personal-chat-heading { position:relative; z-index:2; }
- .personal-chat-heading details { min-width:0; max-width:100%; }
- @media(max-width:600px) { .personal-chat-heading details { max-width:calc(100% - 44px); } }
- .personal-chat-heading [data-personal-chat-title] { max-width:32ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
- .personal-chat-heading > a { flex:none; }
- .personal-chat-heading summary { min-height:44px; display:flex; align-items:center; cursor:pointer; gap:10px; font-weight:650; }
- .personal-chat-heading summary::after { content:""; flex:none; width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0; transform:rotate(45deg); }
- .personal-chat-heading details[open] summary::after { transform:rotate(225deg); }
- .personal-chat-switcher { position:absolute; inset-block-start:100%; inset-inline-start:0; width:min(26rem, 100%); max-height:60dvh; overflow:auto; overscroll-behavior:contain; padding:10px; border:1px solid var(--line); border-radius:14px; background:var(--surface); box-shadow:0 8px 24px #0002; }
- .personal-chat-switcher ul { list-style:none; padding:0; margin:0; }
- .personal-chat-switcher a { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; text-decoration:none; color:var(--ink); padding:8px 12px; border-radius:8px; }
- .personal-chat-switcher small { color:var(--purple-ink); flex:none; }
- .personal-chat-switcher a:is(:hover,[aria-current]) { background:var(--surface-lavender); }
- .personal-chat-switcher p { padding:8px 12px; margin:0; font-size:14px; }
- .personal-chat-dock { position:sticky; z-index:1; bottom:0; padding-block:8px; background:var(--game-sheet, var(--surface)); }
- .personal-chat-dock > button { display:block; margin:0 auto 8px; }
- .personal-chat :global([data-retry-turn]), [data-chat-job-action="retry"], [data-chat-end] { scroll-margin-block-end:calc(var(--chat-dock-height, 76px) + 12px); }
- .personal-chat-compose { display:grid; grid-template-columns:minmax(0, 1fr) 44px; gap:6px; align-items:end; padding:6px; margin:0; }
- .personal-chat-compose textarea { field-sizing:content; min-height:44px; max-height:144px; padding:9px; border:0; resize:none; }
- @supports not (field-sizing:content) {
-  .personal-chat-compose textarea:not(:placeholder-shown) { min-height:calc(4lh + 18px); }
- }
- .personal-chat-compose [data-chat-primary] { display:grid; place-items:center; width:44px; height:44px; padding:10px; border:0; border-radius:50%; color:var(--surface); background:var(--purple-ink); }
- .personal-chat-compose [data-chat-primary]:disabled { background:var(--surface-soft); color:var(--ink-soft); }
- .personal-chat-compose svg { width:20px; height:20px; }
- .personal-chat-compose [data-queue-draft] { grid-column:1/-1; justify-self:end; min-height:36px; color:var(--purple-ink); background:transparent; }
- .personal-chat-compose p { grid-column:1 / -1; margin:0; }
-</style>

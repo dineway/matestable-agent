@@ -9,7 +9,7 @@ import { z } from "zod";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import { categoryCabinet, tasteCategories, publicTasteFields, tasteCabinets } from "@matestable/matie-contracts/taste-cabinets";
 import { builtInTasteFields } from "@matestable/matie-contracts/taste-fields";
-import { chatTurnSchema } from "@matestable/matie-contracts/chat";
+import { chatTurnSchema, MAX_SAVED_VENUES, savedVenueSchema } from "@matestable/matie-contracts/chat";
 import { MAX_TASTE_HISTORY_ARCHIVE_BYTES } from "@matestable/matie-contracts/personal";
 import { consolidationDismissalSchema } from "@matestable/matie-contracts/taste-consolidation";
 import { consolidationIdentity } from "../taste/consolidation.ts";
@@ -58,9 +58,11 @@ const archiveBase = z.object({
 	publicTaste: z.object({ entries: z.array(entry).max(24), edits: z.partialRecord(z.enum(publicTasteFields), z.object({ text: z.string().max(1500), base: z.array(entry).max(24) }).strict()), updated_at: at }).strict(),
 }).strict();
 export const portableChatHistorySchema = z.object({
+ savedVenues: z.array(savedVenueSchema.extend({saved_at:at})).max(MAX_SAVED_VENUES).optional(),
+ preferences: z.array(z.object({ chat_id: z.uuid(), pinned_at: at.nullable(), archived_at: at.nullable() }).strict()).max(500).optional(),
 	branches: z.array(z.object({ chat: z.uuid(), id: z.uuid(), kind: z.enum(["branch_member","branch_hidden"]), target: z.uuid(), position: z.number().int().nonnegative().optional() }).strict()).max(10000).optional(),
 	chats: z.array(z.object({ id: z.uuid(), title: z.string().min(1).max(180), created_at: at, updated_at: at }).strict()).max(500),
-	turns: z.array(chatTurnSchema.omit({ importedFrom: true, replyKey: true }).extend({
+	turns: z.array(chatTurnSchema.omit({ importedFrom: true, replyKey: true, attachments:true, venues:true }).extend({
 		sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER), id: z.uuid(), chat_id: z.uuid(),
 		prompt: z.string().min(1).max(8000), reply: z.string().max(60_000),
 		status: z.enum(["completed", "failed", "interrupted"]),
@@ -95,6 +97,11 @@ export function validateTasteArchive(value: unknown): TasteArchive {
 		const { chats, turns } = archive.history, chatIds = new Set(chats.map(chat => chat.id));
 		if (!unique(chats.map(chat => chat.id)) || !unique(turns.map(turn => turn.id)) || !unique(turns.map(turn => String(turn.sequence))))
 			throw new ApiError(400, "TASTE_ARCHIVE_DUPLICATES", "The archive contains duplicate conversations or messages.");
+  if (!unique((archive.history.savedVenues ?? []).map(row => row.id)))
+   throw new ApiError(400, "TASTE_ARCHIVE_DUPLICATES", "The archive contains a duplicate saved restaurant.");
+  const preferences = archive.history.preferences ?? [];
+  if (!unique(preferences.map(row => row.chat_id)) || preferences.some(row => !chatIds.has(row.chat_id)))
+   throw new ApiError(400, "TASTE_ARCHIVE_LINKS_INVALID", "A saved chat setting has no unique conversation.");
   const byTurn = new Map(turns.map(turn => [turn.id, turn.chat_id]));
   for (const row of archive.history.branches ?? []) {
    if (byTurn.get(row.id) !== row.chat || byTurn.get(row.target) !== row.chat)

@@ -11,13 +11,14 @@ const nativeFetch = globalThis.fetch;
 const server = await dev({ root: fileURLToPath(new URL("./fixtures/matie-astro/", import.meta.url)), server: { host: "127.0.0.1", port: 0 }, logLevel: "silent" });
 const origin = `http://127.0.0.1:${server.address.port}`;
 const window = new Window({ url: `${origin}/personal/?view=chat`, settings: { disableJavaScriptFileLoading: true, disableJavaScriptEvaluation: true } });
-for (const name of ["document", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLFormElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "customElements", "ResizeObserver", "DOMParser", "CSS"]) {
+for (const name of ["document", "IntersectionObserver", "MutationObserver", "sessionStorage", "location", "history", "HTMLElement", "HTMLInputElement", "HTMLTextAreaElement", "HTMLSelectElement", "HTMLAnchorElement", "HTMLFormElement", "FormData", "Option", "Element", "Event", "CustomEvent", "MouseEvent", "AbortController", "customElements", "ResizeObserver", "DOMParser", "CSS"]) {
  Object.defineProperty(globalThis, name, { configurable: true, value: window[name] });
 }
 Object.assign(globalThis, { window, requestAnimationFrame: window.requestAnimationFrame.bind(window), cancelAnimationFrame: window.cancelAnimationFrame.bind(window) });
 await import("../packages/matie-client/dist/personal/chat-controller.js");
 await import("../packages/matie-client/dist/personal/game-panel-controller.js");
 await import("../packages/matie-client/dist/personal/meal-controller.js");
+await import("../packages/matie-client/dist/personal/data-portability-controller.js");
 await import("../packages/matie-client/dist/personal/settings-controller.js");
 await import("../packages/matie-client/dist/personal/avatar-settings-controller.js");
 await import("../packages/matie-client/dist/personal/pet-controller.js");
@@ -211,10 +212,31 @@ test("meal failures preserve the separate unsent chat, retry the same structured
  assert.match(host.textContent, /Saved comparison/); assert.match(host.textContent, /Synthetic UI comparison/); assert.equal(host.querySelectorAll("[data-turn]").length, 1);
 });
 
+test("an unconfigured chat keeps the draft instead of writing a failed question", async () => {
+ const calls = [];
+ const transport = runtime(async url => { calls.push(String(url)); return Response.json({}); });
+ for (const query of [{ missingKey: "1" }, { mismatch: "1" }, { codex: "1", revoked: "1", queue: "1" }]) {
+  const host = mount(await page(query), transport);
+  const input = host.querySelector("#personal-chat-message");
+  edit(input,"What should I have for lunch?");
+  assert.equal(host.querySelector("[data-chat-primary]").disabled, true);
+  if (!query.codex) assert.match(host.querySelector(".personal-chat-privacy").textContent,/model provider.*files/);
+  submit(host.querySelector("[data-chat-compose]"));
+  assert.equal(document.activeElement,host.querySelector(".personal-chat-connect a"));
+  assert.equal(input.value,"What should I have for lunch?");
+ }
+ assert.deepEqual(calls, []);
+ const offline = mount(await page({codex:"1",queue:"1"}),transport);
+ assert.match(offline.textContent,/Queued messages will run/);
+ edit(offline.querySelector("#personal-chat-message"),"Send this when my computer reconnects.");
+ assert.equal(offline.querySelector("[data-chat-primary]").disabled, false);
+});
+
 test("subscription chat derives readiness from its chosen connection without an API-key fallback", async () => {
  for (const online of [false, true]) {
   const host = mount(await page({ codex: "1", online: online ? "1" : "0" }));
   assert.doesNotMatch(host.textContent, /Connect your model to receive replies/);
+  assert.match(host.querySelector(".personal-chat-privacy").textContent,/paired computer.*attached files/);
   assert.equal(host.textContent.includes("Your local model connection is offline"), !online);
  }
 });
@@ -428,7 +450,7 @@ test("native imported originals keep unpaired roles, archived context and local 
  assert.equal(originals.querySelector("a[download]").getAttribute("href"), "/owner-api/chat/original-file/original-file");
  assert.equal(host.querySelector("[data-chat-compose]").hidden, true);
  assert.equal(host.querySelector("[data-retry-turn]"), null);
- assert.equal(host.querySelectorAll('input[type="search"]').length, 1, "one search covers both current and imported messages");
+ assert.equal(Array.from(host.querySelectorAll('input[type="search"]')).filter(input => !input.closest(".chat-dining")).length, 1, "one search covers both current and imported messages");
 });
 
 test("native transfer panels expose interrupted-move recovery and original receipt activation", async () => {
@@ -497,4 +519,117 @@ test("opening a personal conversation replaces its panel and restores the draft 
  assert.equal(input().value, "My saved draft");
  assert.equal(reads.length, 2);
  history.replaceState(null, "", origin + "/personal/?view=chat");
+});
+
+test("model discovery, save and diagnostics are separate, explicit owner actions", async () => {
+ const actions = [];
+ const host = mount(await page({ component:"settings" }),runtime(async (url,options)=>{
+  const path = new URL(url).pathname.split("/").pop();
+  const body = JSON.parse(options.body);
+  actions.push({path,body});
+  if (path==="models") return Response.json({models:["quick","menu-reader","long-form"]});
+  if (path==="model") return Response.json({version:body.version+1,model:body.model});
+  if (path==="test") return Response.json({model:"menu-reader",latencyMs:123});
+  throw Error("Unexpected route");
+ }));
+ const testButton = host.querySelector("[data-test-model]");
+ assert.equal(actions.length,0);
+ host.querySelector("[data-load-models]").click();
+ await until(()=>host.querySelectorAll(".model-picker li").length===3);
+ edit(host.querySelector(".model-picker input"),"menu");
+ assert.equal(host.querySelectorAll(".model-picker li").length,1);
+ host.querySelector(".model-picker button").click();
+ assert.equal(host.querySelector("[data-api-model]").value,"menu-reader");
+ assert.equal(testButton.disabled,true);
+ submit(host.querySelector("[data-settings-form]"));
+ await until(()=>!testButton.disabled);
+ assert.deepEqual(actions.map(item=>item.path),["models","model"]);
+ testButton.click();
+ await until(()=>host.querySelector("[data-settings-status]").textContent.includes("replied in"));
+ assert.deepEqual(actions[2],{path:"test",body:{version:2}});
+ edit(host.querySelector('[name="model.baseUrl"]'),"https://new-host.example/v1");
+ assert.equal(testButton.disabled,true);
+ assert.match(host.querySelector("[data-connection-state]").textContent,/Check this address/);
+});
+
+test("switching avatar and profile keeps pending edits local to the owner", async () => {
+ const host = mount(await page({component:"settings",mode:"character",avatars:"1"}),runtime(async()=>{throw Error("Unexpected write")}));
+ const name = host.querySelector('[name="character.name"]');
+ edit(name,"Juniper");
+ host.querySelector(".settings-look").click();
+ assert.equal(host.querySelector("[data-task-content=avatar]").hidden,false);
+ assert.equal(host.querySelector("[data-settings-form]").hidden,true);
+ host.querySelector("[data-choice]").click();
+ assert.equal(host.querySelector("[data-preview]").hidden,false);
+ host.querySelector("[data-cancel-avatar]").click();
+ host.querySelector(".settings-tabs [data-task=identity]").click();
+ assert.equal(name.value,"Juniper");
+ assert.equal(host.querySelector("[data-settings-form]").hidden,false);
+});
+
+test("a revoked computer calls for pairing instead of waiting for an old connection", async () => {
+ const host = mount(await page({codex:"1",online:"1",revoked:"1"}),runtime(async()=>{throw Error("Unexpected request")}));
+ assert.match(host.querySelector(".personal-chat-connect").textContent,/no longer paired/);
+});
+
+test("the server can reject receiving a move even with no Taste memories", async () => {
+ const host = mount(await page({component:"data",occupied:"1"}));
+ assert.equal(host.querySelector("[data-restore-backup]"),null);
+ assert.match(host.querySelector("[data-task-content=restore]").textContent,/empty Playground/);
+});
+
+test("moving by file keeps the Codex address separate and validates the receiver before any write", async () => {
+ const calls = [];
+ const host = mount(await page({component:"data"}), runtime(async url => { calls.push(String(url));throw Error("Not expected"); }));
+ host.querySelector("[data-task=move]").click();
+ const address = host.querySelector("[name=destination]"), file = host.querySelector("[data-destination-file]");
+ const prepare = host.querySelector("[data-prepare-transfer]"), copy = host.querySelector("[data-copy-move]");
+ edit(address, "https://codex.example");
+ host.querySelector('[value="files"]').click();
+ assert.ok(address.disabled && copy.hidden && prepare.disabled && !file.disabled);
+ const choose = origin => {
+  const text = JSON.stringify({format:"matie-destination", origin, archiveVersions:[6]});
+  Object.defineProperty(file, "files", { configurable:true, value:[new window.File([text], "destination.json")] });
+  file.dispatchEvent(new Event("change", { bubbles:true }));
+ };
+ choose(location.origin);
+ await until(()=>!host.querySelector("[data-data-error]").hidden);
+ assert.equal(prepare.disabled,true);
+ choose("https://receiver.example");
+ await until(()=>!prepare.disabled);
+ assert.match(host.querySelector("[data-file-target]").textContent,/receiver.example/);
+ assert.equal(address.value,"https://codex.example");
+ host.querySelector('[value="codex"]').click();
+ assert.ok(file.disabled && prepare.disabled && !address.disabled && !copy.hidden);
+ assert.deepEqual(calls,[]);
+});
+
+test("a paused transfer exposes only the next action and backup for that copy", async () => {
+ for (const [state,direction,tab,action] of [
+  ["restored","inbound","restore","data-download-receipt"],
+  ["prepared","outbound","move","data-release-source"],
+  ["released","outbound","move","data-download-release"],
+ ]) {
+  const transfers = [{state,direction,id:"transfer-1",destination:"https://target.example",origin:"https://source.example"}];
+  const host = mount(await page({component:"data",readonly:"1",transfers}));
+  assert.deepEqual(Array.from(host.querySelectorAll("[data-task]"),b=>b.dataset.task),["export",tab]);
+  assert.equal(host.querySelector('[aria-pressed="true"]').dataset.task,tab);
+  assert.ok(host.querySelector("["+action+"]"));
+  assert.equal(host.querySelector("[data-move-form]"),null);
+  assert.ok(host.querySelector("[data-download-backup]"));
+ }
+});
+
+test("transfer status can be retried in the open panel without blocking a backup", async () => {
+ const ready = await page({component:"data"});
+ let requests = 0;
+ const host = mount(await page({component:"data",unavailable:"1"}),runtime(async()=>{throw Error("Unexpected write");},async()=>{
+  requests++;return new Response(ready,{headers:{"Content-Type":"text/html"}});
+ }));
+ assert.ok(host.querySelector("[data-download-backup]"));
+ assert.equal(host.querySelector("[data-task=move]"),null);
+ host.querySelector("[data-retry-transfer]").click();
+ await until(()=>host.querySelector("[data-task=move]"));
+ assert.equal(host.querySelector("[data-transfer-unavailable]"),null);
+ assert.equal(requests,1);
 });

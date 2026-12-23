@@ -7,25 +7,25 @@ let status: GameMediaStatus | undefined, error = "";
 try { status = await Astro.props.client.request<GameMediaStatus>("travel/media/status"); } catch (reason) { error = errorMessage(reason); }
 ---
 <matie-game-media-settings class="personal-panel" data-matie-region="game-media-settings">
- <h2>Images</h2><p>Your text model writes diaries and postcards. With an image model connected, each new postcard also requests one original illustration. Avatar art and travel photos use the same image connection.</p>
+ <h2 class="sr-only">Images</h2><p>Use an image model for avatar art, travel photos and postcards.</p>
  <p class="personal-error" role="alert" data-media-error hidden={!error}>{error}</p>
  {status && <>
   <script type="application/json" set:html={jsonScript(status.settings)} />
   <form class="personal-form">
    <fieldset>
-    <label><input name="enabled" type="checkbox" checked={Boolean(status.settings.image)} />Use my image model</label>
-    <div data-image-fields hidden={!status.settings.image}>
+    <label class="settings-switch"><input role="switch" name="enabled" type="checkbox" checked={Boolean(status.settings.image)} />Use my image model</label>
+    <div class="settings-fields" data-image-fields hidden={!status.settings.image}>
      <label>Image API base address<input name="baseUrl" type="url" required={Boolean(status.settings.image)} value={status.settings.image?.baseUrl ?? ""} placeholder="https://your-provider.example/v1" /></label>
      <label>Image model<input name="model" required={Boolean(status.settings.image)} maxlength="200" value={status.settings.image?.model ?? ""} /></label>
      <p class="personal-caption">Use a provider that supports creating illustrations and editing images with references. Ask Codex to connect its key through secure Site setup; do not paste the key here.</p>
      <p role="status">{status.imageKeyAvailable ? "An image key is configured." : "Connect an image key before creating images."} {!status.storageAvailable && "Ask Codex to connect this Site’s private file storage."}</p>
     </div>
    </fieldset>
-   <div class="personal-actions"><button>Save image settings</button><button type="button" data-reload-media>Reload image settings</button><span role="status" data-media-status></span></div>
+   <div class="personal-actions settings-footer"><button>Save image settings</button><button type="button" data-reload-media>Reset</button><span role="status" data-media-status></span></div>
   </form>
  </>}
  {!status && <button type="button" data-reload-media>Reload image connection</button>}
- <p class="personal-caption">Finish saved keepsakes from View rewards, or through your connected Agent. Failed attempts wait for you to retry; no other model is selected automatically.</p>
+
 </matie-game-media-settings>
 <script>import "./game-media-settings-controller.ts";</script>
 <style>matie-game-media-settings { display: block; } [hidden] { display: none !important; }</style>

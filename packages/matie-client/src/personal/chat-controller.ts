@@ -1,3 +1,7 @@
+import { installDining, type VenueMention } from "./chat-dining.js";
+import { installAttachments } from "./chat-attachments.js";
+import { chatAttachmentSchema, type ChatAttachment } from "@matestable/matie-contracts/chat";
+import { installChatActions, updateChatActions } from "./chat-preferences.js";
 import "../chat/message-actions-controller.js";
 import type { QuestionBranchEvent } from "../chat/message-actions-controller.js";
 import { chatEventSchema, type ChatTurn, type PersonalChatInput, type PersonalChat, type PersonalChatJob, type ChatReadingPosition } from "@matestable/matie-contracts/chat";
@@ -9,7 +13,7 @@ import "../chat/reply-controller.js";
 import type { MealRequestEvent } from "./meal-controller.js";
 import { captureChatReading, observeReplyStarts, restoreChatReading, syncChatReading } from "../chat/reading.js";
 
-type ChatDraft = { text: string; requestId: string; chatId: string };
+type ChatDraft = { venues?: VenueMention[]; files?:ChatAttachment[]; text: string; requestId: string; chatId: string };
 const blankDraft: ChatDraft = { text: "", requestId: "", chatId: "" };
 class MatiePersonalChat extends HTMLElement {
  private lifecycle?: AbortController;
@@ -25,6 +29,10 @@ class MatiePersonalChat extends HTMLElement {
  private following = true;
  private observing = false;
  private chatId = "";
+ private archivedFilter = false;
+ private listing?: AbortController;
+ private attachments?: ReturnType<typeof installAttachments>;
+ private dining?: ReturnType<typeof installDining>;
  private turns: ChatTurn[] = [];
  private form!: HTMLFormElement;
  private input!: HTMLTextAreaElement;
@@ -32,7 +40,16 @@ class MatiePersonalChat extends HTMLElement {
  connectedCallback() {
   this.lifecycle?.abort(); this.lifecycle = new AbortController(); const { signal } = this.lifecycle;
   this.chatId = this.dataset.chatId ?? ""; this.form = this.querySelector("[data-chat-compose]")!; this.input = this.form.querySelector("textarea")!;
-  this.restoreDraft(); this.readTurns(); this.controls();
+  this.restoreDraft();
+  if (this.querySelector(".chat-dining")) this.dining=installDining(this,this.input,{
+   signal,selected:()=>this.draft.value.venues??[],
+   change:venues=>{this.draft.save({...this.draft.value,requestId:"",venues});this.controls();},
+  });
+  if (this.form.querySelector("[data-chat-files]")) this.attachments = installAttachments(this.form,{
+   signal, files:()=>this.draft.value.files??[], update:()=>this.controls(),
+   change:files=>{ this.draft.save({...this.draft.value,requestId:"",files}); },
+  });
+  this.readTurns(); this.controls();
   void this.connectReading().then(() => {
    if (!signal.aborted) this.revealRetry();
    if (this.background && !signal.aborted) observeReplyStarts(this, signal, id => browserClient(this).request("chat/seen", { chatId: this.chatId, id }));
@@ -50,25 +67,34 @@ class MatiePersonalChat extends HTMLElement {
    if (panel instanceof HTMLElement) observer.observe(panel);
    signal.addEventListener("abort", () => observer.disconnect());
   }
-  this.input.addEventListener("input", () => { this.draft.save({ ...this.draft.value, text: this.input.value, requestId: "" }); this.controls(); }, { signal });
+  this.input.addEventListener("input", () => { this.querySelector<HTMLElement>("[data-chat-draft-status]")!.hidden=true; this.draft.save({ ...this.draft.value, text: this.input.value, requestId: "" }); this.controls(); }, { signal });
   this.input.addEventListener("keydown", event => {
    if (event.key === "Enter" && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
     event.preventDefault(); this.form.requestSubmit();
    }
   }, { signal });
-  this.form.addEventListener("submit", event => { event.preventDefault(); void this.send(); }, { signal });
-  const menu = this.querySelector<HTMLDetailsElement>("[data-personal-chat-menu]")!;
-  document.addEventListener("pointerdown", event => { if (!menu.contains(event.target as Node)) menu.open = false; }, { signal });
-  menu.addEventListener("keydown", event => {
-   if (event.key === "Escape" && menu.open) {
-    event.preventDefault(); event.stopPropagation();
-    menu.open = false;
-    menu.querySelector("summary")?.focus();
-   }
+  this.form.addEventListener("submit", event => {
+   event.preventDefault();
+   if (this.hasAttribute("data-needs-model")) this.focusSetup();
+   else if (!this.dining?.openNearby()) void this.send();
   }, { signal });
+  const menu = this.querySelector<HTMLDetailsElement>("[data-personal-chat-menu]")!;
+  if (this.querySelector("[data-chat-options]")) installChatActions(this,signal,()=>this.openConversation(new URL(location.href),true),()=>this.moreChats(true));
+  const search = menu.querySelector<HTMLInputElement>("input[type=search]");
+  let typing: ReturnType<typeof setTimeout>;
+  search?.addEventListener("input", () => {
+   clearTimeout(typing);
+   typing = setTimeout(()=>void this.moreChats(true),180);
+  },{ signal });
+  signal.addEventListener("abort",()=>{ clearTimeout(typing);this.listing?.abort(); },{ once:true });
+  for (const button of menu.querySelectorAll<HTMLButtonElement>("[data-history-filter]")) button.addEventListener("click", () => {
+   this.archivedFilter = button.dataset.historyFilter === "archived";
+   for (const other of menu.querySelectorAll("[data-history-filter]")) other.setAttribute("aria-pressed", String(other === button));
+   void this.moreChats(true);
+  },{ signal });
   menu.addEventListener("toggle", () => { if (menu.open) void this.moreChats(true); }, { signal });
   this.addEventListener("click", event => { void this.handleClick(event); }, { signal });
-  if (!this.closest("matie-official-playground")) window.addEventListener("popstate", () => {
+  if (!this.closest("matie-official-playground, matie-personal-workspace[data-native-panels]")) window.addEventListener("popstate", () => {
    const url = new URL(location.href);
    if (url.searchParams.get("view") === "chat") void this.openConversation(url, true);
   }, { signal });
@@ -80,7 +106,7 @@ class MatiePersonalChat extends HTMLElement {
    void this.send(undefined, detail.input).then(saved => {
     detail.complete(saved);
     if (saved && this.isConnected) {
-     const url = new URL(location.href); url.searchParams.delete("meal"); history.replaceState(null, "", url);
+     const url = new URL(location.href); url.searchParams.delete("meal"); history.replaceState(history.state, "", url);
      this.querySelector("matie-meal-form")?.remove(); this.form.hidden = false; this.querySelector<HTMLElement>("[data-open-meal]")!.hidden = false;
     }
    });
@@ -161,7 +187,7 @@ class MatiePersonalChat extends HTMLElement {
   });
  }
  private restoreDraft() {
-  this.draft = recoverDraft(browserEnvironment(this).draftScope, `personal-chat:${this.chatId || "new"}`, blankDraft, (value): value is ChatDraft => sameDraftShape(value, blankDraft));
+  this.draft = recoverDraft(browserEnvironment(this).draftScope, `personal-chat:${this.chatId || "new"}`, blankDraft, (value): value is ChatDraft => sameDraftShape(value, blankDraft) && (!(value as ChatDraft).venues || sameDraftShape((value as ChatDraft).venues,[{id:"",name:""}])) && (!(value as ChatDraft).files || chatAttachmentSchema.array().max(3).safeParse((value as ChatDraft).files).success));
   const { initialQuestion, firstMealId } = this.dataset;
   if (initialQuestion && !this.draft.value.text) {
    const kept = this.draft.save({ ...this.draft.value, text: initialQuestion, requestId: "" });
@@ -171,7 +197,7 @@ class MatiePersonalChat extends HTMLElement {
   delete this.dataset.firstMealId;
   this.input.value = this.draft.value.text; this.querySelector<HTMLElement>("[data-chat-draft-status]")!.hidden = !this.draft.restored || !this.draft.value.text;
   this.draftGuard?.abort(); this.draftGuard = new AbortController();
-  protectTabDraft(this.draft, () => Boolean(this.input.value.trim()), this.draftGuard.signal);
+  protectTabDraft(this.draft, () => Boolean(this.input.value.trim() || this.draft.value.files?.length || this.draft.value.venues?.length), this.draftGuard.signal);
  }
  private readTurns() { this.turns = Array.from(this.querySelectorAll("[data-turn]")).map(element => readData<ChatTurn>(element, ":scope > script[data-turn-state]")); }
  private error(reason: unknown) {
@@ -184,17 +210,25 @@ class MatiePersonalChat extends HTMLElement {
   const turn = this.turns.at(-1);
   return turn?.status === "running" ? turn.id : undefined;
  }
+ private focusSetup() {
+  this.querySelector<HTMLAnchorElement>(".personal-chat-connect a")?.focus();
+ }
  private controls() {
-  const writable = browserEnvironment(this).writable, active = this.activeReply();
+  const writable = browserEnvironment(this).writable && !this.hasAttribute("data-archived-chat"), active = this.activeReply();
   this.input.disabled = !writable || this.busy && !active;
-  const canSend = writable && !this.busy && !this.stopping && Boolean(this.input.value.trim()) && (!active || this.background);
+  this.form.setAttribute("aria-busy",String(this.busy));
+  this.dining?.lock(this.busy || !writable);
+  this.attachments?.lock(this.busy || !writable);
+  const needsModel = this.hasAttribute("data-needs-model");
+  const canSend = writable && !needsModel && !this.busy && !this.stopping && !this.attachments?.loading && Boolean(this.input.value.trim() || this.draft.value.files?.length) && (!active || this.background);
   const primary = this.form.querySelector<HTMLButtonElement>("[data-chat-primary]")!;
   primary.type = active ? "button" : "submit";
   primary.disabled = active ? !writable || this.stopping : !canSend;
-  primary.title = active ? (this.stopping ? "Stopping…" : "Stop response") : "Send message";
+  primary.title = active ? (this.stopping ? "Stopping…" : "Stop response") : needsModel ? "Connect a model to send" : "Send message";
   primary.setAttribute("aria-label", primary.title);
   this.form.querySelector<HTMLButtonElement>("[data-queue-draft]")!.hidden = !active || !canSend;
-  for (const button of this.querySelectorAll<HTMLButtonElement>("[data-retry-turn]")) button.disabled = !writable || this.busy;
+  for (const button of this.querySelectorAll<HTMLButtonElement>('[data-retry-turn], [data-chat-job-action="retry"], [data-chat-job-action="resume"]'))
+   button.disabled = !writable || this.busy || needsModel;
  }
  private async refreshMessages(href?: string, prepend = false) {
   if (this.reading || !this.chatId) return;
@@ -221,10 +255,19 @@ class MatiePersonalChat extends HTMLElement {
   finally { this.reading = false; }
  }
  private async send(retry?: ChatTurn, supplied?: PersonalChatInput): Promise<boolean> {
-  if (this.busy || this.stopping || !this.background && this.turns.at(-1)?.status === "running" || !browserEnvironment(this).writable || !retry && !supplied && !this.draft.value.text.trim()) return false;
-  const input = supplied ?? { branchRevision: this.querySelector<HTMLElement>("[data-branch-revision].personal-chat-messages")?.dataset.branchRevision, chatId: this.chatId || this.draft.value.chatId || crypto.randomUUID(), requestId: retry?.id ?? (this.draft.value.requestId || crypto.randomUUID()), text: retry?.prompt ?? this.draft.value.text.trim(), retry: Boolean(retry), ...(retry?.meal ? { meal: retry.meal } : {}) };
-  if (!retry && !input.meal && !input.editOf) this.draft.save({ text: input.text, requestId: input.requestId, chatId: input.chatId });
+  if (this.hasAttribute("data-needs-model")) { this.focusSetup(); return false; }
+  if (this.hasAttribute("data-archived-chat") || this.busy || this.stopping || !this.background && this.turns.at(-1)?.status === "running" || !browserEnvironment(this).writable || this.attachments?.loading || !retry && !supplied && !this.draft.value.text.trim() && !this.draft.value.files?.length) return false;
+  const input = supplied ?? { branchRevision: this.querySelector<HTMLElement>("[data-branch-revision].personal-chat-messages")?.dataset.branchRevision, chatId: this.chatId || this.draft.value.chatId || crypto.randomUUID(), requestId: retry?.id ?? (this.draft.value.requestId || crypto.randomUUID()), text: retry?.prompt ?? (this.draft.value.text.trim() || "What can you tell me about these files?"), retry: Boolean(retry), ...(this.draft.value.venues?.length && !retry ? {venueIds:this.draft.value.venues.map(item=>item.id)} : {}), ...(this.draft.value.files?.length && !retry ? {attachmentIds:this.draft.value.files.map(file=>file.id)} : {}), ...(retry?.meal ? { meal: retry.meal } : {}) };
+  if (!retry && !input.meal && !input.editOf) this.draft.save({ ...this.draft.value, text: input.text, requestId: input.requestId, chatId: input.chatId });
   this.busy = true; this.following = !input.editOf; this.stream = new AbortController(); this.controls(); this.querySelector<HTMLElement>("[data-chat-error]")!.hidden = true;
+  const pending=this.querySelector<HTMLElement>("[data-chat-pending]");
+  if (pending && !retry && !input.editOf && !input.meal) {
+   pending.querySelector("p")!.textContent=input.text;
+   pending.hidden=false;
+   const empty=this.querySelector<HTMLElement>("[data-chat-empty]");
+   if (empty) empty.hidden=true;
+   this.jump();
+  }
   let saved = false, completed = false, current: ChatTurn | undefined;
   try {
    if (this.background && (!retry || this.querySelector(`[data-chat-job="${CSS.escape(retry.id)}"]`))) {
@@ -241,6 +284,7 @@ class MatiePersonalChat extends HTMLElement {
      saved = true; current = event.turn;
      this.acceptSaved(input, Boolean(retry));
      await this.refreshMessages();
+     if (pending) pending.hidden=true;
     } else if (event.type === "text" && current) {
      current.reply += event.text;
      this.querySelector<MatieReply>(`[data-turn="${CSS.escape(current.id)}"] matie-reply`)?.update(current.reply, true);
@@ -253,8 +297,10 @@ class MatiePersonalChat extends HTMLElement {
   } catch (reason) { if (!this.stream.signal.aborted && this.isConnected) this.error(reason); }
   finally {
    this.stream = undefined; this.busy = false;
+   if (pending) pending.hidden=true;
+   if (!saved) this.querySelector("[data-chat-empty]")?.removeAttribute("hidden");
    if (saved && this.isConnected) {
-    await this.refreshMessages(); await this.moreChats(true);
+    await Promise.all([this.refreshMessages(),this.moreChats(true)]);
     if (this.background && this.following) this.jump();
     if (completed) this.querySelector("[data-chat-announcement]")!.textContent = current?.status === "completed" ? "Reply complete. Conversation saved." : "Message saved. The reply needs attention.";
    }
@@ -266,14 +312,14 @@ class MatiePersonalChat extends HTMLElement {
   const previousId = this.chatId; this.chatId = input.chatId;
   this.dataset.chatId = this.chatId;
   this.querySelector<HTMLElement>("[data-personal-new-chat]")!.hidden = false;
-  const url = new URL(location.href); url.searchParams.set("chat", this.chatId); url.searchParams.delete("before"); history.replaceState(null, "", url);
+  const url = new URL(location.href); url.searchParams.set("chat", this.chatId); url.searchParams.delete("before"); history.replaceState(history.state, "", url);
   const mealUrl = new URL(url); mealUrl.searchParams.set("meal", "1");
   this.querySelector<HTMLAnchorElement>("[data-open-meal]")!.href = mealUrl.pathname + mealUrl.search;
-  if (!retry && !input.meal && !input.editOf) { this.draft.save(blankDraft); this.draft.clear(); this.input.value = ""; }
+  if (!retry && !input.meal && !input.editOf) { this.draft.save(blankDraft); this.draft.clear(); this.input.value = ""; this.attachments?.show(); this.dining?.render(); this.querySelector<HTMLElement>("[data-chat-draft-status]")!.hidden = true; }
   if (previousId !== this.chatId) {
    void this.connectReading();
-   const unsent = this.draft.value.text; this.restoreDraft();
-   if (input.meal && unsent) { this.draft.save({ text: unsent, requestId: "", chatId: "" }); this.input.value = unsent; }
+   const unsent = this.draft.value; this.restoreDraft();
+   if (input.meal && (unsent.text || unsent.files?.length || unsent.venues?.length)) { this.draft.save({ ...unsent, requestId:"", chatId:"" }); this.input.value = unsent.text; this.attachments?.show(); this.dining?.render(); }
    if (!previousId) clearRecoverableDraft("personal-chat:new", browserEnvironment(this).draftScope);
   }
   this.querySelector("[data-chat-empty]")?.remove();
@@ -282,8 +328,17 @@ class MatiePersonalChat extends HTMLElement {
   const button = this.querySelector<HTMLButtonElement>("[data-more-chats]")!;
   try {
    const offset = reset ? 0 : Number(button.dataset.offset);
-   const result = await browserClient(this).request<{ chats: PersonalChat[] }>(`chat?offset=${offset}`);
-   if (!this.isConnected) return;
+   this.listing?.abort();
+   const request = this.listing = new AbortController();
+   const query = this.querySelector<HTMLInputElement>("[data-chat-search] input[type=search]")?.value.trim();
+   const params = new URLSearchParams({offset:String(offset)});
+   if (query) params.set("title",query);
+   if (this.archivedFilter) params.set("archived","true");
+   const result = await browserClient(this).request<{ chats: PersonalChat[] }>("chat?"+params,undefined,request.signal).catch(reason=>{
+    if (!request.signal.aborted) throw reason;
+   });
+   if (!result || !this.isConnected) return;
+   this.querySelector("[data-personal-chat-list-empty]")!.textContent = query ? "Press Enter to search messages." : this.archivedFilter ? "No archived chats." : "No conversations yet.";
    const list = this.querySelector("[data-personal-chat-list]")!;
    const links = new Map(Array.from(list.querySelectorAll<HTMLAnchorElement>("[data-chat-link]"), link => [link.dataset.chatLink, link]));
    if (reset) {
@@ -307,9 +362,10 @@ class MatiePersonalChat extends HTMLElement {
     }
     const title = link.firstElementChild!, status = link.lastElementChild!;
     if (title.textContent !== chat.title) title.textContent = chat.title;
-    if (status.textContent !== (chat.status ?? "")) status.textContent = chat.status ?? "";
+    status.textContent = chat.status ?? (chat.pinned_at ? "Pinned" : "");
     if (chat.id === this.chatId) {
      link.setAttribute("aria-current", "page");
+     if (this.querySelector("[data-chat-options]")) updateChatActions(this,chat);
      this.querySelector("[data-personal-chat-title]")!.textContent = chat.title;
     } else link.removeAttribute("aria-current");
     const next = reset ? list.children[index++] ?? null : null;
@@ -335,7 +391,7 @@ class MatiePersonalChat extends HTMLElement {
     await this.refreshMessages();
    }
    if (oldUrl.searchParams.has("before")) {
-    oldUrl.searchParams.delete("before"); location.assign(oldUrl.href); return;
+    oldUrl.searchParams.delete("before"); await this.openConversation(oldUrl); return;
    }
    const target = this.querySelector<HTMLElement>(`[data-turn="${CSS.escape(command.target)}"],[data-chat-job="${CSS.escape(command.target)}"]`);
    if (target && top !== undefined) this.scroller.scrollBy({top:target.getBoundingClientRect().top-top,behavior:"instant"});
@@ -354,12 +410,15 @@ class MatiePersonalChat extends HTMLElement {
    const fresh = await readRegion(this, url.href, controller.signal);
    if (controller.signal.aborted || !this.isConnected) return;
    if (browserEnvironment(fresh).draftScope !== browserEnvironment(this).draftScope) { location.assign(url.href); return; }
-   if (!historyNavigation && url.href !== location.href) history.pushState(history.state, "", url);
+   if (!historyNavigation && url.href !== location.href) {
+    if (this.closest("[data-native-panels]")) history.replaceState(history.state, "", url);
+    else history.pushState(history.state, "", url);
+   }
    this.replaceWith(fresh);
    fresh.querySelector<HTMLElement>("[data-personal-chat-menu] summary")?.focus({ preventScroll: true });
   } catch (reason) {
    if (controller.signal.aborted) return;
-   if (historyNavigation) location.reload(); else this.error(reason);
+   this.error(reason);
   } finally {
    if (!controller.signal.aborted) { status.hidden = true; this.form.inert = false; }
   }

@@ -39,9 +39,10 @@ export class LocalRunnerTransport {
    await response.body?.cancel(); throw new ApiError(401, "MATIE_RUNNER_SITE_ACCESS_REQUIRED", "This Site requires its own supported service access or is unavailable. Keep its audience private; do not use a browser cookie or model token.");
   }
   let data;
-  try { data = await boundedPlanJson(response, 350_000); } catch { throw new ApiError(502, "MATIE_RUNNER_RESPONSE_INVALID", "The Site returned an unreadable model-task response."); }
+  try { data = await boundedPlanJson(response, operation === "runner/claim" ? 13_000_000 : 350_000); } catch { throw new ApiError(502, "MATIE_RUNNER_RESPONSE_INVALID", "The Site returned an unreadable model-task response."); }
   if (!response.ok) {
    const code = typeof data.error === "string" && /^MATIE_RUNNER_[A-Z0-9_]{1,60}$/.test(data.error) ? data.error : "MATIE_RUNNER_REQUEST_FAILED";
+   if (code === "MATIE_RUNNER_AUTH_REQUIRED") throw new ApiError(response.status, code, "This computer is no longer connected. Pair it again in your Playground to resume.");
    throw new ApiError(response.status, code, code === "MATIE_RUNNER_JOB_CLOSED" ? "This model task stopped or changed. Cancel stale local work." : "The Site could not finish this model-connection request. Check its connection status before retrying.");
   }
   return data as T;
@@ -126,7 +127,7 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    const claim = randomUUID(), result = await retrySame<{ job: unknown }>("runner/claim", { session, claim });
    if (!result.job) {
     if (!tasks.size && options.idleLimitMs && Date.now() - idleSince >= options.idleLimitMs) break;
-    await pause(options.idleMs ?? 2000, signal);
+    await pause(options.idleMs ?? (Date.now() - idleSince < 15_000 ? 500 : 2000), signal);
     continue;
    }
    started++;
