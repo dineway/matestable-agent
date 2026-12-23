@@ -172,6 +172,51 @@ test("an unacknowledged message retains both request identities across a return 
  host = mount(await page({ owner: "another-owner" }), transport); assert.equal(host.querySelector("textarea").value, "");
 });
 
+test("slow transcript reads do not block the first text, the next question or its stop button", async () => {
+ const streams = [], reads = [];
+ const transport = runtime(async (_url, options) => {
+  if (options.method !== "POST") return Response.json({ chats: [] });
+  const current = turn(JSON.parse(options.body), { sequence: streams.length + 1 });
+  return new Response(new ReadableStream({
+   start(output) {
+    const send = event => output.enqueue(new TextEncoder().encode("data: " + JSON.stringify(event) + "\n\n"));
+    send({ type: "saved", turn: current });
+    streams.push({
+     text: text => send({ type: "text", text }),
+     finish: reply => { send({ type: "done", turn: { ...current, status: "completed", reply } }); output.close(); },
+    });
+   },
+  }), { headers: { "Content-Type": "text/event-stream" } });
+ }, (_href, signal) => new Promise(resolve => reads.push({ signal, resolve })));
+ const host = mount(await page(), transport);
+ const form = host.querySelector("[data-chat-compose]"), input = form.querySelector("textarea");
+ const primary = form.querySelector("[data-chat-primary]");
+ edit(input, "Broth <img src=x>"); submit(form);
+ await until(() => primary.title === "Stop response");
+ assert.equal(reads.length, 0);
+ assert.equal(host.querySelector(".personal-chat-user p").textContent, "Broth <img src=x>");
+ assert.equal(host.querySelector(".personal-chat-user img"), null);
+ streams[0].text("First visible words ");
+ await until(() => host.querySelector("[data-turn] [data-reply-content]")?.textContent.includes("First visible"));
+ edit(input, "Keep the second draft.");
+ streams[0].finish("First visible words and the last one.");
+ await until(() => reads.length === 1 && primary.title === "Send message" && !primary.disabled);
+ assert.match(host.querySelector("[data-turn] [data-reply-content]").textContent, /last one\./);
+ assert.equal(input.value, "Keep the second draft.");
+ submit(form);
+ await until(() => streams.length === 2 && primary.title === "Stop response");
+ assert.equal(reads[0].signal.aborted, true);
+ reads[0].resolve(new Response('<div data-matie-region="personal-chat-messages">Stale view</div>'));
+ streams[1].text("Second response ");
+ await until(() => host.querySelectorAll("[data-turn] [data-reply-content]")[1]?.textContent.includes("Second response"));
+ assert.equal(host.querySelectorAll("[data-turn]").length, 2);
+ assert.doesNotMatch(host.textContent, /Stale view/);
+ streams[1].finish("Second response complete.");
+ await until(() => reads.length === 2 && primary.title === "Send message");
+ reads[1].resolve(new Response('<div data-matie-region="personal-chat-messages">Saved view</div>'));
+ await until(() => host.textContent.includes("Saved view"));
+});
+
 test("saved streaming replies use the supplied transport, update the meal link and clear only their acknowledged draft", async () => {
  const calls = []; let saved;
  const transport = runtime(async (url, options) => {

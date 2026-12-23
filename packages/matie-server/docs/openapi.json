@@ -75825,6 +75825,13 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "replyFormat": {
+                      "type": "string",
+                      "enum": [
+                        "conversation",
+                        "advice"
+                      ]
                     }
                   },
                   "required": [

@@ -20,7 +20,7 @@ function tastingTip(reply: string, zh: boolean) {
  return zh ? "先问能否各点一小份，配料另放，再用相同份量比较原味。" : "Ask for small portions with toppings on the side and compare equal bites plain.";
 }
 
-export function mealAdvice(prompt: string, current: CulinaryContext) {
+export function mealAdvice(prompt: string, current: CulinaryContext, inlineComparison = false) {
  const zh = /\p{Script=Han}/u.test(prompt) && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(prompt);
  const compare = comparison.test(prompt);
  const goal = compare ? rankTasteRecall(current.judgments.filter(note =>
@@ -28,8 +28,10 @@ export function mealAdvice(prompt: string, current: CulinaryContext) {
   .ranked.find(item => item.matched.length >= 2 && item.matched.some(term => term.length > 1))?.record : undefined;
  const tasteTest = compare && (tasting.test(prompt) || goal) &&
   !/(?:价格|价钱|人均|预算|交通|营业时间)|\b(?:prices?|costs?|budget|hours|distance)\b/iu.test(prompt) &&
-  (zh ? /怎么|如何|怎样|公平|一起|份量|分量/u : /\b(?:how|fair|order|taste test)\b/iu).test(prompt);
+  (zh ? /怎么|如何|怎样|公平|一起|份量|分量/u : /\b(?:how|fair|taste test|tasting order)\b/iu).test(prompt);
  const askComparison = compare && !tasteTest;
+ // Only the reply field streams. Keep the entire plan answer in it, including the comparison.
+ const separateComparison = askComparison && !inlineComparison;
  const switchPlace = switching.test(prompt);
  // A quoted rule should match the occasion, even when all boundaries were included for safety.
  const match = rankTasteRecall(current.boundaries, prompt).ranked.find(item =>
@@ -52,10 +54,11 @@ export function mealAdvice(prompt: string, current: CulinaryContext) {
   switchPlace && !lead ? "Say exactly when to choose another place." : "",
   tasteTest ? (zh ? "用一句话说点什么、为什么。比较时保持其他条件一致，不要预测比较结果。"
    : "Recommend an order and a reason in one sentence. A controlled tasting method follows separately. Do not vary the portions or toppings, or assume an outcome.")
-   : askComparison ? "Answer the first decision in reply and give the comparison separately in comparison." : "",
-  askComparison ? 'Return a JSON object with "reply" then "comparison", both strings.' : 'Return a JSON object with a single string field "reply".',
+   : separateComparison ? "Answer the first decision in reply and give the comparison separately in comparison."
+   : askComparison ? "Put the recommendation and the comparison in reply. Cover each option once and respect the requested total length." : "",
+  separateComparison ? 'Return a JSON object with "reply" then "comparison", both strings.' : 'Return a JSON object with a single string field "reply".',
  ].filter(Boolean).join("\n");
- const fields = askComparison ? ["reply", "comparison"] : ["reply"];
+ const fields = separateComparison ? ["reply", "comparison"] : ["reply"];
  const outputSchema = { name: "meal_advice", schema: { type: "object", additionalProperties: false, required: fields,
   properties: Object.fromEntries(fields.map(key => [key, { type: "string" }])) } };
  const finish = (reply: string, detail: unknown) => {
@@ -66,7 +69,7 @@ export function mealAdvice(prompt: string, current: CulinaryContext) {
    const label = target ? (zh ? `你想试的是「${target}」` : `Your tasting goal is “${target}”`) : "";
    if (label || tip) parts.push([label, tip].filter(Boolean).join(zh ? "" : " "));
   }
-  if (askComparison && typeof detail === "string" && detail.trim() && detail.trim() !== reply.trim()) parts.push(detail.trim());
+  if (separateComparison && typeof detail === "string" && detail.trim() && detail.trim() !== reply.trim()) parts.push(detail.trim());
   return parts.join("\n\n");
  };
  return { instructions, outputSchema, lead, finish, question: focus ? `${prompt}\n\n${focus}` : prompt };

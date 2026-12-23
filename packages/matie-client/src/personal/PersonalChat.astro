@@ -17,6 +17,8 @@ import { loadOriginalTranscripts } from "./original-transcripts.ts";
 import PersonalChatContext from "./PersonalChatContext.astro";
 import type { ChatContext } from "@matestable/matie-contracts/chat-history";
 import MessageActions from "../chat/MessageActions.astro";
+import ReplyAuthor from "../chat/ReplyAuthor.astro";
+import ReplyMarkdown from "../chat/ReplyMarkdown.astro";
 import ChatAction from "../chat/ChatAction.astro";
 interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment }
 import { questionAboutTrip } from "@matestable/matie-contracts/travel/diary";
@@ -42,18 +44,16 @@ let chats: Chat[] = [], conversation: Conversation | undefined, error = "";
 let attachments = false, backgroundChat = false, jobs: PersonalChatJob[] = [];
 let chatContext: ChatContext | undefined;
 try {
- const [list, selected] = await Promise.all([
+ const [list, selected, context] = await Promise.all([
   messagesOnly ? undefined : client.request<{ chats: Chat[]; backgroundChat?: true; attachments?:true }>("chat?offset=0"),
   chatId ? client.request<Conversation>(`chat?id=${encodeURIComponent(chatId)}${before && /^\d+$/.test(before) ? `&before=${before}` : ""}`) : undefined,
+  chatId ? client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`).catch(() => undefined) : undefined,
  ]);
  conversation = selected;
+ chatContext = context;
  chats = list?.chats ?? []; attachments = Boolean(list?.attachments); backgroundChat = Boolean(list?.backgroundChat || state.backgroundChat);
  if (chatId && backgroundChat && !before) jobs = (await client.request<{ jobs: PersonalChatJob[] }>(`chat/queue?chat=${encodeURIComponent(chatId)}`)).jobs;
 } catch (reason) { error = errorMessage(reason); }
-if (conversation) {
- try { chatContext = await client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`); }
- catch { /* Older servers can still render their saved conversations. */ }
-}
 const archived = Boolean(conversation?.chat.archived_at);
 let modelNotice = !state.writable ? "" : !state.modelKeyAvailable ? "Connect a model for replies."
  : state.modelKeyMatches === false ? "The saved key belongs to a different API address." : "";
@@ -120,6 +120,17 @@ const tasteHref = personalHref(environment, "taste");
     </div>}
   </article>)}
  </div>
+ <template data-stream-turn>
+  <article class="personal-chat-turn">
+   <div class="personal-chat-user"><strong>You</strong><p></p></div>
+   <div class="personal-chat-reply">
+    <ReplyAuthor name={state.settings.character.name} image={state.settings.character.avatar} />
+    <div data-chat-reply><ReplyMarkdown text="" streaming immediate /></div>
+    <p class="personal-chat-status" role="status" data-turn-progress>Replying… Your message is saved.</p>
+    <MessageActions text="" live />
+   </div>
+  </article>
+ </template>
  <article class="personal-chat-pending" hidden data-chat-pending>
   <div class="personal-chat-user"><strong>You</strong><p></p></div>
   <small role="status">Sending…</small>

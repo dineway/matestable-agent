@@ -156,6 +156,14 @@ service access. Never embed keys, OAuth grants or private Taste in its prompt.
 ## Request and failure contract
 
 Requests use POST at https://api.openai.com/v1/responses with `store:false` and `stream:true`.
+Chat claims can include an optional `replyFormat` alongside `job`. The local
+runner recognizes `conversation` and `advice`. It selects a locally defined
+strict output schema with the reply first. Read-only comparisons stream
+inside the reply so the final comparison arrives progressively. Older runners
+can still read the original job, and claims without a format keep the
+original request. The Site validates the completed response and checks
+all proposed Taste changes before saving. A failed stream never triggers
+an automatic second inference.
 Matie sends explicit instructions, prepared user and assistant messages, and
 up to three images or PDFs of up to 3 MiB each on the last user message.
 The adapter sends file data inline. It omits host history, tools, previous

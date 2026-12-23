@@ -6,7 +6,7 @@ import { asksForDiningAdvice } from "./recall.ts";
 export function adviceOnly(text: string, recent: string[] = []) {
  const optOut = /\b(?:don['’]t|do not|without|never)\s+(?:save|remember|log|record|store|saving|recording)\b|\b(?:don['’]t|do not|without|never)\s+(?:forget|update|change|modify|add|updating|changing)\b.{0,32}\b(?:taste|preferences?|memor(?:y|ies))\b/iu;
  const noChanges = /(?:不要|别|不用|无需)(?:再|帮我|把这次)?(?:记住|记录|记下|保存|存档|存起来)|(?:不改|不写|不存)(?:我的)?(?:口味|偏好|记忆)|(?:不(?:要|用|需)?|别|无需|禁止)(?:再|为我)?(?:新增|修改|改变|更新|删除|保存|记录|写入|记住|添加).{0,12}(?:口味|记忆|偏好|Taste)|(?:只要|只需|仅需)(?:点餐|用餐|选餐)?建议/iu;
- if (optOut.test(text) || noChanges.test(text)) return true;
+ if (optOut.test(text) || noChanges.test(text) || /\bno changes? to (?:my |the )?(?:taste|preferences?|memor(?:y|ies))\b/iu.test(text)) return true;
  const edit = /\b(?:remember|forget|save|memorize|record|correct|delete|remove|update|replace)\b|(?:记住|记下|忘记|忘掉|保存(?!的)|更正|删掉|删除|更新|修改|替换|写入|新增)/iu;
  // Recall also matches first-person statements such as “I always choose a spicy lunch.”
  const request = /[?？]|^(?:please\s+)?(?:suggest|recommend|pick|choose|help|plan|compare|what|where|which|how|when)\b|请|帮我|建议我|怎么|如何|怎样|推荐一下|点什么|吃什么/iu;

@@ -38,7 +38,23 @@ async function fixture() {
   if (path === "https://api.openai.com/v1/models") return Response.json({ models: [{ slug: "owner-selected-model", display_name: "Owner selected", visibility: "list" }, { slug: "hidden", display_name: "Hidden", visibility: "hidden" }] });
   if (path === "https://api.openai.com/v1/responses") {
    await controls.onResponse?.();
-   const body = JSON.parse(init.body); assert.deepEqual(Object.keys(body).sort(), ["input", "instructions", "model", "store", "stream"]);
+   const body = JSON.parse(init.body);
+   const keys = ["input", "instructions", "model", "store", "stream"];
+   if (controls.format) {
+    keys.push("text");
+    const format = body.text.format;
+    assert.equal(format.type, "json_schema");
+    assert.equal(format.strict, true);
+    assert.equal(format.name, "matie_" + controls.format);
+    assert.equal(format.schema.additionalProperties, false);
+    assert.deepEqual(format.schema.required, controls.fields);
+    if (controls.format === "conversation") {
+     const note = format.schema.properties.memories.items;
+     assert.equal(note.additionalProperties, false);
+     assert.deepEqual(note.required, Object.keys(note.properties));
+    }
+   }
+   assert.deepEqual(Object.keys(body).sort(), keys);
    assert.equal(body.model, "owner-selected-model"); assert.equal(body.store, false); assert.equal(body.stream, true);
    assert.equal(body.instructions, "Use only the supplied culinary context.");
    assert.deepEqual(body.input, controls.expectedInput ?? [{ role: "user", content: "Balance sourness and richness." }]);
@@ -76,6 +92,23 @@ test("loopback sign-in validates PKCE and identity, persists privately and perfo
   assert.equal(f.authorization().searchParams.get("ext_agent_host_id"), first.hostId);
   const reopened = await LocalChatGPTPlan.open({ directory: f.directory, fetch: f.fetcher });
   assert.equal((await reopened.status()).activeProfileId, connected.activeProfileId);
+ } finally { await f.close(); }
+});
+
+test("the Mac requests strict reply-first outputs only for recognized Matie chat formats", async () => {
+ const f = await fixture();
+ try {
+  await f.signIn();
+  const request = { instructions: "Use only the supplied culinary context.", messages: [{ role: "user", content: "Balance sourness and richness." }] };
+  for (const [format, fields] of Object.entries({
+   conversation: ["reply", "memories", "forget"], advice: ["reply"],
+  })) {
+   Object.assign(f.controls, { format, fields });
+   for await (const text of f.runtime.model("owner-selected-model", undefined, format)(request, new AbortController().signal)) assert.ok(text);
+  }
+  f.controls.format = undefined;
+  assert.equal(await f.infer(), "A balanced fixture answer.");
+  assert.equal(f.requests.filter(request => request.path.endsWith("/responses")).length, 3);
  } finally { await f.close(); }
 });
 

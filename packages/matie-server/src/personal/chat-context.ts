@@ -64,9 +64,11 @@ export class PersonalChatContext {
  async plan(chatId: string, before: number, snapshot: PersonalTasteSnapshot) {
   await personalTasteOwner(this.db, this.ownerId);
   const epoch = culinaryHistoryEpoch(snapshot.memories, snapshot.consolidation?.dismissals.map(item => item.id)), tasteHash = personalTasteHash(snapshot);
-  const { turns } = await personalTranscriptTables(this.db);
+  const [{ turns }, [stored]] = await Promise.all([
+   personalTranscriptTables(this.db),
+   this.db.all<HandoffRow>({ sql: "SELECT * FROM matie_personal_handoffs WHERE chat_id=?", values: [chatId] }),
+  ]);
   const values = [chatId, epoch, tasteHash, tasteHash];
-  const [stored] = await this.db.all<HandoffRow>({ sql: "SELECT * FROM matie_personal_handoffs WHERE chat_id=?", values: [chatId] });
   let cursor = { ...emptyHistoryCursor }, entries: HandoffEntry[] = [], valid = false;
   if (stored?.epoch === epoch) {
    const parsedCursor = historyCursorSchema.safeParse(JSON.parse(stored.cursor_json));
@@ -82,14 +84,20 @@ export class PersonalChatContext {
    if (chosen.length && (chosen.length >= (needsFold ? 8 : 24) || size + row.size > (needsFold ? 16_000 : 48_000))) break;
    chosen.push(row); size += row.size;
   }
-  const recent = await this.originals(chosen.map(row => row.id)), floor = recent[0]?.sequence ?? before;
-  const meta = await this.db.all<Meta>({ sql: `SELECT id,sequence,transcript_hash,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size FROM ${turns} WHERE ${admitted} AND sequence${cursor.complete ? ">" : ">="}? AND sequence<? ORDER BY sequence LIMIT 8`, values: [...values, cursor.sequence, floor] });
+  // The metadata is newest first. Its oldest selected sequence bounds the earlier history.
+  const floor = chosen.at(-1)?.sequence ?? before;
+  const earlier = `${admitted} AND sequence${cursor.complete ? ">" : ">="}? AND sequence<?`;
+  const range = [...values, cursor.sequence, floor];
+  const [recent, meta, [remaining], [total], [eligible]] = await Promise.all([
+   this.originals(chosen.map(row => row.id)),
+   this.db.all<Meta>({ sql: `SELECT id,sequence,transcript_hash,length(CAST(prompt AS BLOB))+length(CAST(reply AS BLOB)) AS size FROM ${turns} WHERE ${earlier} ORDER BY sequence LIMIT 8`, values: range }),
+   this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${earlier}`, values: range }),
+   this.db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM matie_personal_turns WHERE chat_id=? AND status='completed' AND sequence<?", values: [chatId, before] }),
+   this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${admitted} AND sequence<?`, values: [...values, before] }),
+  ]);
   const sourceIds: string[] = []; size = 0;
   for (const row of meta) { if (sourceIds.length && size + row.size > 64_000) break; sourceIds.push(row.id); size += row.size; }
   const sources = await this.originals(sourceIds), batch = planHistorySpans(sources, cursor, floor);
-  const [remaining] = await this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${admitted} AND sequence${cursor.complete ? ">" : ">="}? AND sequence<?`, values: [...values, cursor.sequence, floor] });
-  const [total] = await this.db.all<{ count: number }>({ sql: "SELECT count(*) AS count FROM matie_personal_turns WHERE chat_id=? AND status='completed' AND sequence<?", values: [chatId, before] });
-  const [eligible] = await this.db.all<{ count: number }>({ sql: `SELECT count(*) AS count FROM ${turns} WHERE ${admitted} AND sequence<?`, values: [...values, before] });
   const status: ChatContext = { state: valid && stored.state === "failed" ? "failed" : remaining.count ? "partial" : valid ? "ready" : stored ? "outdated" : "recent",
    entries, cursor, remainingTurns: remaining.count, retiredTurns: total.count - eligible.count,
    error: valid && stored.state === "failed" ? { code: stored.error_code ?? "MATIE_HANDOFF_FAILED", message: stored.error_message ?? "Earlier conversation needs another attempt." } : null };

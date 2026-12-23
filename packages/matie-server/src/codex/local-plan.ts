@@ -1,11 +1,23 @@
 import { randomUUID } from "node:crypto";
 import OpenAI from "openai";
+import { zodTextFormat } from "openai/helpers/zod";
+import { conversationMemorySchema, personalConversationResponse } from "@matestable/matie-contracts/conversation-taste";
 import { z } from "zod";
 import { runnerContextSchema } from "@matestable/matie-contracts/model-runner";
 import { ApiError } from "@matestable/matie-contracts/errors";
-import type { PersonalTextModel, PersonalModelRequest } from "../personal/model.ts";
+import type { PersonalTextModel, PersonalModelRequest, PlanReplyFormat } from "../personal/model.ts";
 import { LocalPlanStore, type PlanProfile, type PlanState } from "./store.ts";
 import { authorizeLocally, boundedPlanJson, identityVerifier, planScope, PlanOAuthError, resource, revokeUrl, terminalRefresh, tokenRequest, type TokenResponse } from "./oauth.ts";
+
+// Only these locally defined formats can be sent to the subscription provider.
+const strictMemory = conversationMemorySchema.extend({ replaces: conversationMemorySchema.shape.replaces.removeDefault() }).required();
+const replyFormats = {
+ conversation: zodTextFormat(personalConversationResponse.extend({
+  memories: z.array(strictMemory).max(5),
+  forget: personalConversationResponse.shape.forget.removeDefault(),
+ }), "matie_conversation"),
+ advice: zodTextFormat(z.object({ reply: z.string() }), "matie_advice"),
+};
 
 export type LocalPlanStatus = { activeProfileId: string | null; profiles: Array<{ id: string; label: string; email: string | null; connected: boolean; planUsage: boolean }> };
 export type LocalPlanModel = { id: string; name: string };
@@ -142,7 +154,7 @@ export class LocalChatGPTPlan {
   if (!parsed.success) throw new ApiError(502, "MATIE_PLAN_MODELS_INVALID", "ChatGPT returned an unexpected model catalogue.");
   return parsed.data.models.filter(item => item.visibility === "list").map(item => ({ id: item.slug, name: item.display_name }));
  }
- model(model: string, profileId?: string): PersonalTextModel {
+ model(model: string, profileId?: string, replyFormat?: PlanReplyFormat): PersonalTextModel {
   if (!model.trim() || model.length > 200) throw new ApiError(400, "MATIE_PLAN_MODEL_REQUIRED", "Choose a model from this ChatGPT connection. Matie never selects a fallback automatically.");
   return async function* (this: LocalChatGPTPlan, request: PersonalModelRequest, callerSignal: AbortSignal) {
    callerSignal.throwIfAborted();
@@ -163,7 +175,7 @@ export class LocalChatGPTPlan {
         : { type:"input_image" as const, detail:"auto" as const, image_url:url };
       }),
      ],
-    })), store: false, stream: true }, { signal });
+    })), store: false, stream: true, ...(replyFormat && { text: { format: replyFormats[replyFormat] } }) }, { signal });
     for await (const event of stream) {
      if (event.type === "response.output_text.delta") { length += event.delta.length; if (length > 60_000) throw new ApiError(502, "MATIE_REPLY_TOO_LARGE", "The model reply was too long. Your saved request is kept."); yield event.delta; }
      else if (event.type === "response.completed") completed = event.response.status === "completed";

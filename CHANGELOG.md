@@ -1,5 +1,12 @@
 # Changelog
 
+## Client 0.4.7 and server 0.4.8 — local candidates
+
+- Show incoming text for ordinary chat messages and retries while the model is still working. A slow transcript refresh cannot block a follow-up or overwrite its reply. Save the first readable prefix before displaying it so stopping immediately keeps the text.
+- Batch independent database reads while preparing personal chat and its conversation history. Keep the same owner checks, turn identity and save guards.
+- Use strict, locally defined ChatGPT reply formats for chat and dining suggestions. Stream the full comparison within the answer to avoid a delayed final paragraph. Update the Site and the local runner together. Existing connections stay paired.
+- Respect explicit requests to leave preferences unchanged and distinguish a lunch comparison from a controlled taste test.
+
 ## Client 0.4.6, server 0.4.5 and contracts 0.4.4
 
 - Wake the paired computer when a task arrives. Forward the first readable ChatGPT plan text while the model continues generating the rest of the reply.

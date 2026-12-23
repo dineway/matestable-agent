@@ -6,7 +6,7 @@ import "../chat/message-actions-controller.js";
 import type { QuestionBranchEvent } from "../chat/message-actions-controller.js";
 import { chatEventSchema, type ChatTurn, type PersonalChatInput, type PersonalChat, type PersonalChatJob, type ChatReadingPosition } from "@matestable/matie-contracts/chat";
 import { sseData } from "@matestable/matie-contracts/stream";
-import { browserClient, browserEnvironment, errorMessage, readData, readRegion } from "@matestable/matie-client-sdk/browser/environment";
+import { browserClient, browserEnvironment, errorMessage, jsonScript, readData, readRegion } from "@matestable/matie-client-sdk/browser/environment";
 import { recoverDraft, sameDraftShape, clearRecoverableDraft, protectTabDraft, type Draft } from "../browser/drafts.js";
 import type { MatieReply } from "../chat/reply-controller.js";
 import "../chat/reply-controller.js";
@@ -25,7 +25,7 @@ class MatiePersonalChat extends HTMLElement {
  private readingLifecycle?: AbortController;
  private busy = false;
  private stopping = false;
- private reading = false;
+ private reading?: AbortController;
  private following = true;
  private observing = false;
  private chatId = "";
@@ -168,7 +168,7 @@ class MatiePersonalChat extends HTMLElement {
    if (this.isConnected) this.error(reason);
   } finally { this.observing = false; }
  }
- disconnectedCallback() { this.navigation?.abort(); this.lifecycle?.abort(); this.stream?.abort(); this.draftGuard?.abort(); this.readingLifecycle?.abort(); clearInterval(this.polling); }
+ disconnectedCallback() { this.navigation?.abort(); this.lifecycle?.abort(); this.stream?.abort(); this.draftGuard?.abort(); this.readingLifecycle?.abort(); this.reading?.abort(); clearInterval(this.polling); }
  private async connectReading() {
   this.readingLifecycle?.abort();
   if (!this.background || !this.chatId || location.hash || new URL(location.href).searchParams.has("before")) return;
@@ -232,11 +232,11 @@ class MatiePersonalChat extends HTMLElement {
  }
  private async refreshMessages(href?: string, prepend = false) {
   if (this.reading || !this.chatId) return;
-  this.reading = true;
+  const controller = this.reading = new AbortController();
   try {
    const current = this.querySelector<HTMLElement>('[data-matie-region="personal-chat-messages"]')!;
-   const fresh = await readRegion(current, href);
-   if (!this.isConnected) return;
+   const fresh = await readRegion(current, href, controller.signal);
+   if (!this.isConnected || controller.signal.aborted) return;
    if (prepend) {
     const height = current.scrollHeight; current.querySelector("[data-earlier-chat]")?.remove();
     for (const turn of Array.from(fresh.querySelectorAll<HTMLElement>("[data-turn]")).reverse()) {
@@ -251,14 +251,38 @@ class MatiePersonalChat extends HTMLElement {
    }
    this.readTurns(); this.controls();
    if (!prepend) this.revealRetry();
-  } catch (reason) { if (this.isConnected) this.error(reason); }
-  finally { this.reading = false; }
+  } catch (reason) { if (this.isConnected && !controller.signal.aborted) this.error(reason); }
+  finally { if (this.reading === controller) this.reading = undefined; }
+ }
+ private mountStream(turn: ChatTurn) {
+  const messages = this.querySelector<HTMLElement>('[data-matie-region="personal-chat-messages"]');
+  const template = this.querySelector<HTMLTemplateElement>("[data-stream-turn]");
+  if (!messages || !template || turn.status !== "running") return;
+  const row = document.importNode(template.content, true).querySelector<HTMLElement>("article")!;
+  row.id = "turn-" + turn.id;
+  row.dataset.turn = turn.id;
+  const state = document.createElement("script");
+  state.type = "application/json";
+  state.dataset.turnState = "";
+  state.textContent = jsonScript(turn);
+  row.prepend(state);
+  row.querySelector(".personal-chat-user p")!.textContent = turn.prompt;
+  const prior = messages.querySelector<HTMLElement>(`[data-turn="${CSS.escape(turn.id)}"]`);
+  if (prior) prior.replaceWith(row);
+  else messages.append(row);
+  this.readTurns();
+  this.controls();
+  if (this.following) this.jump();
+  return row;
  }
  private async send(retry?: ChatTurn, supplied?: PersonalChatInput): Promise<boolean> {
   if (this.hasAttribute("data-needs-model")) { this.focusSetup(); return false; }
   if (this.hasAttribute("data-archived-chat") || this.busy || this.stopping || !this.background && this.turns.at(-1)?.status === "running" || !browserEnvironment(this).writable || this.attachments?.loading || !retry && !supplied && !this.draft.value.text.trim() && !this.draft.value.files?.length) return false;
   const input = supplied ?? { branchRevision: this.querySelector<HTMLElement>("[data-branch-revision].personal-chat-messages")?.dataset.branchRevision, chatId: this.chatId || this.draft.value.chatId || crypto.randomUUID(), requestId: retry?.id ?? (this.draft.value.requestId || crypto.randomUUID()), text: retry?.prompt ?? (this.draft.value.text.trim() || "What can you tell me about these files?"), retry: Boolean(retry), ...(this.draft.value.venues?.length && !retry ? {venueIds:this.draft.value.venues.map(item=>item.id)} : {}), ...(this.draft.value.files?.length && !retry ? {attachmentIds:this.draft.value.files.map(file=>file.id)} : {}), ...(retry?.meal ? { meal: retry.meal } : {}) };
   if (!retry && !input.meal && !input.editOf) this.draft.save({ ...this.draft.value, text: input.text, requestId: input.requestId, chatId: input.chatId });
+  // A previous turn's refresh must never replace the newer turn.
+  this.reading?.abort();
+  this.reading = undefined;
   this.busy = true; this.following = !input.editOf; this.stream = new AbortController(); this.controls(); this.querySelector<HTMLElement>("[data-chat-error]")!.hidden = true;
   const pending=this.querySelector<HTMLElement>("[data-chat-pending]");
   if (pending && !retry && !input.editOf && !input.meal) {
@@ -268,7 +292,7 @@ class MatiePersonalChat extends HTMLElement {
    if (empty) empty.hidden=true;
    this.jump();
   }
-  let saved = false, completed = false, current: ChatTurn | undefined;
+  let saved = false, completed = false, current: ChatTurn | undefined, live: HTMLElement | undefined;
   try {
    if (this.background && (!retry || this.querySelector(`[data-chat-job="${CSS.escape(retry.id)}"]`))) {
     await browserClient(this).request("chat/queue", input);
@@ -283,7 +307,9 @@ class MatiePersonalChat extends HTMLElement {
     if (event.type === "saved") {
      saved = true; current = event.turn;
      this.acceptSaved(input, Boolean(retry));
-     await this.refreshMessages();
+     if (!input.meal && !input.editOf && !input.attachmentIds && !input.venueIds && !retry?.attachments?.length && !retry?.venues?.length)
+      live = this.mountStream(current);
+     if (!live) await this.refreshMessages();
      if (pending) pending.hidden=true;
     } else if (event.type === "text" && current) {
      current.reply += event.text;
@@ -300,7 +326,15 @@ class MatiePersonalChat extends HTMLElement {
    if (pending) pending.hidden=true;
    if (!saved) this.querySelector("[data-chat-empty]")?.removeAttribute("hidden");
    if (saved && this.isConnected) {
-    await Promise.all([this.refreshMessages(),this.moreChats(true)]);
+    if (live && completed && current?.status === "completed") {
+     live.querySelector<MatieReply>("matie-reply")!.update(current.reply, false);
+     live.querySelector("[data-turn-progress]")?.remove();
+     live.querySelector("script[data-turn-state]")!.textContent = jsonScript(current);
+     this.readTurns();
+     // Restore the server's edit, regenerate and Taste controls without holding up the composer.
+     void this.refreshMessages();
+     void this.moreChats(true);
+    } else await Promise.all([this.refreshMessages(),this.moreChats(true)]);
     if (this.background && this.following) this.jump();
     if (completed) this.querySelector("[data-chat-announcement]")!.textContent = current?.status === "completed" ? "Reply complete. Conversation saved." : "Message saved. The reply needs attention.";
    }

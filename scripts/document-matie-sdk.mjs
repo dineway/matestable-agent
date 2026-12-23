@@ -29,6 +29,7 @@ import { tasteArchiveSchema, tasteArchiveVersionSchema, defaultTasteArchiveVersi
 import { tasteReleaseSchema } from "@matestable/matie-server-sdk/transfer";
 import { personalStatusSchema, transferStatusSchema, transferBundleSchema, transferReceiptSchema, transferInputs } from "@matestable/matie-server-sdk/http/contracts";
 import { personalMcpTools } from "@matestable/matie-server-sdk/mcp";
+import { planReplyFormats } from "@matestable/matie-server-sdk/model";
 import { matieMcpVersions } from "@matestable/matie-server-sdk/http/mcp";
 
 const json = schema => { const { $schema, ...value } = z.toJSONSchema(schema, { io: "input" }); return value; };
@@ -146,7 +147,7 @@ const spec = {
   "/codex/pair/decide": { post: operation("decideLocalModelConnection", "The authenticated owner confirms the matching computer or declines a pending code. Confirmation permits prepared model work only.", json(runnerStatusSchema), json(runnerPairDecisionSchema)) },
   "/codex/revoke": { post: operation("revokeLocalModelConnection", "Revoke the runner credential and cancel pending tasks. Does not revoke the separate ChatGPT grant.", json(runnerStatusSchema), json(z.object({ id: z.uuid() }).strict())) },
   "/codex/runner/pulse": { post: { ...operation("localModelHeartbeat", "Bind a process/account/catalogue and optionally renew a task lease. Refresh every five seconds; another process may take over after twenty seconds without a heartbeat. JSON bodies are limited to 400000 bytes.", json(z.object({ connected: z.literal(true) })), json(runnerPulseSchema)), "x-matie-access": "model-runner-key-with-host-access", security: [{ ModelRunnerKey: [] }] } },
-  "/codex/runner/claim": { post: { ...operation("claimPreparedModelTask", "Claim one task using a caller-generated UUID. Retry uncertain transport with the same claim ID, never retry inference automatically after lease expiry. Context is at most 250000 UTF-8 JSON bytes; deadline is epoch milliseconds.", json(z.object({ job: runnerJobSchema.nullable() })), json(runnerClaimSchema)),
+  "/codex/runner/claim": { post: { ...operation("claimPreparedModelTask", "Claim one task using a caller-generated UUID. Retry uncertain transport with the same claim ID, never retry inference automatically after lease expiry. Context is at most 250000 UTF-8 JSON bytes; deadline is epoch milliseconds.", json(z.object({ job: runnerJobSchema.nullable(), replyFormat: z.enum(planReplyFormats).optional() })), json(runnerClaimSchema)),
    parameters: [{ name: "Prefer", in: "header", required: false, schema: { type: "string", enum: ["wait=4"] }, description: "Wait up to four seconds for work when the queue is empty. Without this preference the claim returns immediately." }],
    "x-matie-access": "model-runner-key-with-host-access", security: [{ ModelRunnerKey: [] }] } },
   "/codex/runner/publish": { post: { ...operation("publishLocalModelResult", "Publish a full text snapshot with the next sequence, starting at one. Identical lost-ack retries are safe. Completed requires nonempty text; failed requires error. Stopped, expired, revoked or changed tasks reject late results.", json(z.object({ saved: z.literal(true), sequence: z.number().int() })), json(runnerPublishSchema)), "x-matie-access": "model-runner-key-with-host-access", security: [{ ModelRunnerKey: [] }] } },

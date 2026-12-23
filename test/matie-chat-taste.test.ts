@@ -8,7 +8,7 @@ import { personalPublicTaste } from "@matestable/matie-server-sdk/taste";
 import { sseData } from "@matestable/matie-contracts/stream";
 import { personalMatieFixture } from "./helpers/personal-matie.ts";
 import { adviceOnly, conversationEvidenceText } from "@matestable/matie-server-sdk/taste/conversation";
-import { defaultPersonalModel } from "@matestable/matie-server-sdk/settings";
+import { defaultPersonalModel, PersonalSettingsStore } from "@matestable/matie-server-sdk/settings";
 
 const statement = (text: string, replaces: string[] = []) => ({ text, quote: text, category: "Food & flavour", basis: "statement", sourceId: null, cabinetId: null, fieldKey: "flavour:judgments", tags: [], replaces });
 const input = (text: string) => ({ chatId: randomUUID(), requestId: randomUUID(), text });
@@ -19,6 +19,55 @@ async function send(f: Awaited<ReturnType<typeof personalMatieFixture>>, body: a
  return { events, turn: events.at(-1)?.turn };
 }
 function modelReply(value: unknown) { return async function* () { const json = JSON.stringify(value); for (let i = 0; i < json.length; i += 7) yield json.slice(i, i + 7); }; }
+
+test("a plan comparison streams the full answer in one field without adding a duplicated ending", async () => {
+ const f = await personalMatieFixture();
+ try {
+  const settings = new PersonalSettingsStore(f.db, "site-owner"), before = await settings.read();
+  await settings.save({ ...before, model: { ...before.model, mode: "codex", runnerId: randomUUID(), model: "local-test" } });
+  const body = input("Compare three weekday lunches by flavour and give a quick-order tip. No changes to my preferences.");
+  const result = await send(f, body, async function* (request: { planReplyFormat?: string; outputSchema?: { schema: { required: string[] } } }) {
+   assert.equal(request.planReplyFormat, "advice");
+   assert.deepEqual(request.outputSchema?.schema.required, ["reply"]);
+   yield '{"reply":"Try a rice bowl.';
+   yield ' The wrap is crisp.';
+   yield ' Soup is lighter.","comparison":"Duplicate detail."}';
+  });
+  assert.equal(result.turn.status, "completed");
+  assert.equal(result.turn.reply, "Try a rice bowl. The wrap is crisp. Soup is lighter.");
+  assert.deepEqual(result.events.filter(e => e.type === "text").map(e => e.text),
+   ["Try a rice bowl.", " The wrap is crisp.", " Soup is lighter."]);
+  assert.equal((await f.store.read()).memories.length, 0);
+ } finally { f.sqlite.close(); }
+});
+
+test("stopping immediately after the first text retains the prefix without changing Taste", async () => {
+ const f = await personalMatieFixture(), body = input("A quick rice lunch?");
+ const finish = Promise.withResolvers<void>();
+ try {
+  const model = async function* () {
+   yield '{"reply":"Rice and';
+   await finish.promise;
+   yield ' mushrooms.","memories":[],"forget":[]}';
+  };
+  const response = await personalRequest(new Request("https://source.example/api/personal/chat", {
+   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  }), { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: true, model });
+  const stream = sseData(response.body!, AbortSignal.timeout(5000));
+  const next = async () => JSON.parse((await stream.next()).value!);
+  assert.equal((await next()).type, "saved");
+  assert.deepEqual(await next(), { type: "text", text: "Rice and" });
+  const store = new PersonalChatStore(f.db, "site-owner");
+  await store.stop(body.requestId);
+  finish.resolve();
+  for await (const _event of stream) { /* Read the interrupted stream to its end. */ }
+  const { turns } = await store.read(body.chatId);
+  assert.equal(turns.length, 1);
+  assert.equal(turns[0].status, "interrupted");
+  assert.equal(turns[0].reply, "Rice and");
+  assert.equal((await f.store.read()).memories.length, 0);
+ } finally { finish.resolve(); f.sqlite.close(); }
+});
 
 test("evidence keeps only selected passages and merges overlaps within the archive source limit", () => {
  const passage = "清鲜的汤🍜".repeat(300), latest = `UNRELATED_BIOGRAPHY\n${passage}\nMORE_PRIVATE_CONTEXT`;
@@ -184,6 +233,7 @@ test("meal advice saves once without accepting model changes, including a valid 
    "What should I order for lunch? When should I switch?",
    "请解释一个点餐方法，怎样比较两道菜？不修改记忆。",
    "I like soup. Do not save any changes.",
+   "Compare three weekday lunches by flavour and give a quick-order tip. No changes to my preferences.",
   ];
   for (const [index, prompt] of prompts.entries()) {
    const body = input(prompt);

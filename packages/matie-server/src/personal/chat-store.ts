@@ -89,8 +89,10 @@ export class PersonalChatStore {
 			if (later) throw new ApiError(409, "MATIE_CHAT_RETRY_OLD", "Newer messages follow this one. Ask again in a new message.");
 		}
 		if (!owner.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "This copy is read-only. Continue in your current Matie.");
-		await requireActiveConversation(this.db,input.chatId);
-		const [active] = await this.db.all({ sql: "SELECT id FROM matie_personal_turns WHERE chat_id=? AND status='running' AND lease_until>? LIMIT 1", values: [input.chatId, now] });
+		const [, [active]] = await Promise.all([
+			requireActiveConversation(this.db, input.chatId),
+			this.db.all({ sql: "SELECT id FROM matie_personal_turns WHERE chat_id=? AND status='running' AND lease_until>? LIMIT 1", values: [input.chatId, now] }),
+		]);
 		if (active) throw new ApiError(409, "MATIE_CHAT_BUSY", "Matie is already replying in this conversation.");
 		const attempt = randomUUID(), mutation = randomUUID(), at = new Date(now).toISOString();
 		const command = !this.jobLease && !previous ? personalBranchCommand(input) : null;

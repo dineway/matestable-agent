@@ -7,7 +7,7 @@ import { personalityInstruction } from "@matestable/matie-contracts/personality"
 import { PersonalTasteStore, personalTasteFields } from "./taste-store.ts";
 import { PersonalSettingsStore } from "./settings.ts";
 import { PersonalChatStore, chatInput, visibleTurn } from "./chat-store.ts";
-import { personalModelFailure, type ModelConnection, type PersonalTextModel, type ModelMessage } from "./model.ts";
+import { personalModelFailure, type ModelConnection, type PersonalTextModel, type ModelMessage, type PersonalModelRequest } from "./model.ts";
 import { personalTasteHash, culinaryContext } from "./model-context.ts";
 import type { PersonalDatabase } from "./database.ts";
 import { MatestableContentClient } from "../content/client.ts";
@@ -50,8 +50,12 @@ export async function personalChat(request: Request, input: unknown, context: Pe
 	if (!parsed.success) throw new ApiError(400, "MATIE_CHAT_INPUT_INVALID", "Write a message of up to 8,000 characters.");
 	if (parsed.data.meal) parsed.data.text = mealPrompt(parsed.data.meal);
 	const store = new PersonalChatStore(context.db, context.userId, context.jobLease), taste = new PersonalTasteStore(context.db, context.userId);
-	const snapshot = await taste.read(), hash = personalTasteHash(snapshot), settings = await new PersonalSettingsStore(context.db, context.userId).read();
-	const continuity = await chatContinuityAvailable(context.db);
+	const [snapshot, settings, continuity] = await Promise.all([
+		taste.read(),
+		new PersonalSettingsStore(context.db, context.userId).read(),
+		chatContinuityAvailable(context.db),
+	]);
+	const hash = personalTasteHash(snapshot);
  const sourceId = parsed.data.retry ? parsed.data.requestId : parsed.data.editOf?.source;
  const citations = sourceId ? (await turnSources(context.db,[sourceId])).get(sourceId)?.venues : undefined;
  const ids = sourceId ? citations?.map(item=>item.id) : parsed.data.venueIds;
@@ -71,7 +75,7 @@ export async function personalChat(request: Request, input: unknown, context: Pe
 		start(output) {
 			const send = (event: ChatEvent) => { if (open) { try { output.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`)); } catch { open = false; controller.abort(); } } };
 			const run = async () => {
-				let reply = "", savedAt = context.jobLease ? 0 : Date.now(), decision: MealDecision | undefined, conversation: ReturnType<typeof personalConversationResponse.parse> | undefined;
+				let reply = "", savedAt = 0, decision: MealDecision | undefined, conversation: ReturnType<typeof personalConversationResponse.parse> | undefined;
 				send({ type: "saved", turn: visibleTurn(turn, snapshot.writable) });
 				if (!started.started) { send({ type: "done", turn: visibleTurn(turn, snapshot.writable) }); return; }
 				try {
@@ -98,7 +102,8 @@ export async function personalChat(request: Request, input: unknown, context: Pe
 					} else {
 						const memories = await recentGameMemories(context.db, turn.prompt);
 						const role = `You are ${settings.character.name}, the owner's independent culinary Taste Agent. ${personalityInstruction(settings.character.personality, settings.character.instructions)}`;
-						const advice = !restaurants.length && readOnly && !memories ? mealAdvice(turn.prompt, current) : undefined;
+						const localPlan = settings.model.mode === "codex";
+						const advice = !restaurants.length && readOnly && !memories ? mealAdvice(turn.prompt, current, localPlan) : undefined;
 						const files = parsed.data.attachmentIds || parsed.data.editOf || parsed.data.retry ? (await turnSources(context.db,[turn.id])).get(turn.id)?.attachments : undefined;
       const attachments = files?.length ? await modelFiles(context.db,context.storage,files.map(file=>file.id)) : undefined;
       messages.push({ role:"user", content:advice?.question ?? turn.prompt, ...(attachments ? { attachments } : {}) });
@@ -120,14 +125,17 @@ Current culinary context: ${JSON.stringify(current)}
 Existing fields: ${JSON.stringify(personalTasteFields(snapshot).map(({ id, cabinet, label, category }) => ({ id, cabinet, label, category })))}`;
 						const lead = advice?.lead ?? "";
 						const stream = new JsonReplyStream(240_000, 60_000 - lead.length);
-						const response = advice ? streamAdvice(model, { instructions, messages, outputSchema: advice.outputSchema }, signal)
-							: model({ instructions, messages }, signal);
+						const planReplyFormat = localPlan ? (advice ? "advice" : "conversation") : undefined;
+						const modelRequest: PersonalModelRequest = { instructions, messages, ...(planReplyFormat && { planReplyFormat }) };
+						const response = advice ? streamAdvice(model, { ...modelRequest, outputSchema: advice.outputSchema }, signal)
+							: model(modelRequest, signal);
 						for await (const delta of response) {
 							if (signal.aborted) throw signal.reason;
 							const partial = stream.push(delta);
 							if (!partial.trim()) continue;
 							const next = lead + partial, text = next.slice(reply.length); reply = next;
-							if (text && Date.now() - savedAt >= (context.jobLease ? 300 : 1500)) { await store.checkpoint(turn, reply); savedAt = Date.now(); }
+							// Stop reads the saved prefix, even if it arrives before the first periodic checkpoint.
+							if (text && (!savedAt || Date.now() - savedAt >= (context.jobLease ? 300 : 1500))) { await store.checkpoint(turn, reply); savedAt = Date.now(); }
 							if (text) send({ type: "text", text });
 						}
 						let comparison: unknown;

@@ -40,8 +40,10 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
   const plan = {
    status: async () => ({ activeProfileId: profile, profiles: [{ id: profile, label: "Fixture profile", email: "fixture@example.com", connected: true, planUsage: true }] }),
    models: async () => [{ id: "fixture-local-model", name: "Fixture local model" }],
-   model: (model: string, account?: string) => async function* (request: { instructions: string; messages: Array<{ role: string; content: string }> }) {
+   model: (model: string, account?: string, format?: string) => async function* (request: { instructions: string; messages: Array<{ role: string; content: string }> }) {
     modelCalls++; assert.equal(model, "fixture-local-model"); assert.equal(account, profile);
+    assert.equal(format, "conversation");
+    assert.deepEqual(Object.keys(request).sort(), ["instructions", "messages"]);
     assert.match(request.instructions, /independent culinary Taste Agent/); assert.doesNotMatch(JSON.stringify(request), /PROFESSION_SECRET|fixture-site-access|matie-run-/);
     assert.deepEqual(request.messages, [{ role: "user", content: "How should acidity balance a rich soup?" }]);
     yield JSON.stringify({ reply: "Fixture: acidity can balance richness without hiding the soup's flavour.", memories: [], forget: [] });

@@ -63,15 +63,15 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-Both Playground starters pin client 0.4.6, server 0.4.5 and contracts 0.4.4
-from npm. Run `npm ci` in the prepared starter with its lockfile.
+Both starters on this branch use local builds of client 0.4.7, server 0.4.8
+and contracts 0.4.4. Run `npm ci` with the lockfile and `vendor/` directory.
 The [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
-records the verified versions, download URLs and hashes.
+records the versions, publication status and archive hashes.
 The conversation uses the Skills directly.
 
 For an existing Site, follow the [upgrade guide](packages/matie-client/docs/upgrades.md)
 and preserve its storage and access settings. Independent sites upgrading from
-0.3.x need three database migrations. Server 0.4.5 adds no migration to 0.4.4.
+0.3.x need three database migrations. No additional migration is required when upgrading from 0.4.4 or 0.4.5.
 For faster ChatGPT plan replies, update the Site and restart the
 [local runner](packages/matie-server/docs/codex-local.md) with the new server SDK.
 The connected starter uses Mate’s Table

@@ -17,7 +17,9 @@ export function completionMessage(message: ModelMessage): OpenAI.Chat.Completion
   }),
  ]};
 }
-export type PersonalModelRequest = { instructions: string; messages: ModelMessage[]; outputSchema?: { name: string; schema: Record<string, unknown> } };
+export const planReplyFormats = ["conversation", "advice"] as const;
+export type PlanReplyFormat = typeof planReplyFormats[number];
+export type PersonalModelRequest = { instructions: string; messages: ModelMessage[]; outputSchema?: { name: string; schema: Record<string, unknown> }; planReplyFormat?: PlanReplyFormat };
 export type PersonalTextModel = (request: PersonalModelRequest, signal: AbortSignal) => AsyncIterable<string>;
 export type ModelConnection = { apiKey?: string; keyBaseUrl?: string; fetch?: typeof fetch };
 const normalizedBase = (value: string) => value.replace(/\/+$/, "");

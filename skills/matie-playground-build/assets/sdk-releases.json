@@ -2241,6 +2241,30 @@
       "version": "0.4.5",
       "file": "matestable-matie-server-sdk-0.4.5.tgz",
       "sha256": "2e694e33640abc9ef4219149b8fa38381d1e9a96f14b52d707381473d91121ea"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.4.6",
+      "file": "matestable-matie-server-sdk-0.4.6.tgz",
+      "sha256": "8e3951da07ccec8a8c32d3542e72ce9a52cfed83425f68a9807ed43d6e21b1e2"
+    },
+    {
+      "name": "@matestable/matie-client-sdk",
+      "version": "0.4.7",
+      "file": "matestable-matie-client-sdk-0.4.7.tgz",
+      "sha256": "ff6c040229fec555e8c22ce28b80833ad757f6a6415f6b91ad8339d06d808b73"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.4.7",
+      "file": "matestable-matie-server-sdk-0.4.7.tgz",
+      "sha256": "f922016dc8baccc222887a3dae5bb0d68412ddf974377695f6ac8e5a38f2ebb5"
+    },
+    {
+      "name": "@matestable/matie-server-sdk",
+      "version": "0.4.8",
+      "file": "matestable-matie-server-sdk-0.4.8.tgz",
+      "sha256": "cbc26fe17cfc8ac38d556dba9f6f22c68760b08dc1d0e82de67c151aa7359338"
     }
   ]
 }

@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import { runnerClaimSchema, runnerConnectionIdSchema, runnerContextSchema, runnerPairDecisionSchema, runnerPairPollSchema, runnerPairStartSchema, runnerPublishSchema, runnerPulseSchema, runnerTokenPattern, type RunnerJob, type RunnerStatus } from "@matestable/matie-contracts/model-runner";
 import type { PersonalModel } from "./settings.ts";
-import type { PersonalModelRequest, PersonalTextModel } from "./model.ts";
+import type { PersonalModelRequest, PersonalTextModel, PlanReplyFormat } from "./model.ts";
 import type { PersonalDatabase } from "./database.ts";
 import { modelFiles } from "./chat-files.js";
 import type { GameMediaStorage } from "./game-media-storage.js";
@@ -152,7 +152,7 @@ export class PersonalModelRunner {
   }
   return { connected: true };
  }
- async claim(token: string, input: unknown, waitForWork?: AbortSignal): Promise<{ job: RunnerJob | null }> {
+ async claim(token: string, input: unknown, waitForWork?: AbortSignal): Promise<{ job: RunnerJob | null; replyFormat?: PlanReplyFormat }> {
   const args = parsed(runnerClaimSchema, input), runner = await this.authenticated(token, args.session);
   let now = this.now();
   if (!runner.available || runner.last_seen <= now - onlineMs) throw new ApiError(409, "MATIE_RUNNER_OFFLINE", "Report the current local model connection before accepting work.");
@@ -182,11 +182,13 @@ export class PersonalModelRunner {
    if (!claimed[0].changes) return { job: null };
    job = { ...pending, lease_token: args.claim };
   }
-  const prepared = JSON.parse(job.request_json!) as PersonalModelRequest;
+  const { planReplyFormat, ...prepared } = JSON.parse(job.request_json!) as PersonalModelRequest;
   for (const message of prepared.messages) {
    if (message.attachments) message.attachments = await modelFiles(this.db,this.options.storage,message.attachments.map(file=>file.id));
   }
-  return { job: { id: job.id, lease: job.lease_token!, model: job.model, deadline: job.deadline, request: runnerContextSchema.parse(prepared) } };
+  // Older runners strictly validate the job and ignore optional claim metadata.
+  return { job: { id: job.id, lease: job.lease_token!, model: job.model, deadline: job.deadline, request: runnerContextSchema.parse(prepared) },
+   ...(planReplyFormat && { replyFormat: planReplyFormat }) };
  }
  async publish(token: string, input: unknown) {
   const args = parsed(runnerPublishSchema, input), runner = await this.authenticated(token, args.session), now = this.now(), resultHash = digest(JSON.stringify(args));
@@ -205,13 +207,13 @@ export class PersonalModelRunner {
  model(config: PersonalModel, scope: "taste" | "game" = "taste"): PersonalTextModel {
   return async function* (this: PersonalModelRunner, request: PersonalModelRequest, caller: AbortSignal) {
    caller.throwIfAborted();
-   const { outputSchema, ...prepared } = request;
+   const { outputSchema, planReplyFormat, ...prepared } = request;
    if (outputSchema) prepared.instructions += `\nReturn JSON matching this output schema: ${JSON.stringify(outputSchema.schema)}`;
    const owner = await this.owner();
    if (!config.runnerId) throw new ApiError(503, "MATIE_CODEX_AUTH_REQUIRED", "Connect and choose a local model runner in Connections & models first.");
    parsed(runnerContextSchema, prepared);
    // Persist only references. Read their bytes after an approved runner has claimed this job.
-   const payload = JSON.stringify(prepared,(key,value)=>key==="attachments" && Array.isArray(value) ? value.map(file=>({id:file.id})) : value);
+   const payload = JSON.stringify({ ...prepared, planReplyFormat },(key,value)=>key==="attachments" && Array.isArray(value) ? value.map(file=>({id:file.id})) : value);
    if (Buffer.byteLength(payload, "utf8") > 250_000) throw new ApiError(413, "MATIE_RUNNER_CONTEXT_TOO_LARGE", "This dining context is too large for one local model request.");
    const [runner] = await this.db.all<Runner>({ sql: "SELECT * FROM matie_model_runners WHERE id=? AND owner_id=? AND revoked_at IS NULL", values: [config.runnerId, owner] });
    if (!runner?.session_id || !runner.available || runner.last_seen <= this.now() - onlineMs) throw new ApiError(503, "MATIE_RUNNER_OFFLINE", "Start your local Matie model connection, then retry. Your saved work is kept.");

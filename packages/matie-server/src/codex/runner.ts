@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { ApiError } from "@matestable/matie-contracts/errors";
 import { runnerJobSchema, runnerTokenPattern, type RunnerJob } from "@matestable/matie-contracts/model-runner";
-import type { PersonalTextModel } from "../personal/model.ts";
+import { planReplyFormats, type PlanReplyFormat, type PersonalTextModel } from "../personal/model.ts";
 import { LocalChatGPTPlan } from "./local-plan.ts";
 import { boundedPlanJson } from "./oauth.ts";
 
@@ -134,7 +134,7 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    }
   } catch (error) { if (!signal.aborted) stop.abort(error); }
  })();
- const execute = async (job: RunnerJob) => {
+ const execute = async (job: RunnerJob, replyFormat?: PlanReplyFormat) => {
   const cancel = new AbortController();
   active.set(job, cancel);
   let text = "", sequence = 0;
@@ -144,7 +144,7 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    const remaining = job.deadline - Date.now();
    if (remaining <= 0) throw new ApiError(409, "MATIE_RUNNER_JOB_CLOSED", "This prepared model task expired before execution.");
    const jobSignal = AbortSignal.any([signal, cancel.signal, AbortSignal.timeout(Math.min(remaining, 110_000))]);
-   const model: PersonalTextModel = options.plan.model(job.model, profile.id);
+   const model: PersonalTextModel = options.plan.model(job.model, profile.id, replyFormat);
    const snapshots = streamSnapshots(() => publish("running"), cancel);
    try {
     for await (const delta of model(job.request, jobSignal)) {
@@ -175,7 +175,7 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
    if (tasks.size >= limit || started >= (options.maxJobs ?? Infinity)) { await Promise.race(tasks); continue; }
    const requested = Date.now();
    if (!tasks.size && options.idleLimitMs && requested - idleSince >= options.idleLimitMs) break;
-   const claim = randomUUID(), result = await retrySame<{ job: unknown }>("runner/claim", { session, claim });
+   const claim = randomUUID(), result = await retrySame<{ job: unknown; replyFormat?: unknown }>("runner/claim", { session, claim });
    if (!result.job) {
     // Older Sites answer empty claims immediately. Keep their idle request rate bounded.
     const interval = options.idleMs ?? (Date.now() - idleSince < 15_000 ? 500 : 2000);
@@ -185,7 +185,8 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
     continue;
    }
    started++;
-   const task = execute(runnerJobSchema.parse(result.job)).catch(error => { if (!signal.aborted) stop.abort(error); })
+   const replyFormat = z.enum(planReplyFormats).safeParse(result.replyFormat);
+   const task = execute(runnerJobSchema.parse(result.job), replyFormat.data).catch(error => { if (!signal.aborted) stop.abort(error); })
     .finally(() => { tasks.delete(task); idleSince = Date.now(); });
    tasks.add(task);
   }
