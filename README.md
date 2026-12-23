@@ -63,11 +63,11 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-Both Playground starters on this branch use the bundled client 0.4.6, server 0.4.5 and contracts 0.4.4.
-Run `npm ci` in the prepared starter with its lockfile and `vendor/` directory.
+Both Playground starters pin client 0.4.6, server 0.4.5 and contracts 0.4.4
+from npm. Run `npm ci` in the prepared starter with its lockfile.
 The [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
-records exact versions, hashes and publication status. These local builds
-are not registry releases. The conversation uses the Skills directly.
+records the verified versions, download URLs and hashes.
+The conversation uses the Skills directly.
 
 For an existing Site, follow the [upgrade guide](packages/matie-client/docs/upgrades.md)
 and preserve its storage and access settings. Independent sites upgrading from

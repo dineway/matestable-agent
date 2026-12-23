@@ -1,14 +1,10 @@
 # Changelog
 
-## Server 0.4.5 — unpublished candidate
+## Client 0.4.6, server 0.4.5 and contracts 0.4.4
 
 - Wake the paired computer when a task arrives. Forward the first readable ChatGPT plan text while the model continues generating the rest of the reply.
-- Update the Site and restart the updated local runner to use both improvements. Existing pairing, client 0.4.6 and contracts 0.4.4 remain compatible. No database migration is required.
-
-## Client 0.4.6, server and contracts 0.4.4 — unpublished candidates
-
+- Update the Site and restart the updated local runner to use both improvements. Existing pairings stay valid. Sites already on server 0.4.4 need no additional migration.
 - Separate Codex and file moves. Show the next action for each read-only copy and support retry when the transfer status is unavailable.
-
 - Keep Taste and portability controls active in optimized production bundles.
 - Explain how the selected provider and paired computer receive attached files before pairing and in chat privacy settings.
 - Keep drafts until a model is connected. A paired computer can still receive queued requests when it comes back online.
