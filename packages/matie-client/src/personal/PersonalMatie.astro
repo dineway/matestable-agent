@@ -10,6 +10,8 @@ import PersonalPlayground from "./PersonalPlayground.astro";
 import PersonalPublicPlayground from "./PersonalPublicPlayground.astro";
 import PersonalTaste from "./PersonalTaste.astro";
 import PersonalChat from "./PersonalChat.astro";
+import PersonalChatContext from "./PersonalChatContext.astro";
+import type { ChatContext } from "@matestable/matie-contracts/chat-history";
 import PersonalSettings from "./PersonalSettings.astro";
 import PersonalData from "./PersonalData.astro";
 interface Props { client: MatieClient; environment?: Partial<PersonalEnvironment> }
@@ -20,13 +22,16 @@ const requested = Astro.url.searchParams.get("view");
 const view = requested === "public-taste" ? "taste" : views.includes(requested as typeof views[number]) ? requested as typeof views[number] : "playground";
 const cabinet = requested === "public-taste" ? "public" : Astro.url.searchParams.get("cabinet") ?? undefined;
 const region = Astro.request.headers.get("X-Matie-Region");
-const panelOnly = view !== "playground" && (region === "personal-workspace" || view === "chat" && (region === "personal-chat" || region === "personal-chat-messages"));
+const contextChat = view === "chat" && region === "personal-chat-context" ? Astro.url.searchParams.get("chat") : null;
+const panelOnly = !!contextChat || view !== "playground" && (region === "personal-workspace" || view === "chat" && (region === "personal-chat" || region === "personal-chat-messages"));
 let capabilities: Promise<{ capabilities: string[] }> | undefined;
 type Status = { initialized: boolean; owner: boolean; signedIn: boolean; setupAvailable: boolean };
 let status: Status | undefined, state: PersonalWorkspaceState | undefined, showcase: PersonalGameShowcase | undefined, error = "";
 try {
- status = await client.request<Status>("status");
- if (status.owner) {
+ // The scoped state read verifies ownership and returns no data for a visitor.
+ if (panelOnly) state = await client.request<PersonalWorkspaceState>("state?scope=playground");
+ else status = await client.request<Status>("status");
+ if (status?.owner) {
   if (!panelOnly && !Astro.slots.has("playground")) {
    capabilities = client.request<{ capabilities: string[] }>("capabilities?scope=playground");
    // The Playground reports its own error. The workspace can still render if this read fails.
@@ -34,12 +39,13 @@ try {
   }
   state = await client.request<PersonalWorkspaceState>("state?scope=playground");
  }
- else if (status.initialized) {
+ else if (status?.initialized) {
   try { showcase = await client.request<PersonalGameShowcase>("travel/showcase"); }
   catch (reason) { if (!(reason instanceof MatieClientError) || reason.status !== 404) throw reason; }
  }
 } catch (reason) { error = errorMessage(reason); state = undefined; showcase = undefined; }
 environment.draftScope = state?.draftScope ?? ""; environment.writable = state?.writable ?? false;
+const context = state && contextChat ? await client.request<ChatContext>("chat/context?id=" + encodeURIComponent(contextChat)).catch(() => undefined) : undefined;
 const builtInPanels = state && !panelOnly
  && !["playground", "chat", "taste", "settings", "data"].some(slot => Astro.slots.has(slot));
 const labels = { playground: "Playground", chat: "Chat", taste: "Taste", character: "Character", connections: "Connections & models", data: "Data & portability" };
@@ -58,7 +64,10 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
    </section><MatiePlayground />
   </div>}
   {showcase && <><slot name="showcase"><PersonalPublicPlayground state={showcase} {client} {environment} /></slot><a class="personal-owner-entry" href={environment.signInHref} target="_top">Owner sign in</a></>}
-  {state && <>
+  {state && contextChat && <div data-matie-region="personal-chat-context" data-context-chat={contextChat} data-context-scope={state.draftScope}>
+   {context && <PersonalChatContext {context} chatId={contextChat} {environment} />}
+  </div>}
+  {state && !contextChat && <>
    {!panelOnly && <slot name="playground"><PersonalPlayground {state} {client} {environment} {capabilities} showSetup={true} /></slot>}
    {view !== "playground" && <PersonalGamePanel title={labels[view]} {returnHref} kind={view}>
     {!state.writable && view !== "data" && <div class="personal-readonly" role="status">Taste memory is read-only in this copy. Your local world can keep travelling. <a href={personalHref(environment, "data")}>Review its home</a></div>}

@@ -63,7 +63,7 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-Both starters on this branch use local builds of client 0.4.7, server 0.4.8
+Both starters on this branch use local builds of client 0.4.8, server 0.4.9
 and contracts 0.4.4. Run `npm ci` with the lockfile and `vendor/` directory.
 The [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
 records the versions, publication status and archive hashes.

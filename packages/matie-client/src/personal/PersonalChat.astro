@@ -35,7 +35,12 @@ const before = Astro.url.searchParams.get("before");
 const original = Boolean(Astro.url.searchParams.get("transcript"));
 const searching = Boolean(Astro.url.searchParams.get("search")) || original || Boolean(Astro.url.searchParams.get("originalSearch"));
 const mealOpen = Astro.url.searchParams.get("meal") === "1";
-const messagesOnly = Boolean(chatId) && Astro.request.headers.get("X-Matie-Region") === "personal-chat-messages";
+const region = Astro.request.headers.get("X-Matie-Region");
+const messagesOnly = Boolean(chatId) && region === "personal-chat-messages";
+const deferContext = Boolean(chatId) && !searching && !before && (region === "personal-chat" || region === "personal-workspace");
+const runnerStatus = !messagesOnly && state.writable && state.settings.model.mode === "codex"
+ ? client.request<RunnerStatus>("codex/status").then(status => ({ status }), reason => ({ reason }))
+ : undefined;
 const transcripts = loadOriginalTranscripts(client, Astro.url, messagesOnly);
 const firstMealDraft = !chatId && !searching && !mealOpen && !before && !question && state.writable
  ? client.request<{ draft: FirstMealDraft | null }>("onboarding/first-meal").then(result => result.draft).catch(() => null)
@@ -47,7 +52,7 @@ try {
  const [list, selected, context] = await Promise.all([
   messagesOnly ? undefined : client.request<{ chats: Chat[]; backgroundChat?: true; attachments?:true }>("chat?offset=0"),
   chatId ? client.request<Conversation>(`chat?id=${encodeURIComponent(chatId)}${before && /^\d+$/.test(before) ? `&before=${before}` : ""}`) : undefined,
-  chatId ? client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`).catch(() => undefined) : undefined,
+  chatId && !deferContext ? client.request<ChatContext>(`chat/context?id=${encodeURIComponent(chatId)}`).catch(() => undefined) : undefined,
  ]);
  conversation = selected;
  chatContext = context;
@@ -58,9 +63,11 @@ const archived = Boolean(conversation?.chat.archived_at);
 let modelNotice = !state.writable ? "" : !state.modelKeyAvailable ? "Connect a model for replies."
  : state.modelKeyMatches === false ? "The saved key belongs to a different API address." : "";
 let needsModel = state.settings.model.mode !== "codex" && !!modelNotice;
-if (!messagesOnly && state.writable && state.settings.model.mode === "codex") {
+if (runnerStatus) {
  try {
-  const status = await client.request<RunnerStatus>("codex/status");
+  const result = await runnerStatus;
+  if ("reason" in result) throw result.reason;
+  const { status } = result;
   const connection = status.connections.find(item => item.id === state.settings.model.runnerId && !item.revoked);
   const ready = connection?.online && connection.available;
   const listed = connection?.models.some(model => model.id === state.settings.model.model);
@@ -91,6 +98,7 @@ const tasteHref = personalHref(environment, "taste");
  <h1 class="sr-only">Chat with {state.settings.character.name}</h1>
  <PersonalChatToolbar {state} {environment} {chats} chat={conversation?.chat} />
  <p role="status" data-personal-opening hidden>Opening conversation…</p>
+ <div class="personal-chat-scroll" data-chat-scroll>
  {Astro.url.searchParams.has("search") && <PersonalChatHistory {client} {environment} />}
  {(!searching || originals.detail || originals.list?.conversations.length || originals.error) && <PersonalTranscripts view={originals} {environment} name={state.settings.character.name} initialOpen={!chats.length} />}
  <div class="personal-error" role="alert" data-chat-error hidden={!error}><p data-chat-error-text>{error}</p><button type="button" data-reload-chat hidden={!chatId}>Reload conversation</button></div>
@@ -101,6 +109,7 @@ const tasteHref = personalHref(environment, "taste");
  </div>}
  {!firstMeal && !conversation && !mealOpen && !searching && !error && !originals.error && !hasOriginals && <div class="personal-chat-empty" data-chat-empty><MatieMascot image={state.settings.character.avatar} size={92} /><h2>What are you in the mood for?</h2><p>Ask {state.settings.character.name} about a dish or find your next meal.</p></div>}
  <div data-branch-revision={conversation?.questionVersions?.revision} class="personal-chat-messages" aria-label="Conversation" data-matie-region="personal-chat-messages" data-running={running || undefined}>
+  {deferContext && conversation && <div hidden data-matie-region="personal-chat-context" />}
   {chatContext && <PersonalChatContext context={chatContext} {chatId} {environment} />}
   {before && <p>Reading saved history. <a href={chatHref}>Latest messages</a> to continue this conversation.</p>}
   {conversation?.before && <a data-earlier-chat href={personalHref(environment, "chat", { chat: chatId, before: String(conversation.before) })}>Earlier messages</a>}
@@ -139,6 +148,7 @@ const tasteHref = personalHref(environment, "taste");
  <p role="status" class="sr-only" data-chat-announcement></p>
 
  {mealOpen && <PersonalMealForm {client} {chatId} closeHref={chatHref} writable={state.writable} />}
+ </div>
  <div class="personal-chat-dock" hidden={archived || searching || Boolean(before)}>
   {modelNotice && <div class="personal-chat-connect"><span role="status">{modelNotice}</span> <a href={personalHref(environment, "connections")}>Connections & models</a></div>}
   <div class="personal-chat-tools" hidden={mealOpen || !state.writable}>

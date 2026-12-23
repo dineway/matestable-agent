@@ -10,15 +10,15 @@
     },
     {
       "name": "@matestable/matie-server-sdk",
-      "version": "0.4.8",
-      "file": "matestable-matie-server-sdk-0.4.8.tgz",
-      "sha256": "cbc26fe17cfc8ac38d556dba9f6f22c68760b08dc1d0e82de67c151aa7359338"
+      "version": "0.4.9",
+      "file": "matestable-matie-server-sdk-0.4.9.tgz",
+      "sha256": "ddfe83d8ff987d9880f62d10909bb0548b92b13695bd185df632f79af0063245"
     },
     {
       "name": "@matestable/matie-client-sdk",
-      "version": "0.4.7",
-      "file": "matestable-matie-client-sdk-0.4.7.tgz",
-      "sha256": "ff6c040229fec555e8c22ce28b80833ad757f6a6415f6b91ad8339d06d808b73"
+      "version": "0.4.8",
+      "file": "matestable-matie-client-sdk-0.4.8.tgz",
+      "sha256": "efc69f1f09ff08082b9fd98928cca8af2a4a60ac97d3f1a9ba04ca7f8157f22c"
     }
   ]
 }

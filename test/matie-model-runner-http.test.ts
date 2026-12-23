@@ -49,9 +49,12 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
     yield JSON.stringify({ reply: "Fixture: acidity can balance richness without hiding the soup's flavour.", memories: [], forget: [] });
    },
   };
-  let lostCompletionAck = false;
+  let lostCompletionAck = false, lostPulse = false;
   const retryTransport = new LocalRunnerTransport({ ...f.access, token: pairing.token }, { allowLocalHttp: true, fetch: async (url, init) => {
    const response = await fetch(url, init);
+   if (String(url).endsWith("runner/pulse") && !lostPulse) {
+    lostPulse = true; await response.arrayBuffer(); throw new Error("Fixture lost heartbeat acknowledgement");
+   }
    if (String(url).endsWith("runner/publish") && JSON.parse(String(init?.body)).state === "completed" && !lostCompletionAck) {
     lostCompletionAck = true; await response.arrayBuffer(); throw new Error("Fixture lost completion acknowledgement");
    }
@@ -63,7 +66,7 @@ test("a real outbound HTTP runner pairs, executes the Site's prepared chat and r
   const id = randomUUID(), chatId = randomUUID();
   const response = await personalRequest(new Request(`${f.origin}/api/personal/chat`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestId: id, chatId, text: "How should acidity balance a rich soup?" }) }), { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false });
   const stream = await response.text(); assert.equal(response.status, 200); assert.match(stream, /Fixture: acidity/); assert.match(stream, /"status":"completed"/);
-  assert.deepEqual(await running, { processed: 1 }); assert.equal(modelCalls, 1); assert.equal(lostCompletionAck, true);
+  assert.deepEqual(await running, { processed: 1 }); assert.equal(modelCalls, 1); assert.equal(lostPulse, true); assert.equal(lostCompletionAck, true);
   const saved = f.sqlite.prepare("SELECT status,reply FROM matie_personal_turns WHERE id=?").get(id)!;
   assert.equal(saved.status, "completed"); assert.match(String(saved.reply), /Fixture: acidity/);
   assert.equal((await owner.status()).connections[0].available, false);

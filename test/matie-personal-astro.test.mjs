@@ -541,6 +541,61 @@ test("a static Pet avatar explains genuine animation setup without downloading o
  assert.equal(host.querySelector("[data-download-pet]").disabled, false);
 });
 
+test("the dialog scrolls only the transcript and loads conversation context separately", async () => {
+ const url = new URL("/personal/?component=workspace&view=chat&chat=example", origin);
+ const region = async name => {
+  const res = await nativeFetch(url, { headers: { "X-Matie-Region": name } });
+  assert.equal(res.status, 200);
+  return new DOMParser().parseFromString(await res.text(), "text/html");
+ };
+ const doc = await region("personal-chat");
+ const header = doc.querySelector(".personal-chat-heading"), dock = doc.querySelector(".personal-chat-dock");
+ const scroll = doc.querySelector("[data-chat-scroll]");
+ assert.equal(header.parentElement, scroll.parentElement);
+ assert.equal(dock.parentElement, scroll.parentElement);
+ assert.ok(scroll.querySelector('[data-matie-region="personal-chat-messages"]'));
+ assert.ok(scroll.querySelector('[data-matie-region="personal-chat-context"][hidden]'));
+ assert.equal(doc.querySelector(".matie-conversation-context-summary"), null);
+ const context = await region("personal-chat-context");
+ assert.equal(context.querySelector("matie-personal-chat"), null);
+ const summary = context.querySelector('[data-context-chat="example"]');
+ assert.equal(summary.dataset.contextScope, owner);
+ assert.match(summary.textContent, /asked about broth/);
+});
+
+test("a fast switch discards a late selection and reuses only the intended preloaded conversation", async () => {
+ const a = await page({chat:"original"}), b = await page({chat:"second"}), c = await page({chat:"third"});
+ const responses = new Map([["second", Promise.withResolvers()], ["third", Promise.withResolvers()]]);
+ const reads = [];
+ const host = mount(a, runtime(async () => Response.json({chats:[]}), async href => {
+  const id = new URL(href).searchParams.get("chat");
+  reads.push(id); return responses.get(id).promise;
+ }));
+ const chat = host.querySelector("matie-personal-chat");
+ const menu = chat.querySelector("[data-personal-chat-menu]");
+ const link = id => {
+  const row = document.createElement("a");
+  row.href = "/personal/?view=chat&chat=" + id;
+  row.dataset.chatLink = id;
+  menu.append(row); return row;
+ };
+ const second = link("second"), third = link("third");
+ edit(chat.querySelector("textarea"), "Draft for original only");
+ menu.open = true;
+ second.dispatchEvent(new Event("pointerover", {bubbles:true}));
+ second.click();
+ third.click();
+ await until(() => reads.includes("third"));
+ responses.get("third").resolve(new Response(c));
+ await until(() => host.querySelector("matie-personal-chat").dataset.chatId === "third");
+ responses.get("second").resolve(new Response(b));
+ await new Promise(resolve => setTimeout(resolve, 0));
+ assert.deepEqual(reads, ["second", "third"]);
+ assert.equal(new URL(location.href).searchParams.get("chat"), "third");
+ assert.equal(host.querySelector("textarea").value, "");
+ assert.equal(host.querySelector("matie-personal-chat").dataset.chatId, "third");
+});
+
 test("opening a personal conversation replaces its panel and restores the draft for its URL", async () => {
  const chat = "saved-chat";
  const url = new URL("/personal/?view=chat&chat=saved-chat", origin);

@@ -15,10 +15,10 @@
   "dependencies": {
     "maplibre-gl": "6.11.2",
     "@matestable/matie-contracts": "file:vendor/matestable-matie-contracts-0.4.4.tgz",
-    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.4.7.tgz",
+    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.4.8.tgz",
     "astro": "7.4.7",
     "@astrojs/cloudflare": "14.4.6",
-    "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.4.8.tgz"
+    "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.4.9.tgz"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.9",
@@ -28,7 +28,7 @@
   },
   "overrides": {
     "@matestable/matie-contracts": "file:vendor/matestable-matie-contracts-0.4.4.tgz",
-    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.4.7.tgz",
-    "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.4.8.tgz"
+    "@matestable/matie-client-sdk": "file:vendor/matestable-matie-client-sdk-0.4.8.tgz",
+    "@matestable/matie-server-sdk": "file:vendor/matestable-matie-server-sdk-0.4.9.tgz"
   }
 }

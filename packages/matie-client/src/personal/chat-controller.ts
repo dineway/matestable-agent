@@ -19,6 +19,7 @@ class MatiePersonalChat extends HTMLElement {
  private lifecycle?: AbortController;
  private stream?: AbortController;
  private navigation?: AbortController;
+ private preview?: { href: string; at: number; controller: AbortController; page: Promise<HTMLElement | undefined> };
  private polling?: ReturnType<typeof setInterval>;
  private draft!: Draft<ChatDraft>;
  private draftGuard?: AbortController;
@@ -50,6 +51,7 @@ class MatiePersonalChat extends HTMLElement {
    change:files=>{ this.draft.save({...this.draft.value,requestId:"",files}); },
   });
   this.readTurns(); this.controls();
+  void this.loadContext(signal);
   void this.connectReading().then(() => {
    if (!signal.aborted) this.revealRetry();
    if (this.background && !signal.aborted) observeReplyStarts(this, signal, id => browserClient(this).request("chat/seen", { chatId: this.chatId, id }));
@@ -58,10 +60,8 @@ class MatiePersonalChat extends HTMLElement {
   if (dock) {
    const panel = this.scroller;
    const observer = new ResizeObserver(() => {
-    // The sticky dock sits above the panel's bottom padding, inside its scrollport.
-    const inset = panel instanceof HTMLElement ? parseFloat(getComputedStyle(panel).paddingBottom) : 0;
-    this.style.setProperty("--chat-dock-height", dock.offsetHeight + inset + "px");
-    this.revealRetry();
+    if (this.following && this.busy) this.jump();
+    else this.revealRetry();
    });
    observer.observe(dock);
    if (panel instanceof HTMLElement) observer.observe(panel);
@@ -92,7 +92,20 @@ class MatiePersonalChat extends HTMLElement {
    for (const other of menu.querySelectorAll("[data-history-filter]")) other.setAttribute("aria-pressed", String(other === button));
    void this.moreChats(true);
   },{ signal });
-  menu.addEventListener("toggle", () => { if (menu.open) void this.moreChats(true); }, { signal });
+  menu.addEventListener("toggle", () => {
+   if (menu.open) {
+    void this.moreChats(true);
+    const next = menu.querySelector<HTMLAnchorElement>("a[data-chat-link]:not([aria-current])");
+    if (next) this.prepareConversation(next);
+   } else this.dropPreview();
+  }, { signal });
+  const prepare = (event: Event) => {
+   const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>("a[data-chat-link]");
+   if (link && menu.open) this.prepareConversation(link);
+  };
+  menu.addEventListener("pointerover", prepare, { signal });
+  menu.addEventListener("focusin", prepare, { signal });
+  signal.addEventListener("abort", () => this.dropPreview(), { once: true });
   this.addEventListener("click", event => { void this.handleClick(event); }, { signal });
   if (!this.closest("matie-official-playground, matie-personal-workspace[data-native-panels]")) window.addEventListener("popstate", () => {
    const url = new URL(location.href);
@@ -126,7 +139,18 @@ class MatiePersonalChat extends HTMLElement {
   }, this.background ? 650 : 4000);
  }
  private get background() { return this.hasAttribute("data-background-chat"); }
- private get scroller() { return this.closest<HTMLElement>(".personal-game-panel__body") ?? window; }
+ private get scroller() { return this.querySelector<HTMLElement>("[data-chat-scroll]") ?? this.closest<HTMLElement>(".personal-game-panel__body") ?? window; }
+ private async loadContext(signal: AbortSignal) {
+  const slot = this.querySelector<HTMLElement>('[data-matie-region="personal-chat-context"]');
+  if (!slot || !this.chatId) return;
+  // Context can require the full Taste history. The saved messages are usable independently.
+  try {
+   const context = await readRegion(slot, undefined, signal);
+   if (signal.aborted || !slot.isConnected || context.dataset.contextChat !== this.chatId
+       || context.dataset.contextScope !== browserEnvironment(this).draftScope) return;
+   slot.replaceWith(...context.children);
+  } catch { /* A context summary is optional. The transcript remains available. */ }
+ }
  private revealRetry() {
   if (!this.following || location.hash || new URL(location.href).searchParams.has("before")) return;
   const retry = this.querySelector<HTMLElement>('[data-retry-turn], [data-chat-job-action="retry"]');
@@ -280,6 +304,7 @@ class MatiePersonalChat extends HTMLElement {
   if (this.hasAttribute("data-archived-chat") || this.busy || this.stopping || !this.background && this.turns.at(-1)?.status === "running" || !browserEnvironment(this).writable || this.attachments?.loading || !retry && !supplied && !this.draft.value.text.trim() && !this.draft.value.files?.length) return false;
   const input = supplied ?? { branchRevision: this.querySelector<HTMLElement>("[data-branch-revision].personal-chat-messages")?.dataset.branchRevision, chatId: this.chatId || this.draft.value.chatId || crypto.randomUUID(), requestId: retry?.id ?? (this.draft.value.requestId || crypto.randomUUID()), text: retry?.prompt ?? (this.draft.value.text.trim() || "What can you tell me about these files?"), retry: Boolean(retry), ...(this.draft.value.venues?.length && !retry ? {venueIds:this.draft.value.venues.map(item=>item.id)} : {}), ...(this.draft.value.files?.length && !retry ? {attachmentIds:this.draft.value.files.map(file=>file.id)} : {}), ...(retry?.meal ? { meal: retry.meal } : {}) };
   if (!retry && !input.meal && !input.editOf) this.draft.save({ ...this.draft.value, text: input.text, requestId: input.requestId, chatId: input.chatId });
+  this.dropPreview();
   // A previous turn's refresh must never replace the newer turn.
   this.reading?.abort();
   this.reading = undefined;
@@ -433,17 +458,37 @@ class MatiePersonalChat extends HTMLElement {
    complete();
   } catch (error) { complete(errorMessage(error)); }
  }
+ private dropPreview() {
+  this.preview?.controller.abort();
+  this.preview = undefined;
+ }
+ private prepareConversation(link: HTMLAnchorElement) {
+  if (this.busy || link.dataset.chatLink === this.chatId || link.origin !== location.origin ||
+      this.closest("matie-official-playground") || document.hidden || this.preview?.href === link.href) return;
+  this.dropPreview();
+  const controller = new AbortController();
+  // Keep at most one pending choice, scoped to this open menu. Never persist a transcript.
+  const page = readRegion(this, link.href, controller.signal).catch(() => undefined);
+  this.preview = { href: link.href, at: Date.now(), controller, page };
+ }
  private async openConversation(url: URL, historyNavigation = false) {
   this.navigation?.abort();
-  const controller = new AbortController(); this.navigation = controller;
+  const preview = this.preview?.href === url.href && Date.now() - this.preview.at < 10_000 ? this.preview : undefined;
+  if (preview) this.preview = undefined;
+  else this.dropPreview();
+  const controller = preview?.controller ?? new AbortController();
+  this.navigation = controller;
   const status = this.querySelector<HTMLElement>("[data-personal-opening]")!;
   status.hidden = false;
   this.form.inert = true;
   this.querySelector<HTMLDetailsElement>("[data-personal-chat-menu]")!.open = false;
   try {
-   const fresh = await readRegion(this, url.href, controller.signal);
+   const prepared = await preview?.page;
+   if (controller.signal.aborted || !this.isConnected) return;
+   const fresh = prepared ?? await readRegion(this, url.href, controller.signal);
    if (controller.signal.aborted || !this.isConnected) return;
    if (browserEnvironment(fresh).draftScope !== browserEnvironment(this).draftScope) { location.assign(url.href); return; }
+   if ((fresh.dataset.chatId ?? "") !== (url.searchParams.get("chat") ?? "")) throw new Error("This conversation could not be opened. Try again.");
    if (!historyNavigation && url.href !== location.href) {
     if (this.closest("[data-native-panels]")) history.replaceState(history.state, "", url);
     else history.pushState(history.state, "", url);
@@ -454,6 +499,7 @@ class MatiePersonalChat extends HTMLElement {
    if (controller.signal.aborted) return;
    this.error(reason);
   } finally {
+   if (this.navigation === controller) this.navigation = undefined;
    if (!controller.signal.aborted) { status.hidden = true; this.form.inert = false; }
   }
  }
@@ -462,7 +508,12 @@ class MatiePersonalChat extends HTMLElement {
   if (!target) return;
   if (target instanceof HTMLAnchorElement && target.matches("[data-chat-link],[data-personal-new-chat]") && !this.closest("matie-official-playground")
       && target.origin === location.origin && !target.target && !event.defaultPrevented && !event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey && event.button === 0) {
-   event.preventDefault(); await this.openConversation(new URL(target.href)); return;
+   event.preventDefault();
+   if (target.href === location.href && !this.navigation) {
+    this.querySelector<HTMLDetailsElement>("[data-personal-chat-menu]")!.open = false;
+    return;
+   }
+   await this.openConversation(new URL(target.href)); return;
   }
   if (target.hasAttribute("data-personal-jump")) { this.following = true; this.jump(); return; }
   const job = target.closest<HTMLElement>("[data-chat-job]");

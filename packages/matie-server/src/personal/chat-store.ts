@@ -1,5 +1,5 @@
 import type { ChatRestaurant } from "@matestable/matie-contracts/chat";
-import { turnSources, prepareChatFiles } from "./chat-files.js";
+import { turnSources, prepareChatFiles, chatFilesAvailable } from "./chat-files.js";
 import { chatPreferencesAvailable, preferenceColumns, preferenceJoin, requireActiveConversation } from "./chat-preferences.js";
 import { branchConflict, selectedBranchGuard, personalBranchCommand, personalBranchWrite, personalTranscriptTables, questionVersions } from "../chat/branches.js";
 import { chatInput, type PersonalChatInput, type PersonalChat, type ChatTurn } from "@matestable/matie-contracts/chat";
@@ -60,15 +60,21 @@ export class PersonalChatStore {
 		return this.db.all<PersonalChat>({ sql: `SELECT chat.*${columns} FROM matie_personal_chats chat${join} ${filter} ${order}`, values: args });
 	}
 	async read(chatId: string, before?: number) {
-		const owner = await personalTasteOwner(this.db, this.ownerId);
-		const prefs = await chatPreferencesAvailable(this.db);
-		const [chat] = await this.db.all<PersonalChat>({ sql: `SELECT chat.*${prefs ? preferenceColumns : ""} FROM matie_personal_chats chat${prefs ? preferenceJoin : ""} WHERE chat.id=?`, values: [chatId] });
+		const [owner, prefs, tables, files] = await Promise.all([
+			personalTasteOwner(this.db, this.ownerId), chatPreferencesAvailable(this.db),
+			personalTranscriptTables(this.db), chatFilesAvailable(this.db),
+		]);
+		const [[chat], rows, versions] = await Promise.all([
+			this.db.all<PersonalChat>({ sql: `SELECT chat.*${prefs ? preferenceColumns : ""} FROM matie_personal_chats chat${prefs ? preferenceJoin : ""} WHERE chat.id=?`, values: [chatId] }),
+			this.db.all<PersonalTurn>({ sql: `SELECT * FROM ${tables.turns} WHERE chat_id=? AND sequence<? ORDER BY sequence DESC LIMIT 31`, values: [chatId, before ?? Number.MAX_SAFE_INTEGER] }),
+			tables.enabled ? questionVersions(this.db, "personal", chatId) : undefined,
+		]);
 		if (!chat) throw new ApiError(404, "MATIE_CHAT_NOT_FOUND", "This conversation is unavailable.");
-		const tables = await personalTranscriptTables(this.db);
-		const rows = await this.db.all<PersonalTurn>({ sql: `SELECT * FROM ${tables.turns} WHERE chat_id=? AND sequence<? ORDER BY sequence DESC LIMIT 31`, values: [chatId, before ?? Number.MAX_SAFE_INTEGER] });
-  const ids = rows.map(row=>row.id);
-  const sources = await turnSources(this.db,ids);
-  return { chat, ...(tables.enabled ? { questionVersions: await questionVersions(this.db,"personal",chatId) } : {}), turns: rows.slice(0, 30).reverse().map(turn => ({...visibleTurn(turn,Boolean(owner.writable)),...sources.get(turn.id)})), before: rows.length > 30 ? rows[29].sequence : null };
+		const page = rows.slice(0, 30).reverse();
+		const sources = await turnSources(this.db, page.map(row => row.id), files);
+		return { chat, ...(versions && { questionVersions: versions }),
+			turns: page.map(turn => ({ ...visibleTurn(turn, Boolean(owner.writable)), ...sources.get(turn.id) })),
+			before: rows.length > 30 ? rows[29].sequence : null };
 	}
 	async history(chatId: string, before: number, tasteHash: string) {
 		await personalTasteOwner(this.db, this.ownerId);

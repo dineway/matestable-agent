@@ -114,9 +114,9 @@ export async function uploadChatFile(request: Request, db: PersonalDatabase, sto
 type ChatSources = { attachments?: ChatAttachment[]; venues?: ChatRestaurant[] };
 
 // Source metadata belongs to the existing v6 transcript. No file bytes enter the queue or chat list.
-export async function turnSources(db: PersonalDatabase, turnIds: string[]) {
+export async function turnSources(db: PersonalDatabase, turnIds: string[], available?: boolean) {
   const sources = new Map<string, ChatSources>();
-  if (!turnIds.length || !(await chatFilesAvailable(db))) return sources;
+  if (!turnIds.length || !(available ?? await chatFilesAvailable(db))) return sources;
   const rows = await db.all<{ turnId: string; citations: string; files: string }>({
     sql: `SELECT substr(m.id,7) turnId, json_extract(m.body_json,'$.citations') citations,
     (SELECT json_group_array(json_object('id', f.id, 'name', f.name, 'mime', f.mime, 'size', f.size))

@@ -109,23 +109,23 @@ export async function runLocalModelTasks(options: { transport: LocalRunnerTransp
  const limit = Math.min(2, options.maxJobs ?? 2);
  let processed = 0, started = 0, idleSince = Date.now();
  const pulse = (available: boolean, job?: RunnerJob) => ({ session, profile: profile.id, label: profile.label, available, models, ...(job ? { job: { id: job.id, lease: job.lease } } : {}) });
- const retrySame = async <T>(operation: "runner/claim" | "runner/publish", input: unknown): Promise<T> => {
+ const retrySame = async <T>(operation: "runner/claim" | "runner/publish" | "runner/pulse", input: unknown): Promise<T> => {
   const waitForWork = operation === "runner/claim" && options.idleMs === undefined &&
    (!options.idleLimitMs || options.idleLimitMs - (Date.now() - idleSince) >= 4000);
   const send = () => options.transport.call<T>(operation, input, signal, waitForWork);
   try { return await send(); }
   catch (error) { if (!(error instanceof ApiError) || error.status < 500 || signal.aborted) throw error; await pause(200, signal); return send(); }
  };
- await options.transport.call("runner/pulse", pulse(true), signal);
+ await retrySame("runner/pulse", pulse(true));
  const heartbeat = (async () => {
   try {
    while (!signal.aborted) {
     await pause(options.heartbeatMs ?? 5000, signal);
     const current = (await options.plan.status()).profiles.find(item => item.id === profile.id);
     if (!current?.connected || !current.planUsage) throw new ApiError(401, "MATIE_PLAN_SIGN_IN_REQUIRED", "The local ChatGPT connection was disconnected. Sign in before accepting more tasks.");
-    if (!active.size) await options.transport.call("runner/pulse", pulse(true), signal);
+    if (!active.size) await retrySame("runner/pulse", pulse(true));
     else await Promise.all([...active].map(async ([job, cancel]) => {
-     try { await options.transport.call("runner/pulse", pulse(true, job), signal); }
+     try { await retrySame("runner/pulse", pulse(true, job)); }
      catch (error) {
       if (!(error instanceof ApiError && error.code === "MATIE_RUNNER_JOB_CLOSED")) throw error;
       if (active.has(job)) cancel.abort(error);

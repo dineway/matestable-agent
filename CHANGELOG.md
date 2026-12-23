@@ -1,7 +1,9 @@
 # Changelog
 
-## Client 0.4.7 and server 0.4.8 — local candidates
+## Client 0.4.8 and server 0.4.9 — local candidates
 
+- Keep the conversation toolbar and composer fixed while messages scroll. Open the selected conversation before its context summary finishes loading. Cancel outdated selections and keep each draft in its own conversation.
+- Retry a transient heartbeat failure with the same local session. Authentication failures still stop the connection.
 - Show incoming text for ordinary chat messages and retries while the model is still working. A slow transcript refresh cannot block a follow-up or overwrite its reply. Save the first readable prefix before displaying it so stopping immediately keeps the text.
 - Batch independent database reads while preparing personal chat and its conversation history. Keep the same owner checks, turn identity and save guards.
 - Use strict, locally defined ChatGPT reply formats for chat and dining suggestions. Stream the full comparison within the answer to avoid a delayed final paragraph. Update the Site and the local runner together. Existing connections stay paired.

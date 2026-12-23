@@ -85,8 +85,10 @@ export class PersonalModelRunner {
  }
  async status(): Promise<RunnerStatus> {
   const owner = await this.owner(), now = this.now();
-  const rows = await this.db.all<Runner>({ sql: "SELECT * FROM matie_model_runners WHERE owner_id=? ORDER BY created_at DESC LIMIT 30", values: [owner] });
-  const pairs = await this.db.all<{ code: string; label: string; expires_at: number }>({ sql: "SELECT code,label,expires_at FROM matie_model_pairs WHERE owner_id=? AND state='pending' AND expires_at>? ORDER BY expires_at", values: [owner, now] });
+  const [rows, pairs] = await Promise.all([
+   this.db.all<Runner>({ sql: "SELECT * FROM matie_model_runners WHERE owner_id=? ORDER BY created_at DESC LIMIT 30", values: [owner] }),
+   this.db.all<{ code: string; label: string; expires_at: number }>({ sql: "SELECT code,label,expires_at FROM matie_model_pairs WHERE owner_id=? AND state='pending' AND expires_at>? ORDER BY expires_at", values: [owner, now] }),
+  ]);
   return { connections: rows.map(row => ({ id: row.id, label: row.label, profileLabel: row.profile_label, createdAt: row.created_at, lastSeen: row.last_seen,
    online: !row.revoked_at && Boolean(row.session_id) && row.last_seen > now - onlineMs, available: !row.revoked_at && Boolean(row.available), revoked: Boolean(row.revoked_at), models: JSON.parse(row.models_json), completedAt: row.completed_at })),
    pairs: pairs.map(row => ({ code: row.code, label: row.label, expiresAt: row.expires_at })) };
