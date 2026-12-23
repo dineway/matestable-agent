@@ -1,6 +1,6 @@
 # Changelog
 
-## Server 0.4.11 — local candidate
+## Server 0.4.11 with client 0.4.8 and contracts 0.4.4
 
 - Start new conversations and follow-ups with fewer database round trips. Keep the same model, reasoning defaults, Taste checks and history limits.
 - Check the selected computer and its authorization when queuing work and saving streamed text. Recover the original job after a lost claim acknowledgement.
