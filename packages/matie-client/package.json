@@ -1,6 +1,6 @@
 {
   "name": "@matestable/matie-client-sdk",
-  "version": "0.4.11",
+  "version": "0.4.13",
   "description": "Native Astro components and typed HTTP clients for Matie Taste Agents",
   "license": "MIT",
   "type": "module",
@@ -163,7 +163,7 @@
     },
     "./components/StandalonePlayground.astro": "./src/playground/StandalonePlayground.astro",
     "./components/PersonalGamePanel.astro": "./src/personal/PersonalGamePanel.astro",
-    "./components/PersonalGameMenu.astro": "./src/personal/PersonalGameMenu.astro",
+    "./components/PersonalGameMenu.astro": "./src/playground/SettingsMenu.astro",
     "./components/AvatarPicker.astro": "./src/avatar/AvatarPicker.astro",
     "./avatar/picker": {
       "types": "./dist/avatar/picker.d.ts",
@@ -173,6 +173,8 @@
       "types": "./dist/avatar/avatar-picker-controller.d.ts",
       "import": "./dist/avatar/avatar-picker-controller.js"
     },
+    "./components/SettingsTitle.astro": "./src/personal/SettingsTitle.astro",
+    "./components/CharacterFields.astro": "./src/personal/CharacterFields.astro",
     "./components/CharacterTheme.astro": "./src/avatar/CharacterTheme.astro",
     "./components/PersonalAvatarSettings.astro": "./src/personal/PersonalAvatarSettings.astro",
     "./components/PersonalConsolidation.astro": "./src/personal/PersonalConsolidation.astro",

@@ -1,6 +1,7 @@
-export type IdentityIconName = "attach" | "return" | "view" | "edit" | "taste" | "share" | "copy" | "checkmark" | "regenerate" | "download" | "close" | "enlarge" | "x" | "linkedin" | "whatsapp" | "recommendation" | "guide" | "answer" | "arrow" | "settings" | "badge" | "check" | "question" | "history" | "chevronDown" | "chevronLeft" | "chevronRight" | "shuffle" | "compose" | "more" | "pin" | "archive" | "network" | "growth" | "profile" | "lock";
+export type IdentityIconName = "character" | "attach" | "return" | "view" | "edit" | "taste" | "share" | "copy" | "checkmark" | "regenerate" | "download" | "close" | "enlarge" | "x" | "linkedin" | "whatsapp" | "recommendation" | "guide" | "answer" | "arrow" | "settings" | "badge" | "check" | "question" | "history" | "chevronDown" | "chevronLeft" | "chevronRight" | "shuffle" | "compose" | "more" | "pin" | "archive" | "network" | "growth" | "profile" | "lock";
 
 export const identityIconPaths: Record<IdentityIconName, string> = {
+ character: "M3 10 3.5 3.5 9 6a14 14 0 0 1 6 0l5.5-2.5L21 10c2.2 6.4-2 11-9 11S.8 16.4 3 10ZM8 12v1m8-1v1m-6 2.5 2 1 2-1M12 16.5v1",
  attach: "m8 12 7-7a4 4 0 0 1 6 6L10 22A6 6 0 0 1 2 13L13 2m4 6-8 8a2 2 0 0 1-3-3l7-7",
  return: "m9 14-5-5 5-5M4 9h11a4 4 0 0 1 4 4v7",
  lock: "M6 10V7a6 6 0 0 1 12 0v3M4 10h16v12H4V10ZM12 15v3",

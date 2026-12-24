@@ -1,4 +1,5 @@
 ---
+import { ownerSettings } from "@matestable/matie-contracts/official-playground";
 import SettingsTitle from "./SettingsTitle.astro";
 import GameScripts from "./GameScripts.astro";
 import { fallbackCities } from "@matestable/matie-contracts/onboarding";
@@ -12,7 +13,7 @@ import MatiePlayground from "../playground/MatiePlayground.astro";
 import SiteUpdate from "../playground/SiteUpdate.astro";
 import TravelPlayground from "../travel/TravelPlayground.astro";
 import IdentityIcon from "../IdentityIcon.astro";
-import PersonalGameMenu from "./PersonalGameMenu.astro";
+import SettingsMenu from "../playground/SettingsMenu.astro";
 import PersonalGamePanel from "./PersonalGamePanel.astro";
 interface Props { state: PersonalWorkspaceState; client: MatieClient; environment: PersonalEnvironment; showSetup?: boolean; capabilities?: Promise<{ capabilities: string[] }> }
 const { state, client, environment, showSetup = true } = Astro.props;
@@ -42,11 +43,11 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
  <div class="matie-viewer__stage matie-viewer__stage--travel">
   <PlaygroundCharacter personal image={state.settings.character.avatar} name={state.settings.character.name} />
   {game ? <TravelPlayground state={game} image={state.settings.character.avatar} {client} environment={travelEnvironment}>
-   <PersonalGameMenu slot="utilities" {environment} />
+   <SettingsMenu slot="utilities" {environment} />
    <a class="personal-game-action" id="matie-game-chat" href={personalHref(environment, "chat")}><IdentityIcon name="answer" />Chat</a>
    <slot name="controls" />
   </TravelPlayground> : <>
-   <div class="travel-utilities"><PersonalGameMenu {environment} worldAvailable={false} /></div>
+   <div class="travel-utilities"><SettingsMenu {environment} worldAvailable={false} /></div>
    <p class="personal-game-unavailable" role="status">{error || "Ask Codex to update your Matie Site to enable local travel. Your Taste and conversations are still available."}</p>
    <div class="matie-viewer__controls">
     {error && <a class="personal-game-action" href={homeHref}>Try again</a>}
@@ -57,11 +58,11 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
  </div>
  <SiteUpdate />
 </section>
-{showSetup && game && <WorldPanel data-world-panel><PersonalGamePanel title="World settings" kind="world" returnHref={homeHref + "#matie-game-settings"}>
+{showSetup && game && <WorldPanel data-world-panel><PersonalGamePanel title={ownerSettings.world.label} kind="world" returnHref={homeHref + "#matie-game-settings"}>
  <matie-world-settings class="settings-sheet" id="world-settings" data-matie-environment data-load-cities={!settingsOpen || undefined}>
   <script type="application/json" data-matie-config set:html={jsonScript(travelEnvironment)} />
   <script type="application/json" data-world-config set:html={jsonScript(game.config)} />
-  <SettingsTitle icon="recommendation" title="World settings" />
+  <SettingsTitle icon={ownerSettings.world.icon} title={ownerSettings.world.label} />
   <form class="personal-form personal-world-settings">
 
    <label>Virtual home city<select name="city"><option value="">Choose a city</option>

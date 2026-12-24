@@ -76,15 +76,15 @@ import IdentityIcon from '@matestable/matie-client-sdk/components/IdentityIcon.a
 </TasteDocumentEditor>
 ```
 
-`TasteCabinets` exposes `assistant`, `document-header` and `footer` slots. `TasteDocumentEditor` exposes `assistant`, `header` and a default slot. These are native Astro slots: your application owns the replacement components. `environment.overviewHref` determines navigation, and optional `assistantHref` supplies a simple assistant link when no assistant slot is provided.
+`TasteCabinets` exposes `assistant`, `document-header`, `notice` and `footer` slots. `TasteDocumentEditor` exposes `assistant`, `header` and a default slot. These are native Astro slots: your application owns the replacement components. `environment.overviewHref` determines navigation, and optional `assistantHref` supplies a simple assistant link when no assistant slot is provided.
 
 Import the relevant SDK styles once, then load your own theme after them. Use documented CSS variables, slots and instance configuration instead of editing `node_modules`. Keep custom assets at owner-controlled paths. Replacing a standard screen with your own Astro component does not require copying the SDK implementation.
 
 ## Render a personal Playground
 
-`PersonalMatie.astro` renders a full-viewport game with private Taste and chat
-available from its game controls. Character, world settings, model connections
-and data portability live in the settings menu. Each opens a focused native
+`PersonalMatie.astro` renders a full-viewport game with a Chat action in the scene.
+Character, Taste, World settings, Connections & models and Data & portability
+live in the settings menu. Each opens a focused native
 dialog over the scene; closing it or pressing Escape returns to the Playground.
 Routes remain ordinary server-rendered Astro URLs, including `?view=taste` and
 `?view=chat`. Memory drafts retain their existing owner scope and navigation guard.
@@ -288,8 +288,7 @@ chat panel and use native Astro forms and links.
 
 Personal Taste also shows source-backed private connections inside its existing
 panel. Owners can open the original field, correct a judgment inline or dismiss
-an interpretation. Automatic updates display private and public task progress
-separately and refresh the related connections after a completed action. Backups
+an interpretation. Background work leaves the original notes available throughout. Backups
 negotiate archive format 4 when available, preserving ignored interpretations;
 private conversations remain an unchecked opt-in.
 
@@ -298,22 +297,32 @@ local Avatar library and ignored interpretations. Conversation inclusion remains
 explicit. Restore supports a complete JSON backup up to 32 MB; the server also
 validates its format-specific limits, references and decoded images.
 
-## Shared Taste maintenance panels
+## Shared owner settings
 
-`components/TasteConnections.astro` displays a `consolidationViewSchema` result,
-original source links and dismissal. Pass `view`, `writable`, `sources` (objects
-with `id`, `basis` and `href`), and `overviewHref`; `offset`, `error` and `region`
-are optional. It calls the owner's `taste/connections/dismiss` endpoint through
-the surrounding Matie browser environment. The supplied links must point to the
-current instance's original fields, not a different host's private memory.
+Import `owner-settings.css` and `taste.css` for a custom owner surface.
+Use `components/SettingsTitle.astro` and `components/CharacterFields.astro`
+inside the settings shell. The fields use the public introduction on the
+official host. Pass `personal` for the private Site's form names and Avatar tab.
+The `official-playground` contract exports `ownerSettings` and `characterTabs`
+for consistent labels and destinations. An independent Site keeps its own URLs,
+model credentials, storage and access controls.
 
-`components/TasteMaintenanceStatus.astro` accepts `status` (`MaintenanceStatus`),
-`writable`, optional `error`, `anchor`, `region`, `connectionsHref` and
-`refreshParent`. It requests bounded maintenance through `maintenance/run`.
-Mount both inside the `TasteCabinets.astro` footer so they inherit the same owner
-API configuration. Set `managedUpdates` on TasteCabinets when this status panel
-owns progress polling; it prevents a second overview polling loop. Set
-`refreshParent="taste-overview"` to update status and connections together.
+## Taste insights and owner actions
+
+`components/TasteConnections.astro` takes a consolidation `view`, `writable`,
+`sources` (objects with `id`, `basis` and `href`), and `overviewHref`.
+Use optional `offset` and `region` for pagination. When a suggestion is available,
+the owner can inspect its sources, open the original fields and dismiss it
+through `taste/connections/dismiss`. Keep all links on the current instance.
+
+Pass `maintenance` to `TasteCabinets.astro` and render
+`components/TasteMaintenanceStatus.astro` in its `notice` slot with `status`,
+`writable` and the relevant `connectionsHref` or `publicHref`. A read-only copy,
+routine work and service errors produce no notice. A known owner action gets one
+short instruction. The component never runs the model. Keep connections in the
+`footer` slot. The editor uses bounded status reads while work is pending and
+protects drafts before replacing a view. Set `managedUpdates` when the host
+already has its own subscription.
 
 The personal wrappers fetch these projections and compose the same components;
 a host using a different store supplies its own authenticated projections. The

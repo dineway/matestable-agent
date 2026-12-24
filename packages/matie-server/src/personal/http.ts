@@ -28,7 +28,7 @@ import { personalChat } from "./chat.ts";
 import type { ModelConnection, PersonalTextModel } from "./model.ts";
 import { MatestableContentClient } from "../content/client.ts";
 import { personalXStatus } from "./x-learning.ts";
-import { PersonalMaintenance, PersonalTasteMaintenance, deferPersonalMaintenance, maintenanceRunSchema } from "./maintenance.ts";
+import { PersonalMaintenance, PersonalTasteMaintenance, deferPersonalMaintenance, resumePersonalMaintenance, maintenanceRunSchema } from "./maintenance.ts";
 import { PersonalMaintenanceKeys, maintenanceOwner } from "./maintenance-keys.ts";
 import { PersonalGame, personalGameAvailable, type GamePlanner } from "./game.ts";
 import { personalGameSources } from "./game-sources.ts";
@@ -110,7 +110,11 @@ export async function personalRequest(request: Request, context: PersonalRequest
 	try { context = { ...context, userId: await personalClientOwner(context.db, request, context.userId, operation(request, context)) }; }
 	catch (error) { if (error instanceof ApiError) return Response.json({ error: error.code, message: error.message }, { status: error.status, headers }); throw error; }
 	const response = await handlePersonalRequest(request, context);
-	if (response.ok && request.method === "POST" && /^(setup|settings|memories|taste\/[^/]+(?:\/[^/]+)?|transfer\/(activate|recover))$/.test(operation(request, context))) deferPersonalMaintenance(context);
+	if (response.ok && request.method === "POST") {
+		const path = operation(request, context);
+		if (path === "settings/test") deferPersonalMaintenance(context, "verified");
+		else if (/^(setup|settings(?:\/model)?|memories|taste\/[^/]+(?:\/[^/]+)?|transfer\/(activate|recover))$/.test(path)) deferPersonalMaintenance(context);
+	}
 	return response;
 }
 
@@ -297,8 +301,10 @@ async function handlePersonalRequest(request: Request, context: PersonalRequestC
 				.run({ retry: input.retry === true, signal: request.signal });
 			const snapshot = await store.read();
 			const panel = !post && url.searchParams.get("scope") === "playground";
-			const status = panel ? await new PersonalTasteMaintenance(context.db, context.userId).status(snapshot)
+			let status = panel ? await new PersonalTasteMaintenance(context.db, context.userId).status(snapshot)
 				: await new PersonalMaintenance(context.db, context.userId).status(snapshot);
+			// Resume unfinished batches on an owner visit, never on a status poll or a client key read.
+			if (panel && snapshot.writable && !request.headers.has("Matie-Client-Key")) status = await resumePersonalMaintenance(context, status);
 			const projection = status.tasks?.find(task => task.task === "public-taste") ?? status;
 			const memories = snapshot.memories.filter(memory => !memory.deleted_at);
 			return json({ publicTaste: personalPublicTaste(snapshot), cabinets: snapshot.cabinets,

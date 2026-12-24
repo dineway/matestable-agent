@@ -7,6 +7,7 @@ import { planConsolidation, validateConsolidation } from "@matestable/matie-serv
 import { culinaryContext, personalTasteHash } from "@matestable/matie-server-sdk/model/context";
 import { culinaryHistoryEpoch } from "@matestable/matie-server-sdk/chat/context";
 import { PersonalChatStore } from "@matestable/matie-server-sdk/chat/store";
+import { ApiError } from "@matestable/matie-contracts/errors";
 import { defaultPersonalModel } from "@matestable/matie-server-sdk/settings";
 import { validateTasteArchive } from "@matestable/matie-server-sdk/archive";
 import { PersonalMaintenanceKeys } from "@matestable/matie-server-sdk/maintenance/keys";
@@ -66,6 +67,80 @@ test("failed evidence cannot publish or mark notes reviewed; retries are explici
   assert.equal((await bad.run({ steps: 4 })).state, "needs-attention"); assert.equal(calls, 1);
   await bad.run(); assert.equal(calls, 1); assert.equal((await bad.view()).reviewed, 0);
   assert.equal((await new PersonalConsolidation(f.db, "site-owner", { model }).run({ retry: true })).state, "current");
+ } finally { f.sqlite.close(); }
+});
+
+test("background comparisons retry an interruption once, without reprocessing successful work", async () => {
+ const f = await personalMatieFixture();
+ try {
+  await notes(f);
+  let calls = 0, publicCalls = 0;
+  const service = new PersonalTasteMaintenance(f.db, "site-owner", { model: async function* (request) {
+   if (!JSON.parse(request.messages[0].content).focus) { publicCalls++; yield '{"entries":[]}'; return; }
+   if (++calls === 1) throw new ApiError(503, "MATIE_MODEL_UNAVAILABLE", "Temporary interruption");
+   yield* model(request);
+  } });
+  assert.equal((await service.run({ steps: 4, background: "save" })).state, "current");
+  assert.equal(calls, 2); assert.equal(publicCalls, 1);
+  await service.run({ steps: 4, background: "verified" });
+  assert.equal(calls, 2); assert.equal(publicCalls, 1);
+  assert.equal((await f.store.read()).memories.length, 3);
+ } finally { f.sqlite.close(); }
+});
+
+test("an unavailable model has a bounded retry budget per input", async () => {
+ const f = await personalMatieFixture();
+ try {
+  await notes(f);
+  let time = Date.now(), calls = 0;
+  const service = new PersonalConsolidation(f.db, "site-owner", { now: () => time, model: async function* () {
+   calls++; throw new ApiError(503, "MATIE_MODEL_UNAVAILABLE", "Temporary interruption");
+  } });
+  await service.run();
+  await service.run(); assert.equal(calls, 1);
+  time += 1600;
+  await service.run();
+  time += 120_000;
+  await service.run(); assert.equal(calls, 2);
+  const first = (await f.store.read()).memories[0];
+  await f.store.edit(first.id, { version: first.version, text: "I enjoy light stock." });
+  await service.run();
+  assert.equal(calls, 3);
+ } finally { f.sqlite.close(); }
+});
+
+test("only a restored, matching model connection resumes owner work, without prompting for a retry", async () => {
+ const f = await personalMatieFixture();
+ try {
+  await notes(f);
+  const service = new PersonalTasteMaintenance(f.db, "site-owner");
+  const blocked = await service.run({ steps: 4 });
+  assert.equal(blocked.state, "needs-attention");
+  assert.ok(blocked.tasks!.every(task => task.error?.code === "MATIE_MODEL_KEY_REQUIRED"));
+  const work: Promise<unknown>[] = [];
+  let calls = 0;
+  const owner = { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: true,
+   defer: (task: Promise<unknown>) => { work.push(task); },
+   modelConnection: { apiKey: "local-test-only", keyBaseUrl: "https://wrong.example/v1" },
+   model: async function* (request: any) {
+    calls++;
+    if (JSON.parse(request.messages[0].content).focus) yield* model(request);
+    else yield '{"entries":[]}';
+   },
+  };
+  const get = async (path = "taste?scope=playground") => (await personalRequest(new Request("https://source.example/api/personal/" + path), owner)).json();
+  assert.equal((await get()).workspace.status.state, "needs-attention");
+  assert.equal(work.length, 0);
+  owner.modelConnection.keyBaseUrl = defaultPersonalModel.baseUrl;
+  await get("maintenance/status"); await get("taste");
+  assert.equal(work.length, 0);
+  const panel = await get();
+  assert.equal(panel.workspace.status.state, "pending");
+  assert.equal(work.length, 1); await Promise.all(work);
+  assert.equal((await service.status()).state, "current");
+  assert.equal(calls, 2);
+  assert.equal((await get()).workspace.status.state, "current");
+  assert.equal(work.length, 1);
  } finally { f.sqlite.close(); }
 });
 
@@ -191,8 +266,8 @@ test("overlapping and expired comparisons cannot publish a late result", async (
   const running = first.run(); await entered;
   const current = new PersonalConsolidation(f.db, "site-owner", { now: () => now, model });
   assert.equal((await current.run()).state, "running"); now += 41_000;
-  assert.equal((await current.run()).state, "needs-attention");
-  assert.equal((await current.run({ retry: true })).state, "current"); finish(); await running;
+  assert.equal((await current.status()).state, "pending");
+  assert.equal((await current.run()).state, "current"); finish(); await running;
   assert.doesNotMatch(JSON.stringify(await current.view()), /Late old result/);
  } finally { f.sqlite.close(); }
 });

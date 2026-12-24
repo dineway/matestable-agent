@@ -5,6 +5,7 @@ import { dev } from "astro";
 import { Window } from "happy-dom";
 import { createMatieClient } from "@matestable/matie-client-sdk";
 import { connectBrowserRuntime } from "@matestable/matie-client-sdk/browser/environment";
+import { watchTasteUpdates } from "../packages/matie-client/dist/taste/watch-updates.js";
 import { defaultPersonalModel } from "@matestable/matie-contracts/personal-settings";
 
 const nativeFetch = globalThis.fetch;
@@ -150,6 +151,9 @@ test("private connection dismissal uses the owner transport and leaves source na
  const host = mount(await page({ component: "consolidation" }), transport);
  assert.equal(host.querySelector('[data-matie-region="personal-consolidation"]').hasAttribute("hidden"), false);
  assert.match(host.textContent, /Only you can see these suggestions/);
+ const insights = host.querySelector("details.taste-insights");
+ assert.equal(insights.open, false);
+ insights.open = true;
  const suggestion = host.querySelector("details.taste-pattern");
  assert.equal(suggestion.open, false);
  assert.match(suggestion.querySelector("summary").textContent, /Different meal conditions may explain these judgments/);
@@ -158,7 +162,7 @@ test("private connection dismissal uses the owner transport and leaves source na
  suggestion.open = true;
  assert.equal(host.querySelector('a').getAttribute('href'), '/personal/?view=taste');
  host.querySelector('[data-region-action="taste/connections/dismiss"]').click();
- await until(() => host.textContent.includes("No patterns to review right now"));
+ await until(() => host.querySelector('[data-matie-region="personal-consolidation"]').hidden);
  assert.equal(calls.length, 1); assert.equal(calls[0].body.id, "a".repeat(64));
  assert.match(calls[0].url, /owner-api\/taste\/connections\/dismiss$/);
  assert.equal(host.querySelectorAll('[data-region-action="taste/connections/dismiss"]').length, 0);
@@ -346,33 +350,69 @@ test("retained Taste locks Character while model repair stays confined to model 
  assert.equal(calls.length, 1); assert.ok(calls[0].url.endsWith("settings/model")); assert.deepEqual(Object.keys(calls[0].input).sort(), ["model", "version"]);
 });
 
-test("maintenance refresh uses server HTML, exposes connection recovery and submits model work only on explicit retry", async () => {
- let status = "needs-attention", reads = 0; const writes = [];
- const transport = runtime(async (_url, options) => { writes.push(JSON.parse(options.body)); status = "current"; return Response.json({}); }, async () => { reads++; return new Response(await page({ component: "maintenance", maintenance: status })); });
- const host = mount(await page({ component: "maintenance", maintenance: status }), transport);
- assert.equal(writes.length, 0); assert.match(host.textContent, /needs attention/);
- const details = host.querySelector(".taste-update-status details");
- assert.equal(details.open, false);
- assert.ok(host.querySelector('.taste-update-status > a[href*="view=connections"]'), "a missing key goes directly to model settings");
- assert.equal(host.querySelector(".taste-update-status > [data-region-action]"), null);
- assert.ok(details.querySelector("[data-refresh-region]"));
- details.open = true;
- assert.equal(host.querySelector('a[href="/personal/?view=connections"]').textContent, "Connections & models");
- host.querySelector("[data-region-action]").click();
- await until(() => host.textContent.includes("up to date"));
- assert.equal(host.querySelector('[data-region-action="maintenance/run"]'), null);
- assert.deepEqual(writes, [{ steps: 4, retry: true }]);
- host.querySelector("[data-refresh-region]").click(); await until(() => reads === 2 && !host.querySelector("[aria-busy]")); assert.equal(writes.length, 1);
+test("routine Taste work, unavailable jobs and read-only copies stay out of the owner UI", async () => {
+ for (const options of [
+  { maintenance: "current" }, { maintenance: "pending" }, { maintenance: "running" },
+  { maintenance: "needs-attention", readonly: "1" }, { maintenance: "needs-attention", code: "TASTE_CONSOLIDATION_INVALID" },
+  { maintenance: "needs-attention", code: "MATIE_MODEL_LIMIT" }, { maintenance: "needs-attention", code: "MATIE_MODEL_UNAVAILABLE" },
+  { maintenance: "needs-attention", code: "UNKNOWN_PROVIDER_ERROR" },
+ ]) {
+  const host = mount(await page({ component: "maintenance", ...options }));
+  assert.equal(host.querySelector("aside, [role=status], [role=alert], button, a, details, [data-refresh-region]"), null);
+  assert.doesNotMatch(host.textContent, /Private diagnostic|Retry|Notes & updates|processed|paused|up to date/i);
+ }
 });
 
-test("an old maintenance read cannot replace the newer page after navigation", async () => {
- let finish;
- const transport = runtime(async () => { throw new Error("Readback must not submit model work"); }, () => new Promise(resolve => { finish = resolve; }));
- const host = mount(await page({ component: "maintenance" }), transport); host.querySelector("[data-refresh-region]").click();
- await until(() => finish);
- const current = mount(await page({ component: "maintenance", maintenance: "needs-attention" }), transport);
- finish(new Response(await page({ component: "maintenance" }))); await new Promise(resolve => setTimeout(resolve, 20));
- assert.match(current.textContent, /needs attention/); assert.doesNotMatch(current.textContent, /up to date/);
+test("only an owner action shows a specific Taste link, never a model run control", async () => {
+ for (const [code, link, message] of [
+  ["MATIE_MODEL_KEY_REQUIRED", "connections", /Connect a working model/],
+  ["MATIE_MODEL_AUTH_FAILED", "connections", /Connect a working model/],
+  ["MATIE_RUNNER_OFFLINE", "connections", /Start your local Matie/],
+  ["MATIE_PUBLIC_CONTEXT_TOO_LARGE", "taste", /Shorten your Public Taste/],
+ ]) {
+  const host = mount(await page({ component: "maintenance", maintenance: "needs-attention", code }));
+  const action = host.querySelector("aside.taste-action");
+  assert.match(action.textContent, message);
+  assert.equal(action.querySelectorAll("a").length, 1);
+  const target = new URL(action.querySelector("a").href);
+  assert.equal(target.searchParams.get("view"), link);
+  if (link === "taste") assert.equal(target.searchParams.get("cabinet"), "public");
+  assert.equal(action.querySelector("button, [data-region-action], [data-refresh-region]"), null);
+  assert.doesNotMatch(action.textContent, /Private diagnostic|retry|processed/i);
+ }
+});
+
+test("an idle Taste view refreshes once and a late status read cannot replace an edit", async t => {
+ const callbacks = [], realTimer = globalThis.setTimeout;
+ t.mock.method(globalThis, "setTimeout", (fn, ms, ...args) => {
+  if (ms === 2500 || ms === 5000) { callbacks.push(fn); return 0; }
+  return realTimer(fn, ms, ...args);
+ });
+ let reads = 0, checks = 0;
+ for (const editing of [false, true]) {
+  const host = document.createElement("div"), lifetime = new AbortController();
+  host.innerHTML = '<section data-pending="true" data-matie-region="overview"><input value="Original"></section>';
+  document.body.replaceChildren(host);
+  const region = host.firstElementChild;
+  const client = { request: async (path, body) => {
+   assert.equal(path, "maintenance/status"); assert.equal(body, undefined);
+   checks++; return { state: checks % 2 === 1 ? "running" : "current" };
+  } };
+  connectBrowserRuntime(host, { client, readPage: async () => {
+   reads++;
+   if (editing) edit(region.querySelector("input"), "Keep my unsaved text");
+   return new Response('<section data-matie-region="overview">New results</section>');
+  } });
+  watchTasteUpdates(region, lifetime.signal, () => true);
+  await callbacks.shift()();
+  assert.equal(host.firstElementChild, region);
+  await callbacks.shift()();
+  if (editing) assert.equal(host.querySelector("input").value, "Keep my unsaved text");
+  else assert.equal(host.textContent, "New results");
+  assert.equal(callbacks.length, 0);
+  lifetime.abort();
+ }
+ assert.equal(checks, 4); assert.equal(reads, 2);
 });
 
 test("an unsent personal message is protected when tab storage is unavailable, and detaching removes its guard", async t => {

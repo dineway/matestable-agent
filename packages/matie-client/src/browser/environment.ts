@@ -93,9 +93,9 @@ export async function readRegion(element: HTMLElement, href = element.closest<HT
  return document.importNode(fresh, true);
 }
 
-export async function refreshRegion(element: HTMLElement) {
- const fresh = await readRegion(element);
- if (!element.isConnected) return;
+export async function refreshRegion(element: HTMLElement, accept?: (fresh: HTMLElement) => boolean, signal?: AbortSignal) {
+ const fresh = await readRegion(element, undefined, signal);
+ if (!element.isConnected || signal?.aborted || (accept && !accept(fresh))) return;
  const openDetails = new Set(Array.from(element.querySelectorAll("details[open][data-detail]")).map(item => item.getAttribute("data-detail")));
  for (const detail of fresh.querySelectorAll("details[data-detail]")) detail.toggleAttribute("open", openDetails.has(detail.getAttribute("data-detail")));
  element.replaceWith(fresh);

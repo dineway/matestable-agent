@@ -2,6 +2,23 @@ export const PLAYGROUND_PROTOCOL = "matie-playground/1";
 export const ownerPanels = ["chat","taste","character","world","data"] as const;
 export type OwnerPanel = (typeof ownerPanels)[number];
 
+export const ownerSettings = {
+ character: { label: "Character", icon: "character", href: "/profile/matie/settings/?section=name" },
+ taste: { label: "Taste", icon: "guide", href: "/profile/matie/memory/" },
+ world: { label: "World settings", icon: "recommendation", href: "/profile/matie/settings/?section=playground" },
+ data: { label: "Data & portability", icon: "download", href: "/profile/matie/data/" },
+} as const satisfies Record<Exclude<OwnerPanel, "chat">, { label: string; icon: string; href: string }>;
+
+// The official account can manage a roster. An independent Site edits one avatar.
+export function characterTabs(personal = false) {
+ return [
+  [personal ? "identity" : "name", "Profile"],
+  ["avatar", personal ? "Avatar" : "My Matie"],
+  ["personality", "Personality"],
+  ["writing", "Writing"],
+ ] as const;
+}
+
 export function isOwnerPanel(value: unknown): value is OwnerPanel {
  return typeof value === "string" && ownerPanels.some(panel => panel === value);
 }

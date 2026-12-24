@@ -1,5 +1,4 @@
 /* Owner panels load HTML fragments, so these styles travel with taste.css. */
-.taste-maintenance,
 .taste-patterns,
 .taste-starting-point,
 .taste-cabinets .personal-x {
@@ -9,25 +8,31 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-.taste-maintenance[hidden],
-.taste-patterns[hidden] {
-  display: none;
+.taste-patterns[hidden] { display: none; }
+.taste-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 16px;
+  margin: 0 0 16px;
+  border-radius: 14px;
+  background: color-mix(in srgb, #ffbf55 16%, var(--surface));
 }
-.taste-review-update {
+.taste-action > svg { flex: none; width: 20px; color: #a4580b; }
+.taste-action p { flex: 1 1 200px; margin: 0; font-size: 14px; line-height: 1.45; }
+.taste-action a {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 44px;
   color: var(--purple-ink);
+  min-height: 44px;
   font-size: 14px;
   font-weight: 600;
 }
-.taste-review-update svg { width: 16px; }
-:is(.taste-maintenance, .taste-patterns)[aria-busy="true"] button {
-  opacity: .6;
-  cursor: progress;
-}
-.taste-update-status summary,
+.taste-action a svg { width: 16px; }
+.taste-patterns[aria-busy="true"] button { opacity: .6; cursor: progress; }
+.taste-insights > summary,
 .taste-pattern > summary,
 .taste-cabinets :is(.taste-starting-point, .personal-x) > summary {
   display: flex;
@@ -38,85 +43,24 @@
   cursor: pointer;
   color: var(--ink);
 }
-:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x) > summary::-webkit-details-marker {
+:is(.taste-insights, .taste-pattern, .taste-starting-point, .personal-x) > summary::-webkit-details-marker {
   display: none;
 }
-:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x) > summary > svg:last-child {
+:is(.taste-insights, .taste-pattern, .taste-starting-point, .personal-x) > summary > svg:last-child {
   flex: none;
   margin-left: auto;
   color: var(--ink-soft);
   width: 17px;
 }
-:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x)[open] > summary > svg:last-child {
+:is(.taste-insights, .taste-pattern, .taste-starting-point, .personal-x)[open] > summary > svg:last-child {
   transform: rotate(180deg);
 }
-:is(.taste-maintenance, .taste-patterns, .taste-starting-point, .personal-x) :is(a, button, summary):focus-visible {
+:is(.taste-action, .taste-patterns, .taste-starting-point, .personal-x) :is(a, button, summary):focus-visible {
   outline: 2px solid var(--purple-ink);
   outline-offset: 2px;
   border-radius: 6px;
 }
-.taste-update-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 16px;
-  padding: 12px 16px;
-  border-radius: 16px;
-  background: var(--surface-soft);
-}
-.taste-update-status[data-state="needs-attention"] {
-  background: color-mix(in srgb, #ffbf55 16%, var(--surface));
-}
-.taste-update-status[data-state="current"] {
-  background: color-mix(in srgb, var(--teal) 6%, var(--surface));
-  padding-block: 5px;
-}
-.taste-update-status > details {
-  flex: 1 1 210px;
-  min-width: 0;
-}
-.taste-update-status summary {
-  padding: 0;
-  gap: 10px;
-}
-.taste-update-status summary > svg:first-child {
-  color: var(--purple-ink);
-  flex: none;
-}
-.taste-update-status[data-state="needs-attention"] summary > svg:first-child {
-  color: #a4580b;
-}
-.taste-update-status[data-state="current"] summary > svg:first-child {
-  color: var(--teal);
-}
-.taste-update-status summary strong {
-  font-size: 15px;
-  font-weight: 650;
-}
-.taste-update-status summary small {
-  display: block;
-  font-size: 13px;
-  color: var(--ink-soft);
-}
-.taste-update-status > .button {
-  margin-left: auto;
-  min-height: 44px;
-  padding: 8px 16px;
-  font-size: 14px;
-}
-.taste-update-details {
-  display: grid;
-  gap: 10px;
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.taste-update-details p {
-  color: var(--ink-soft);
-  margin: 4px 0;
-  font-size: 14px;
-}
-.taste-task-status, .taste-update-links, .taste-pattern-actions, .taste-pattern-pages,
+.taste-pattern-actions, .taste-pattern-pages,
 .taste-pattern-body footer {
   display: flex;
   align-items: center;
@@ -124,7 +68,6 @@
   justify-content: space-between;
   gap: 4px 12px;
 }
-.taste-update-links :is(button, a),
 .taste-pattern-body a,
 .taste-pattern-pages a {
   display: inline-flex;
@@ -138,32 +81,11 @@
   text-decoration: none;
   font: 600 14px/1.35 var(--sans);
 }
-.taste-update-links svg, .taste-pattern-body a svg {
+.taste-pattern-body a svg {
   width: 16px;
   height: 16px;
 }
-.taste-patterns-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.taste-patterns .taste-patterns-heading h2 {
-  margin: 0;
-  font-size: 19px;
-  line-height: 1.25;
-}
-.taste-patterns-heading p, .taste-patterns .taste-no-patterns {
-  font-size: 14px;
-  color: var(--ink-soft);
-  margin: 4px 0 0;
-}
-.taste-patterns-heading .taste-icon-action {
-  width: 44px;
-  height: 44px;
-  color: var(--purple-ink);
-}
+.taste-insights > .taste-caption { margin: 0 0 12px; }
 .taste-pattern {
   border-top: 1px solid var(--line);
 }
@@ -224,17 +146,17 @@
   justify-content: flex-start;
   margin-top: 6px;
 }
-.taste-cabinets :is(.taste-starting-point, .personal-x) {
+.taste-patterns, .taste-cabinets :is(.taste-starting-point, .personal-x) {
   border-top: 1px solid var(--line);
   padding-block: 4px;
   margin: 12px 0 0;
 }
-.taste-cabinets :is(.taste-starting-point, .personal-x) > summary {
+.taste-insights > summary, .taste-cabinets :is(.taste-starting-point, .personal-x) > summary {
   font-size: 15px;
   font-weight: 600;
   padding-block: 12px;
 }
-.taste-cabinets :is(.taste-starting-point, .personal-x) > summary > svg:first-child {
+.taste-insights > summary > svg:first-child, .taste-cabinets :is(.taste-starting-point, .personal-x) > summary > svg:first-child {
   color: var(--purple-ink);
   flex: none;
 }
@@ -246,7 +168,7 @@
 .taste-starting-point details summary { display: list-item; min-height: 44px; cursor: pointer; align-content: center; }
 .taste-starting-point ul { list-style: disc; padding-inline-start: 20px; }
 @media (max-width: 460px) {
-  .taste-update-status > .button { width: 100%; }
+  .taste-action a { margin-left: 32px; }
   .taste-pattern > summary { padding-block: 14px; gap: 8px; }
   .taste-pattern-text { font-size: 15px; }
   .taste-pattern:not([open]) .taste-pattern-text { -webkit-line-clamp: 3; }

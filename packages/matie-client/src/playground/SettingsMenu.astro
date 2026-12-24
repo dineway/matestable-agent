@@ -1,11 +1,27 @@
 ---
 import IdentityIcon from "../IdentityIcon.astro";
-interface Props { personal?: boolean }
-const { personal = false } = Astro.props;
+import { ownerSettings } from "@matestable/matie-contracts/official-playground";
+import { personalHref, type PersonalEnvironment } from "../personal/native-environment.ts";
+interface Props { environment?: PersonalEnvironment; worldAvailable?: boolean; ownerChat?: URL | string }
+const { environment, worldAvailable = true, ownerChat } = Astro.props;
+const personal = !!environment;
+function href(id: keyof typeof ownerSettings) {
+ if (!environment) return new URL(ownerSettings[id].href, ownerChat).href;
+ return id === "world" ? personalHref(environment, "playground", { worldSettings: "1" }) : personalHref(environment, id);
+}
+const items = Object.keys(ownerSettings) as Array<keyof typeof ownerSettings>;
 ---
 <details class={personal ? "personal-game-menu" : "playground-owner-menu"}>
  <summary id={personal ? "matie-game-settings" : undefined} class={personal ? undefined : "travel-icon-button"} aria-label="Matie settings" title="Matie settings"><IdentityIcon name="settings" /></summary>
- <nav aria-label="Matie settings"><slot /></nav>
+ <nav aria-label="Matie settings">
+  {items.map(id => <>
+   {id === "data" && environment && <a href={personalHref(environment, "connections")} aria-haspopup="dialog"><IdentityIcon name="network" />Connections &amp; models</a>}
+   {(id !== "world" || worldAvailable) && <a href={href(id)} id={personal && id === "taste" ? "matie-game-taste" : undefined} data-owner-panel={personal ? undefined : id} aria-haspopup="dialog">
+    <IdentityIcon name={ownerSettings[id].icon} />{ownerSettings[id].label}
+   </a>}
+  </>)}
+  {environment && <a class="personal-game-signout" href={environment.signOutHref} target="_top">Sign out</a>}
+ </nav>
  <script is:inline>
   // A native disclosure can open before the deferred panel controller has loaded.
   (() => {

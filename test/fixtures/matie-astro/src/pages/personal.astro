@@ -37,7 +37,7 @@ const client = createMatieClient({ baseUrl: "/owner-api", fetch: async input => 
  if (path === "capabilities") return Response.json({ capabilities: ["codex-runner", "model-checks", ...(query.has("transcript") || query.has("emptyOriginals") ? ["original-transcripts"] : []), ...(query.has("avatars") ? ["avatars", "codex-pet"] : [])] });
  if (path === "taste/connections") return Response.json({ connections: query.has("dismissed") ? [] : [{ id: "a".repeat(64), kind: "tension", text: "Different meal conditions may explain these judgments.", evidence: [{ id: "first", version: 1, quote: "Clear broth for lunch" }, { id: "second", version: 1, quote: "Rich broth in winter" }], createdAt: "2026-11-08T00:00:00.000Z" }], reviewed: 2, total: 2, totalConnections: query.has("dismissed") ? 0 : 1, nextOffset: null });
  if (path === "maintenance/keys") return Response.json({ keys: [] });
- if (path === "maintenance/status") return Response.json({ task: "public-taste", state: status, processed: status === "current" ? 2 : 0, total: 2, updatedAt: "2026-11-07T00:00:00.000Z", error: status === "needs-attention" ? { code: "MATIE_MODEL_KEY_REQUIRED", message: "Connect your model, then retry. Your notes are saved." } : null });
+ if (path === "maintenance/status") return Response.json({ task: "public-taste", state: status, processed: status === "current" ? 2 : 0, total: 2, updatedAt: "2026-11-07T00:00:00.000Z", error: status === "needs-attention" ? { code: query.get("code") ?? "MATIE_MODEL_KEY_REQUIRED", message: "Private diagnostic" } : null });
  if (path === "meal/cities") return Response.json({ cities: [{ id: "sydney", name: "Sydney", country: "Australia" }] });
  if (path === "status") return Response.json({ initialized: true, owner: true, signedIn: true, setupAvailable: false });
  if (path === "transfer/status" && query.has("unavailable")) return Response.json({ error:"TEMPORARY", message:"Transfer status unavailable." }, { status:503 });
@@ -47,9 +47,9 @@ const client = createMatieClient({ baseUrl: "/owner-api", fetch: async input => 
 } });
 ---
 <!doctype html><html lang="en"><head><meta charset="utf-8" /><title>Native personal component fixture</title></head><body>
-{query.get("component") === "maintenance" ? <section data-matie-environment><script type="application/json" data-matie-config set:html={jsonScript(environment)} /><PersonalMaintenanceStatus {client} writable={state.writable} connectionsHref="/personal/?view=connections" /></section>
+{query.get("component") === "maintenance" ? <section data-matie-environment><script type="application/json" data-matie-config set:html={jsonScript(environment)} /><PersonalMaintenanceStatus {client} writable={state.writable} connectionsHref="/personal/?view=connections" publicHref={"/personal/?view=taste&cabinet=public"} /></section>
 : query.get("component") === "consolidation" ? <section data-matie-environment><script type="application/json" data-matie-config set:html={jsonScript(environment)} /><PersonalConsolidation {client} {state} {environment} /></section>
-: query.get("component") === "settings" ? <PersonalSettings {client} {state} {environment} mode={query.get("mode") === "character" ? "character" : "connections"} />
+: query.get("component") === "settings" ? <PersonalSettings {client} {state} {environment} tab={query.get("tab") ?? undefined} mode={query.get("mode") === "character" ? "character" : "connections"} />
 : query.get("component") === "workspace" ? <PersonalMatie {client} {environment}><section slot="playground">My custom scene<a href="/personal/?component=workspace&view=taste">Open my Taste</a></section><section slot="taste">My custom Taste view</section></PersonalMatie>
 : query.get("component") === "data" ? <PersonalData {client} {state} />
 : <PersonalChat {client} {state} {environment} />}

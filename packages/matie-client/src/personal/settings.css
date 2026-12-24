@@ -281,6 +281,9 @@ matie-personal-workspace > dialog[data-panel-loading]::backdrop {
   background: none;
 }
 .settings-sheet .personal-avatar-preview {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
   padding: 7px;
   width: 100px;
   height: 100px;
@@ -305,24 +308,42 @@ matie-personal-workspace > dialog[data-panel-loading]::backdrop {
   width: 86px !important;
   height: 86px !important;
 }
-.settings-sheet .personal-choices {
+.settings-sheet .character-choices {
+  display: grid;
   gap: 9px;
-  grid-template-columns: 1fr;
 }
-.settings-sheet .personal-choices label {
-  grid-template-columns: 20px 1fr;
-  padding: 13px;
+.settings-sheet .character-choices label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
   gap: 3px 11px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
 }
-.settings-sheet .personal-choices label:has(:checked) {
+.settings-sheet .character-choices label:has(:checked) {
   border-color: var(--purple);
   background: var(--surface-lavender);
 }
-.settings-sheet .personal-choices input {
+.settings-sheet .character-choices input {
   grid-row: span 2;
+  margin: 2px 0 0;
+  padding: 0;
+  width: 18px;
+  height: 18px;
 }
-.settings-sheet .personal-choices span {
-  line-height: 1.4;
+.character-choices :is(span, q) {
+  font: 400 14px/1.4 var(--sans);
+  grid-column: 2;
+  color: var(--ink-soft);
+}
+.character-choices q {
+  margin-top: 4px;
+  color: var(--purple-ink);
+}
+.character-choices label:not(:has(:checked)) q,
+.settings-sheet .character-choices:not(:has([value="custom"]:checked)) + .character-instructions {
+  display: none;
 }
 .settings-sheet .settings-footer {
   display: flex;
@@ -666,30 +687,12 @@ matie-personal-workspace > dialog[data-panel-loading]::backdrop {
   gap: 8px;
 }
 
-:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] > .taste-field-shortcuts {
-  display: none;
-}
-:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] .taste-inline-field {
-  padding: 16px 0;
-}
-:is(.playground-owner-window, .personal-game-panel) [data-cabinet="writing"] .taste-inline-field header {
-  min-height: 24px;
-  margin-bottom: 6px;
-}
-:is(.playground-owner-window, .personal-game-panel) .taste-field-shortcuts {
-  flex-wrap: wrap;
-  gap: 6px;
-}
-:is(.playground-owner-window, .personal-game-panel) .taste-inline-field {
-  scroll-margin-top: 135px;
-}
-
-/* Keep the overview compact in a dialog, regardless of the page behind it. */
-:is(.playground-owner-window, .personal-game-panel) matie-taste-overview {
+/* The overview and field editor are shared with Mate profile settings. */
+:is(.owner-settings, .personal-game-panel) matie-taste-overview {
   display: block;
   container: taste / inline-size;
 }
-:is(.playground-owner-window, .personal-game-panel) .taste-cabinets {
+:is(.owner-settings, .personal-game-panel) .taste-cabinets {
   .taste-public-summary {
     padding: 14px 16px;
     border-radius: 16px;
@@ -748,10 +751,6 @@ matie-personal-workspace > dialog[data-panel-loading]::backdrop {
   .taste-folder-icon::before { display: none; }
   .taste-cabinet h3 { font-size: 15px; }
   .taste-cabinet-meta { font-size: 13px; }
-  .taste-inline-field :is(textarea, input, select) {
-    margin-inline: 0;
-    width: 100%;
-  }
   .taste-cabinet p {
     position: absolute;
     width: 1px;

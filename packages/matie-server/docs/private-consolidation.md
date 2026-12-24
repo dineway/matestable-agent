@@ -60,7 +60,7 @@ from `taste/consolidation/personal` for hosts that need just the private task.
 All services require an authenticated owner and writable custody.
 
 Normal successful mutations can defer combined maintenance through the host's
-background adapter. A fresh scheduled client can call the existing protected
+background adapter. Opening the owner overview may resume pending work. Reading the maintenance status alone never starts a model call. A fresh scheduled client can call the existing protected
 `GET /maintenance/status` and `POST /maintenance/run`. One to four requested steps
 are shared across both tasks, not multiplied per task. Aggregate status includes
 individual `tasks` so private failure is not confused with a public projection
@@ -76,8 +76,12 @@ transcripts are not inputs. A single eligible note needs no model comparison.
 
 The selected model performs at most one call per private step, with a 25-second
 limit. There is no extra provider or fallback billing route. Completed receipts
-avoid repeated inference. Unchanged failed input and expired work need explicit
-retry. A changed input/model selection can be attempted with its new fingerprint.
+avoid repeated inference. A transient interruption can be retried once for the
+same input after a short delay. A new worker can reclaim an expired first lease.
+Invalid evidence and exhausted limits stay stopped. A changed input or model
+gets its own fingerprint. A successful check of the saved model resumes jobs
+blocked on its connection. Opening Taste with a restored key or paired device
+also resumes eligible work through the host's deferred executor.
 Leases, source checks and the owner's current revision fence concurrent, stale,
 cancelled and transferred work. Failures preserve original notes and valid prior
 connections. An interrupted remote request may already have used model allowance.
@@ -123,7 +127,7 @@ validation. A custom host can supply its existing model transport; it must not
 send raw profiles or conversation transcripts as comparison input.
 
 The host remains responsible for authenticated ownership, current evidence and
-version mapping, durable leases, explicit retry and an atomic final source check.
+version mapping, durable leases, bounded retries and an atomic final source check.
 The Matestable adapter uses its existing operation queue and CMS ownership. It
 records actual structured-preference versions, including clears, alongside its
 normal memory revisions. Private interpretations and source receipts remain

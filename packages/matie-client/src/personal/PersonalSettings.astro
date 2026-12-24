@@ -1,9 +1,9 @@
 ---
 import type { RunnerStatus } from "@matestable/matie-contracts/model-runner";
-import { personalities } from "@matestable/matie-contracts/personality";
+import { characterTabs, ownerSettings } from "@matestable/matie-contracts/official-playground";
+import CharacterFields from "./CharacterFields.astro";
 import type { MatieClient } from "../http.ts";
 import { jsonScript, errorMessage } from "@matestable/matie-client-sdk/browser/environment";
-import MatieMascot from "../avatar/MatieMascot.astro";
 import PersonalAvatarSettings from "./PersonalAvatarSettings.astro";
 import PersonalTaste from "./PersonalTaste.astro";
 import PersonalModelSettings from "./PersonalModelSettings.astro";
@@ -16,7 +16,7 @@ import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } f
 interface Props { state: PersonalWorkspaceState; mode: "character" | "connections"; client: MatieClient; environment: PersonalEnvironment; tab?: string }
 const { state, mode, client, environment } = Astro.props;
 const character = mode === "character";
-const tabs = character ? [["identity","Profile"],["avatar","Avatar"],["personality","Personality"],["writing","Writing"]]
+const tabs = character ? characterTabs(true)
  : [["model","Chat model"],["images","Images"],["access","Access"]];
 const tab = tabs.find(([id]) => id === Astro.props.tab)?.[0] ?? tabs[0][0];
 const settings = state.settings;
@@ -35,7 +35,7 @@ const canSave = state.writable || !character;
  <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.writable, draftScope: state.draftScope })} />
  <script type="application/json" data-settings set:html={jsonScript({ settings, runners })} />
  {mode === "connections" && <a class="settings-back-to-chat" hidden data-return-chat>← Back to chat</a>}
- <SettingsTitle icon={character ? "profile" : "network"} title={character ? "Character" : "Connections & models"} />
+ <SettingsTitle icon={character ? ownerSettings.character.icon : "network"} title={character ? ownerSettings.character.label : "Connections & models"} />
  <nav class="settings-tabs" aria-label={character ? "Character settings" : "Connection settings"}>
   {tabs.map(([id,label]) => identity && (id === "identity" || id === "avatar")
    ? <button type="button" data-task={id} aria-pressed={id === tab}>{label}</button>
@@ -45,20 +45,7 @@ const canSave = state.writable || !character;
  {character && tab !== "writing" && <>
   <form class="personal-form" data-settings-form data-task-content={identity ? "identity" : undefined} hidden={tab === "avatar"}>
    <fieldset disabled={!canSave}>
-    {identity ? <>
-     <div class="settings-identity">
-      <button type="button" class="settings-look" data-task="avatar" aria-label="Change avatar">
-       <span class="personal-avatar-preview"><MatieMascot image={settings.character.avatar} size={86} name={settings.character.name} decorative={false} /></span>
-      </button>
-      <label>Name<input name="character.name" value={settings.character.name} maxlength="60" required /></label>
-     </div>
-     <label>About Matie<textarea name="character.description" placeholder="A short introduction" rows="3" maxlength="1000">{settings.character.description ?? ""}</textarea></label>
-    </> : <>
-     <div class="personal-choices">{personalities.map(personality => <label><input type="radio" name="character.personality" value={personality.value} checked={settings.character.personality === personality.value} /><strong>{personality.label}</strong><span>{personality.description}</span></label>)}
-      <label><input type="radio" name="character.personality" value="custom" checked={settings.character.personality === "custom"} /><strong>Custom</strong><span>Describe how you want Matie to speak.</span></label>
-     </div>
-     <label data-personality-instructions hidden={settings.character.personality !== "custom"}>How Matie speaks<textarea name="character.instructions" rows="4" maxlength="4000">{settings.character.instructions}</textarea></label>
-    </>}
+    <CharacterFields personal profile={identity ? settings.character : undefined} personality={settings.character.personality} instructions={settings.character.instructions} />
    </fieldset>
    <div class="personal-actions settings-footer"><button data-save-settings disabled={!canSave}>Save changes</button><span role="status" data-settings-status></span></div>
   </form>

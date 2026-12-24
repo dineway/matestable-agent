@@ -1,5 +1,11 @@
 # Changelog
 
+## Client 0.4.13 with server 0.4.12 and contracts 0.4.5
+
+- Keep Taste organization in the background. Show one useful action when a model needs reconnecting or a note needs editing. Owners can expand Taste insights to see the source notes and dismiss a suggestion.
+- Share the settings menu, character fields, personality examples, Taste editor and data tools across the supported hosts. Saving a field finishes before the next view reads it.
+- Resume interrupted work within the existing attempt budget. Completed batches, owner edits and privacy settings are preserved. No database migration is required for this update.
+
 ## Client 0.4.11 with server 0.4.11 and contracts 0.4.4
 
 - Open Taste under Matie settings. Closing a private panel returns focus to the menu trigger. Existing Taste links still work.

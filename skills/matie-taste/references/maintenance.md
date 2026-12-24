@@ -7,12 +7,18 @@ Cloudflare Queue, Durable Object or cron binding is assumed. A background
 request can end before the whole input is processed; the next authenticated
 invocation resumes it. Original judgments and source revisions are retained.
 
-**Taste** shows separate private-organization and Public Taste progress, recovery errors and an explicit retry. Connections remain interpretations with exact current original references; they do not rewrite judgments or waive boundaries. Owners can dismiss an incorrect connection, and archive version 4 preserves that decision. Model
-failures preserve private notes and manual wording. Retry after connecting or
-repairing a model; do not switch billing routes. Changed/forgotten evidence
-withdraws its old projection immediately. Setup frameworks, tentative notes,
-private constraints, personal place history, Writing Voice and raw conversations
-are not projection inputs.
+Keep normal maintenance in the background. Confirm the requested save or edit
+without asking the owner to monitor the job. Interrupt only for a concrete
+action, such as reconnecting the selected model, starting a paired computer or
+shortening an oversized field. Link directly to that setting when possible.
+Temporary provider errors, malformed suggestions and internal job counts stay
+out of ordinary replies. Report diagnostics if the owner explicitly asks.
+
+The owner can expand **Taste insights** to inspect original notes or dismiss
+an interpretation. This preserves the notes and their boundaries. A changed or
+forgotten source withdraws its old projection. Setup frameworks, tentative
+notes, private constraints, personal place history, Writing Voice and raw
+conversations stay outside the public projection.
 
 ## Preferred scheduled client: the Site's own plugin
 
@@ -26,17 +32,16 @@ Verify a fresh unattended caller can use the installed plugin and read back
 saved progress before calling unattended maintenance ready. A browser session,
 a local fixture or a saved schedule does not prove that access.
 
-A suitable bounded task is: inspect maintenance status; if pending, invoke up
-to four steps and inspect the returned status. The one-to-four step budget is shared between both tasks, not multiplied. Inspect the aggregate status and its individual `tasks`; a private failure does not mean Public Taste failed. A pending result retains progress
-for the next run. A `needs-attention` result stops automatic retries and reports
-the model/configuration problem. Use `retry: true` after an explicit repair or
-owner retry, not on every scheduled occurrence. Do not fetch X timelines or
-copy the scheduled agent's conversation into Taste.
+Inspect each task in the returned status. Run at most four steps across pending
+tasks and leave further batches for a later invocation. A connection repair or
+a changed input can resume eligible work. Reserve `retry: true` for a verified
+repair or an explicit owner request. Keep the chosen model and billing route.
+Do not fetch X timelines or copy the scheduled agent's conversation into Taste.
 
 ## Other clients: restricted remote API
 
 The owner can create/revoke a maintenance key under **Connections & models →
-Background maintenance → Connect another maintenance client**. Each key permits
+Access → Maintenance → New maintenance key**. Each key permits
 only maintenance status and execution. It cannot read Taste, chat, archives,
 source text or model credentials, and cannot edit original judgments/settings or create
 more keys. Only the hash is stored; the original key is shown once in the owner

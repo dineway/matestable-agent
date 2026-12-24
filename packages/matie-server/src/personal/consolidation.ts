@@ -7,6 +7,7 @@ import type { PersonalDatabase, Statement } from "./database.ts";
 import { PersonalTasteStore, type PersonalTasteSnapshot } from "./taste-store.ts";
 import { PersonalSettingsStore } from "./settings.ts";
 import { personalRuntimeModel } from "./model-selection.ts";
+import { nextAttempt, pausedAttempt } from "./maintenance-recovery.ts";
 import { personalModelFailure, type ModelConnection, type PersonalTextModel } from "./model.ts";
 import { rankTasteRecall } from "../taste/recall.ts";
 export { consolidationAvailable } from "./consolidation-data.ts";
@@ -34,8 +35,7 @@ export class PersonalConsolidation {
  }
  async status(current?: PersonalTasteSnapshot): Promise<MaintenanceStatus> {
   const { snapshot, plan, key } = await this.input(current), row = await this.row(), matching = row.input_key === key;
-  const expired = matching && row.state === "running" && row.lease_until <= this.time();
-  const failed = matching && (row.state === "failed" || expired);
+  const failed = matching && pausedAttempt(row, this.time());
   return { task: "private-taste", state: !snapshot.writable ? "read-only" : !plan.pending ? "current" : failed ? "needs-attention"
    : row.state === "running" && row.lease_until > this.time() ? "running" : "pending", processed: plan.reviewed, total: plan.total,
    updatedAt: row.updated_at || null, error: failed ? { code: row.error_code ?? "TASTE_CONSOLIDATION_INTERRUPTED", message: row.error_message ?? "The earlier comparison stopped. Retry when ready; your original judgments are kept." } : null };
@@ -75,12 +75,13 @@ export class PersonalConsolidation {
   const input = await this.input(), row = await this.row(), now = this.time();
   if (!input.snapshot.writable) throw new ApiError(409, "TASTE_BACKUP_READ_ONLY", "Maintain Taste only in its current writable instance.");
   if (!input.plan.pending || row.state === "running" && row.lease_until > now
-   || row.input_key === input.key && ["failed", "running"].includes(row.state) && !retry) return false;
+   || row.input_key === input.key && pausedAttempt(row, now) && !retry) return false;
   const token = randomUUID(), at = new Date(now).toISOString();
   const claimed = await this.db.batch([
    { sql: "INSERT OR IGNORE INTO matie_personal_consolidation(id) SELECT 'private-taste' WHERE EXISTS(SELECT 1 FROM matie_personal_instance WHERE owner_id=? AND writable=1)", values: [this.ownerId] },
-   { sql: `UPDATE matie_personal_consolidation SET input_key=?,state='running',lease_token=?,lease_until=?,attempts=attempts+1,error_code=NULL,error_message=NULL,updated_at=?
-    WHERE id='private-taste' AND attempts=? AND NOT(state='running' AND lease_until>?) AND EXISTS(SELECT 1 FROM matie_personal_instance WHERE owner_id=? AND writable=1)`, values: [input.key, token, now + 40_000, at, row.attempts, now, this.ownerId] },
+   { sql: `UPDATE matie_personal_consolidation SET input_key=?,state='running',lease_token=?,lease_until=?,attempts=?,error_code=NULL,error_message=NULL,updated_at=?
+    WHERE id='private-taste' AND attempts=? AND input_key=? AND state=? AND updated_at=? AND NOT(state='running' AND lease_until>?) AND EXISTS(SELECT 1 FROM matie_personal_instance WHERE owner_id=? AND writable=1)`,
+    values: [input.key, token, now + 40_000, nextAttempt(row, row.input_key === input.key), at, row.attempts, row.input_key, row.state, row.updated_at, now, this.ownerId] },
   ]);
   if (!claimed[1].changes) return false;
   const signal = callerSignal ? AbortSignal.any([callerSignal, AbortSignal.timeout(25_000)]) : AbortSignal.timeout(25_000);

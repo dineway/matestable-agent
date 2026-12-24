@@ -30,9 +30,10 @@ catch (reason) { error = errorMessage(reason); }
 const tasteEnvironment: TasteEnvironment = { ...environment, writable: state.writable, draftScope: state.draftScope, mode: "personal", overviewHref: personalHref(environment, "taste"), legacyDraftPrefix: "personal-taste", showEvidence: true };
 ---
 <div class="personal-taste">
- {error ? <div class="personal-error" role="alert"><p>{error}</p><a href={Astro.url.pathname + Astro.url.search}>Try again</a> · <a href={tasteEnvironment.overviewHref}>Back to Taste</a></div> : overview && <TasteCabinets initial={overview} {document} environment={tasteEnvironment} recoveryHref={consolidation ? "#personal-taste-updates" : undefined} managedUpdates={consolidation}>
+ {error ? <div class="personal-error" role="alert"><p>{error}</p><a href={Astro.url.pathname + Astro.url.search}>Try again</a> · <a href={tasteEnvironment.overviewHref}>Back to Taste</a></div> : overview && <TasteCabinets initial={overview} {document} environment={tasteEnvironment} maintenance={overview.workspace?.status}>
+  {!document && (consolidation || overview.workspace) && <PersonalMaintenanceStatus slot="notice" {client} initial={overview.workspace?.status} writable={state.writable} connectionsHref={personalHref(environment, "connections")} publicHref={personalHref(environment, "taste", { cabinet: "public" })} />}
   <div slot="footer">
-   {consolidation && <><PersonalMaintenanceStatus {client} initial={overview.workspace?.status} writable={state.writable} connectionsHref={personalHref(environment, "connections")} refreshParent="taste-overview" anchor="personal-taste-updates" /><PersonalConsolidation {client} initial={overview.workspace?.connections ?? undefined} state={{ writable: state.writable, memories: overview.memories }} {environment} /></>}
+   {consolidation && <PersonalConsolidation {client} initial={overview.workspace?.connections ?? undefined} state={{ writable: state.writable, memories: overview.memories }} {environment} />}
    <PersonalX {client} initial={overview.workspace?.x} />
   </div>
   {cabinet === "public" && <PersonalMaintenanceStatus slot="document-header" {client} writable={state.writable} connectionsHref={personalHref(environment, "connections")} />}

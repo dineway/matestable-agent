@@ -2,21 +2,21 @@
 import type { z } from "zod";
 import type { consolidationViewSchema } from "@matestable/matie-contracts/taste-consolidation";
 import IdentityIcon from "../IdentityIcon.astro";
-interface Props { view?: z.infer<typeof consolidationViewSchema>; error?: string; writable: boolean;
+interface Props { view?: z.infer<typeof consolidationViewSchema>; writable: boolean;
+ /** @deprecated Background read failures are silent. */
+ error?: string;
  sources: Array<{ id: string; basis: string; href: string }>; overviewHref: string; offset?: number; region?: string }
-const { view, error, writable, sources, overviewHref, offset = 0, region = "taste-connections" } = Astro.props;
+const { view, writable, sources, overviewHref, offset = 0, region = "taste-connections" } = Astro.props;
 const notes = new Map(sources.map(source => [source.id, source]));
-const labels = { equivalent: "Similar notes", tension: "Worth checking", connection: "" };
+const labels = { equivalent: "Similar notes", tension: "Different situations", connection: "" };
 const pageHref = (offset: number) => { const url = new URL(overviewHref, "https://matie.invalid"); url.searchParams.set("connectionsOffset", String(offset)); return url.pathname + url.search; };
 ---
-<matie-region class="taste-patterns" data-matie-region={region} hidden={view && view.total < 2 && !error && !offset ? true : undefined}>
- <p class="personal-error matie-error" role="alert" data-region-error hidden={!error}>{error}</p>
- <section aria-label="Patterns in your notes">
-  <header class="taste-patterns-heading">
-   <div><h2>Patterns in your notes</h2><p>Only you can see these suggestions.</p></div>
-   <button type="button" class="taste-icon-action" aria-label="Refresh connections" title="Refresh connections" data-refresh-region><IdentityIcon name="regenerate" /></button>
-  </header>
-  {view && !view.connections.length && <p class="taste-no-patterns">{offset ? "No more suggestions on this page." : "No patterns to review right now."}</p>}
+<matie-region class="taste-patterns" data-matie-region={region} hidden={!view?.connections.length && !offset ? true : undefined}>
+ <p class="personal-error matie-error" role="alert" data-region-error hidden></p>
+ <details class="taste-insights" data-detail="taste-insights" open={offset > 0}>
+  <summary><IdentityIcon name="growth" />Taste insights<IdentityIcon name="chevronDown" /></summary>
+  <p class="taste-caption">Only you can see these suggestions. Open one to check the original notes.</p>
+  {offset > 0 && !view?.connections.length && <p class="taste-caption">No more suggestions on this page.</p>}
   {view?.connections.map(connection => <details class="taste-pattern" data-detail={`connection:${connection.id}`}>
    <summary>
     <span class="taste-pattern-preview">
@@ -42,10 +42,10 @@ const pageHref = (offset: number) => { const url = new URL(overviewHref, "https:
     </div>}
    </div>
   </details>)}
-  {(offset > 0 || view?.nextOffset != null) && <nav class="taste-pattern-pages" aria-label="More patterns">
-   {offset > 0 && <a href={overviewHref}>Newest connections</a>}
-   {view?.nextOffset != null && <a href={pageHref(view.nextOffset)}>Older connections</a>}
+  {(offset > 0 || view?.nextOffset != null) && <nav class="taste-pattern-pages" aria-label="More insights">
+   {offset > 0 && <a href={overviewHref}>Newest insights</a>}
+   {view?.nextOffset != null && <a href={pageHref(view.nextOffset)}>Older insights</a>}
   </nav>}
- </section>
+ </details>
 </matie-region>
 <script>import "../browser/region-controller.ts";</script>

@@ -1,60 +1,31 @@
 ---
-import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
+import { tasteIntervention, type MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
 import IdentityIcon from "../IdentityIcon.astro";
-interface Props { status?: MaintenanceStatus; error?: string; writable: boolean; connectionsHref?: string; refreshParent?: string; anchor?: string; region?: string }
-const { status, error, writable, connectionsHref, refreshParent, anchor, region = "taste-maintenance" } = Astro.props;
-const tasks = status?.tasks ?? [];
-const state = tasks.some(task => task.state === "running") ? "running" : status?.state;
-const retry = state === "needs-attention";
-const canRun = writable && (retry || state === "pending");
-const needsModel = retry && connectionsHref && (status?.error?.code === "MATIE_MODEL_KEY_REQUIRED"
- || tasks.some(task => task.error?.code === "MATIE_MODEL_KEY_REQUIRED"));
-const affected = tasks.filter(task => task.state !== "current");
-const focus = affected.length === 1 ? affected[0] : undefined;
-const label = (task: string) => task === "private-taste" ? "Private patterns" : "Public Taste";
-const topic = focus ? label(focus.task) : tasks.length ? "Taste" : label(status?.task ?? "");
-const titles = {
- "read-only": "Read-only Taste",
- current: "Taste is up to date",
- "needs-attention": needsModel ? "Model connection needs attention" : focus?.task === "private-taste" ? "Private update paused" : `${topic} needs attention`,
- running: `Updating ${topic}`,
- pending: "New notes to process",
+interface Props {
+ status?: MaintenanceStatus;
+ writable: boolean;
+ connectionsHref?: string;
+ publicHref?: string;
+ anchor?: string; region?: string;
+ /** @deprecated Diagnostic text and refresh controls stay out of owner settings. */
+ error?: string; refreshParent?: string;
+}
+const { status, writable, connectionsHref, publicHref } = Astro.props;
+const tasks = status?.tasks ?? (status ? [status] : []);
+const action = writable && status?.state !== "read-only" && tasks
+ .filter(task => task.state === "needs-attention")
+ .map(task => tasteIntervention(task.error?.code))
+ .find(issue => issue && (connectionsHref || issue === "note" || issue === "public-text"));
+const messages = {
+ connection: "Connect a working model to update Taste. Your notes are saved.",
+ device: "Start your local Matie connection to update Taste. Your notes are saved.",
+ "public-text": "Shorten your Public Taste text so Matie can update it.",
+ note: "One note is too long to compare. Shorten it or split it into smaller notes.",
 };
-const icons = { "read-only": "lock", current: "check", "needs-attention": "question", running: "regenerate", pending: "history" } as const;
-// The same note can feed both tasks, so never add their counts in the summary.
-const progress = tasks.length ? focus : status;
-const states = { "read-only": "Read-only", current: "Up to date", "needs-attention": "Paused", running: "Updating", pending: "Waiting" };
+const href = action === "public-text" ? publicHref : action === "note" ? undefined : connectionsHref;
 ---
-<matie-region class="taste-maintenance" id={anchor} data-matie-region={region} data-refresh-parent={refreshParent} data-poll={state === "running" ? 2000 : undefined}>
- <p class="personal-error matie-error" role="alert" data-region-error hidden={!error}>{error}</p>
- <section class="taste-update-status" data-state={state} aria-label="Automatic Taste updates">
-  <details data-detail="taste-update-status">
-   <summary>
-    <IdentityIcon name={state ? icons[state] : "question"} />
-    <span role="status">
-     <strong>{state ? titles[state] : "Update status unavailable"}</strong>
-     {needsModel ? <small>Connect a model to resume updates.</small>
-      : progress && progress.total > 0 && (state === "running" || retry || state === "pending") &&
-       <small>{progress.processed} of {progress.total} {progress.total === 1 ? "note" : "notes"} processed</small>}
-    </span>
-    <IdentityIcon name="chevronDown" />
-   </summary>
-   <div class="taste-update-details">
-    {tasks.map(task => <div>
-     <div class="taste-task-status"><strong>{label(task.task)}</strong><span>{states[task.state]}{task.state !== "current" && task.state !== "read-only" && task.total > 0 && ` · ${task.processed}/${task.total}`}</span></div>
-     {task.error?.message && <p>{task.error.message}</p>}
-    </div>)}
-    {!tasks.length && status && <p>{status.error?.message || (state === "read-only" ? "Updates run where you keep your editable Taste." : "Matie updates your summary from confirmed notes. Your private boundaries stay private.")}</p>}
-    <div class="taste-update-links">
-     <button type="button" data-refresh-region><IdentityIcon name="regenerate" />Check progress</button>
-     {needsModel && canRun && <button type="button" data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry })}>Retry update</button>}
-     {!needsModel && status?.error && connectionsHref && <a href={connectionsHref}>Connections &amp; models</a>}
-    </div>
-   </div>
-  </details>
-  {needsModel ? <a class="button" href={connectionsHref}>Connections &amp; models</a>
-   : canRun && <button class="button" type="button" data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry })}>{retry ? "Retry update" : "Update now"}</button>}
-  {!status && <button class="button button--light" type="button" data-refresh-region>Try again</button>}
- </section>
-</matie-region>
-<script>import "../browser/region-controller.ts";</script>
+{action && <aside class="taste-action" role="status" id={Astro.props.anchor} data-matie-region={Astro.props.region}>
+ <IdentityIcon name="question" />
+ <p>{messages[action]}</p>
+ {href && <a href={href}>{action === "public-text" ? "Edit Public Taste" : "Connections & models"}<IdentityIcon name="arrow" /></a>}
+</aside>}

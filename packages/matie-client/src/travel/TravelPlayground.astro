@@ -23,7 +23,6 @@ import Takeaway from "./takeaway/Takeaway.astro";
 interface Props { state: TravelState; image?: MatieAvatar | null; nearbyTrips?: TravelTrip[]; environment: TravelEnvironment; client: Pick<MatieClient, "request">; publicState?: (query: string) => Promise<TravelState> }
 const { state, image, nearbyTrips, environment, client, publicState } = Astro.props;
 const ownerChat = state.owner && environment.ownerPanels && environment.chatHref ? new URL(environment.chatHref, Astro.url) : undefined;
-const ownerUrl = (path: string) => new URL(path, ownerChat).href;
 const view = readPlaygroundLocation(Astro.url, state.owner);
 const panel = view.panel === "takeaway" ? null : view.panel === "prepare" && state.activeTrip ? "status" : view.panel ?? (state.owner && !state.activeTrip && !state.unavailableReason ? "prepare" : null);
 const status = state.status === "at-home" ? "At home" : state.status === "returning" ? "On the way home" : "Out exploring";
@@ -38,12 +37,7 @@ const remaining = state.owner && state.activeTrip ? Date.parse(state.activeTrip.
  <script type="application/json" data-matie-config set:html={jsonScript({ ...environment, writable: state.owner })} />
  {state.owner && <div class="travel-wallet" title={`Travel coins. Daily supplies: ${state.dailySupplies?.amount ?? 20} coins, once per UTC day. No missed-day accumulation.`}><TravelIcon name="coin" size={24} /><span data-wallet-coins>{state.coins ?? "—"}</span><span class="sr-only"> travel coins</span></div>}
  <nav class="travel-utilities" aria-label="Travel controls"><a class="travel-icon-button" title="Trips status" aria-label="Trips status" href={travelHref(environment, "status")}><TravelIcon name="status" size={28} /></a><a class="travel-icon-button" title="View rewards" aria-label="View rewards" href={travelHref(environment, "rewards")}><TravelIcon name="rewards" size={28} /></a><slot name="utilities" />
-  {ownerChat && <SettingsMenu>
-   <a data-owner-panel="character" href={ownerUrl("/profile/matie/settings/?section=name")}><IdentityIcon name="profile" />Character</a>
-   <a data-owner-panel="taste" href={ownerUrl("/profile/matie/memory/")} aria-haspopup="dialog"><IdentityIcon name="guide" />Taste</a>
-   <a data-owner-panel="world" href={ownerUrl("/profile/matie/settings/?section=playground")}><IdentityIcon name="recommendation" />World settings</a>
-   <a data-owner-panel="data" href={ownerUrl("/profile/matie/data/")}><IdentityIcon name="download" />Data &amp; portability</a>
-  </SettingsMenu>}
+  {ownerChat && <SettingsMenu {ownerChat} />}
  </nav>
  {returned && <div class="travel-return" data-returned={returned.id} data-highlight={lastFind ? findHref(environment, lastFind) : undefined} hidden>
   <a class="travel-return__open" data-unpack href={travelHref(environment,"status")}>

@@ -1,4 +1,5 @@
 import { browserEnvironment, errorMessage, readRegion } from "../browser/environment.js";
+import { flushTasteFields } from "../taste/environment.js";
 import { loadingPanel } from "../browser/panel-loading.js";
 import "./game-panel-controller.js";
 
@@ -78,6 +79,8 @@ export function installWorkspacePanels(workspace: HTMLElement, signal: AbortSign
   const finish = template || current ? undefined : loadingPanel(workspace, link?.textContent?.trim() || kind, request);
   current?.setAttribute("aria-busy", "true");
   try {
+   if (active && !await flushTasteFields(active)) return;
+   if (request.signal.aborted) return;
    const [source] = await Promise.all([
     template ? document.importNode(template.content, true) : readRegion(workspace, url.href, request.signal),
     controllers[kind](url.searchParams.get("tab")),

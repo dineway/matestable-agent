@@ -1,0 +1,39 @@
+---
+import { personalities } from "@matestable/matie-contracts/personality";
+import type { MatieAvatar } from "@matestable/matie-contracts/avatar";
+import MatieMascot from "../avatar/MatieMascot.astro";
+interface Props {
+ personal?: boolean;
+ profile?: { name: string; description?: string | null; avatar?: MatieAvatar | null };
+ personality?: string;
+ instructions?: string;
+}
+const { personal = false, profile, personality, instructions } = Astro.props;
+const field = (name: string) => personal ? "character." + name : name;
+const choices = [...personalities, { value: "custom", label: "Custom", description: "Describe your own style.", example: "" }];
+---
+{profile ? <>
+ <div class="settings-identity">
+  {personal ? <button type="button" class="settings-look" data-task="avatar" aria-label="Change avatar">
+   <span class="personal-avatar-preview"><MatieMascot image={profile.avatar} size={86} name={profile.name} decorative={false} /></span>
+  </button> : <a class="settings-look" href="/profile/matie/settings/?section=avatar" aria-label="Manage your Matie">
+   <span class="personal-avatar-preview"><MatieMascot image={profile.avatar} size={86} name={profile.name} decorative={false} /></span>
+  </a>}
+  <label>Name<input name={field("name")} value={profile.name} maxlength="60" required /></label>
+ </div>
+ <label>{personal ? "About Matie" : "Public introduction"}
+  <textarea name={field("description")} rows="3" maxlength={personal ? 1000 : 600} placeholder="A short introduction" aria-describedby={personal ? undefined : "matie-introduction-hint"}>{profile.description ?? ""}</textarea>
+ </label>
+ {!personal && <small id="matie-introduction-hint">Visible on your profile. Your Taste and instructions stay private.</small>}
+</> : <>
+ <div class="character-choices" role="group" aria-label="Personality presets">
+  {choices.map(choice => <label>
+   <input type="radio" name={field("personality")} value={choice.value} checked={personality === choice.value} aria-label={choice.label} />
+   <strong>{choice.label}</strong><span>{choice.description}</span>
+   {choice.example && <q>{choice.example}</q>}
+  </label>)}
+ </div>
+ <label class="character-instructions">How Matie should talk
+  <textarea name={field("instructions")} rows="4" maxlength="4000" placeholder="Ask short questions. Keep replies warm and specific.">{instructions}</textarea>
+ </label>
+</>}

@@ -83,6 +83,11 @@ Use the `saved` event to acknowledge persistence and `done` to identify a comple
 
 Import the documented subpath you need. The package does not provide a root barrel that loads every domain. Use `z.infer` with exported schemas or the exported TypeScript types. Where input defaults differ from stored output, distinguish Zod input and output types.
 
+The `official-playground` entry point exposes the shared owner menu and
+character tabs. Use `tasteIntervention(code)` from `maintenance` only for a
+blocked task on a writable copy. It returns an action for an owner-fixable
+problem. An unknown error or a routine job has no owner action.
+
 ## Versioning and interoperability
 
 Package versions, HTTP API versions, storage migrations and archive formats are separate. HTTP clients advertise `Matie-API-Version: 1`; query the server's capabilities before using an optional operation. A package version does not imply that every host has enabled every capability.

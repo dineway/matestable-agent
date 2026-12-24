@@ -2,10 +2,8 @@
 import TasteMaintenanceStatus from "../taste/TasteMaintenanceStatus.astro";
 import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
 import type { MatieClient } from "../http.ts";
-import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
-interface Props { initial?: MaintenanceStatus; client: MatieClient; writable: boolean; connectionsHref: string; refreshParent?: string; anchor?: string }
-const { client, writable, connectionsHref, refreshParent, anchor } = Astro.props;
-let status: MaintenanceStatus | undefined, error: string | undefined;
-try { status = Astro.props.initial ?? await client.request<MaintenanceStatus>("maintenance/status"); } catch (reason) { error = errorMessage(reason); }
+interface Props { initial?: MaintenanceStatus; client: MatieClient; writable: boolean; connectionsHref: string; publicHref?: string; anchor?: string; refreshParent?: string }
+const { initial, client, writable, connectionsHref, publicHref } = Astro.props;
+const status = initial ?? (writable ? await client.request<MaintenanceStatus>("maintenance/status").catch(() => undefined) : undefined);
 ---
-<TasteMaintenanceStatus {status} {error} {writable} {connectionsHref} {refreshParent} {anchor} region="personal-maintenance" />
+<TasteMaintenanceStatus anchor={Astro.props.anchor} {status} {writable} {connectionsHref} {publicHref} />

@@ -5,16 +5,14 @@ import type { consolidationViewSchema } from "@matestable/matie-contracts/taste-
 import type { TasteOverview } from "@matestable/matie-contracts/taste-ui";
 import { categoryCabinet } from "@matestable/matie-contracts/taste-cabinets";
 import type { MatieClient } from "../http.ts";
-import { errorMessage } from "../browser/environment.ts";
 import { personalHref, type PersonalEnvironment } from "./native-environment.ts";
 interface Props { initial?: z.infer<typeof consolidationViewSchema>; client: MatieClient; state: { writable: boolean; memories: TasteOverview["memories"] }; environment: PersonalEnvironment }
 const { client, state: { memories, writable }, environment } = Astro.props;
-let view: z.infer<typeof consolidationViewSchema> | undefined, error = "";
 const rawOffset = Astro.url.searchParams.get("connectionsOffset"), offset = rawOffset && /^\d+$/.test(rawOffset) ? rawOffset : "0";
-try { view = Astro.props.initial ?? await client.request<z.infer<typeof consolidationViewSchema>>(`taste/connections?offset=${offset}`); } catch (reason) { error = errorMessage(reason); }
+const view = Astro.props.initial ?? await client.request<z.infer<typeof consolidationViewSchema>>(`taste/connections?offset=${offset}`).catch(() => undefined);
 const sourceHref = (id: string) => {
  const memory = memories.find(memory => memory.id === id);
  return personalHref(environment, "taste", memory ? { cabinet: memory.cabinet_id ?? categoryCabinet[memory.category] ?? "flavour" } : {});
 };
 ---
-<TasteConnections {view} {error} {writable} sources={memories.map(memory => ({ id: memory.id, basis: memory.basis, href: sourceHref(memory.id) }))} overviewHref={personalHref(environment, "taste")} offset={Number(offset)} region="personal-consolidation" />
+<TasteConnections {view} {writable} sources={memories.map(memory => ({ id: memory.id, basis: memory.basis, href: sourceHref(memory.id) }))} overviewHref={personalHref(environment, "taste")} offset={Number(offset)} region="personal-consolidation" />

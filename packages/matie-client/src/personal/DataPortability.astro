@@ -1,4 +1,5 @@
 ---
+import { ownerSettings } from "@matestable/matie-contracts/official-playground";
 import SettingsTitle from "./SettingsTitle.astro";
 type Transfer = { id: string; direction: string; state: string; origin: string; destination: string; digest: string; retention: string };
 interface Props { writable: boolean; hasMemory: boolean; transfers: Transfer[]; error?: string; hosted?: boolean }
@@ -10,7 +11,7 @@ const showMove = !error && (writable || outbound.length > 0);
 const tab = restored && showRestore ? "restore" : outbound.length && showMove ? "move" : "export";
 ---
 <matie-personal-data class="personal-panel settings-sheet" data-tasks data-matie-region="personal-data">
- <SettingsTitle title="Data & portability" icon="download" />
+ <SettingsTitle title={ownerSettings.data.label} icon={ownerSettings.data.icon} />
  {(showRestore || showMove) && <nav class="settings-tabs" aria-label="Manage data">
   <button type="button" data-task="export" aria-pressed={tab === "export"}>Export</button>
   {showRestore && <button type="button" data-task="restore" aria-pressed={tab === "restore"}>Restore</button>}

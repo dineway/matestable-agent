@@ -1,20 +1,17 @@
 import type { TasteDocument, TasteField } from "@matestable/matie-contracts/taste-ui";
 import { browserClient, refreshRegion, showError } from "@matestable/matie-client-sdk/browser/environment";
+import { flushTasteFields } from "./environment.js";
+import { watchTasteUpdates } from "./watch-updates.js";
 import type { MatieTasteField } from "./field-controller.js";
 
 export class MatieTasteDocument extends HTMLElement {
  private lifecycle?: AbortController;
- private polling?: ReturnType<typeof setInterval>;
  private busy = false;
  private removing?: TasteField;
 
  private fields() { return Array.from(this.querySelectorAll<MatieTasteField>("matie-taste-field")); }
  private error() { return this.querySelector<HTMLElement>("[data-document-error]")!; }
  private dialog() { return this.querySelector<HTMLDialogElement>("[data-remove-dialog]")!; }
- private async flush() {
-  const saved = await Promise.all(this.fields().map(field => field.flush()));
-  if (saved.some(value => !value)) throw new Error("Resolve the unsaved fields above before continuing. Your edits are still here.");
- }
 
  connectedCallback() {
   this.lifecycle?.abort(); this.lifecycle = new AbortController(); const { signal } = this.lifecycle;
@@ -23,7 +20,9 @@ export class MatieTasteDocument extends HTMLElement {
    if (!(event.target instanceof HTMLFormElement) || !event.target.matches("[data-add-field]")) return;
    event.preventDefault(); const label = new FormData(event.target).get("label");
    void this.run(async () => {
-    await this.flush(); await browserClient(this).request("taste/field/add", { cabinet: this.dataset.cabinet, label }); await refreshRegion(this);
+    if (!await flushTasteFields(this)) return;
+    await browserClient(this).request("taste/field/add", { cabinet: this.dataset.cabinet, label });
+    await refreshRegion(this);
    });
   }, { signal });
   this.addEventListener("matie:document-saved", event => {
@@ -36,12 +35,16 @@ export class MatieTasteDocument extends HTMLElement {
    this.querySelector<HTMLElement>("[data-remove-error]")!.hidden = true;
    this.dialog().showModal();
   }, { signal });
-  this.addEventListener("matie:refresh-document", () => { void this.run(async () => { await this.flush(); await refreshRegion(this); }); }, { signal });
+  this.addEventListener("matie:refresh-document", () => { void this.run(async () => { if (await flushTasteFields(this)) await refreshRegion(this); }); }, { signal });
   window.addEventListener("matie:taste-saved", () => { void this.reload(); }, { signal });
-  if (this.dataset.pending) this.polling = setInterval(() => { if (!document.hidden) void this.reload(); }, 3000);
+  watchTasteUpdates(this, signal, () => !this.busy && this.canRefresh());
  }
 
- disconnectedCallback() { this.lifecycle?.abort(); clearInterval(this.polling); }
+ disconnectedCallback() { this.lifecycle?.abort(); }
+
+ private canRefresh() {
+  return !this.fields().some(field => field.dirty) && !this.querySelector("[data-add-field]:not([hidden]), dialog[open]") && !this.contains(document.activeElement);
+ }
 
  private async run(operation: () => Promise<void>, errorTarget = this.error()) {
   if (this.busy) return;
@@ -55,12 +58,21 @@ export class MatieTasteDocument extends HTMLElement {
    const next = await browserClient(this).getDocument(this.dataset.cabinet!);
    if (!this.isConnected) return;
    for (const field of this.fields()) field.reconcile(next.fields.find(item => item.id === field.field.id));
-   const form = this.querySelector<HTMLFormElement>("[data-add-field]");
-   if (!this.fields().some(field => field.dirty) && (!form || form.hidden) && !this.dialog().open && !this.contains(document.activeElement)) await refreshRegion(this);
+   if (this.canRefresh()) await refreshRegion(this, () => this.canRefresh());
   });
  }
 
  private async handleClick(event: MouseEvent) {
+  const link = event.target instanceof Element && event.target.closest<HTMLAnchorElement>(".taste-field-shortcuts a");
+  if (link) {
+   const field = this.querySelector<HTMLElement>("#" + CSS.escape(link.hash.slice(1)));
+   if (!field) return;
+   event.preventDefault();
+   this.querySelector<HTMLDetailsElement>(".taste-field-index")!.open = false;
+   field.scrollIntoView({ block: "start" });
+   field.querySelector<HTMLElement>("[data-field-input], [data-tag-input]")?.focus({ preventScroll: true });
+   return;
+  }
   const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button") : null;
   if (!button || button.disabled) return;
   const form = this.querySelector<HTMLFormElement>("[data-add-field]");
@@ -70,15 +82,12 @@ export class MatieTasteDocument extends HTMLElement {
   if (button.hasAttribute("data-confirm-remove") && this.removing) {
    const target = this.fields().find(field => field.field.id === this.removing!.id);
    await this.run(async () => {
-    await this.flush();
+    if (!await flushTasteFields(this)) { this.dialog().close(); this.removing = undefined; return; }
     const field = target?.field ?? this.removing!;
     await browserClient(this).request("taste/field/remove", { cabinet: this.dataset.cabinet, field: field.id, version: field.version });
     this.dialog().close(); target?.reconcile(undefined); await refreshRegion(this);
    }, this.querySelector<HTMLElement>("[data-remove-error]")!);
   }
-  if (button.hasAttribute("data-retry-taste")) await this.run(async () => {
-   await this.flush(); await browserClient(this).request("taste", { retry: true }); await refreshRegion(this);
-  });
  }
 }
 

@@ -159,8 +159,6 @@ class MatiePersonalSettings extends HTMLElement {
    group.hidden = !visible;
    for (const control of group.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input,select")) control.disabled = !visible;
   }
-  const instructions = this.form!.querySelector<HTMLElement>("[data-personality-instructions]");
-  if (instructions) instructions.hidden = settings.character.personality !== "custom";
   const validRunner = settings.model.mode !== "codex" || this.runners?.connections.some(connection => !connection.revoked && connection.id === settings.model.runnerId && connection.models.some(model => model.id === settings.model.model));
   this.querySelector<HTMLButtonElement>("[data-save-settings]")!.disabled = this.busy || this.avatarBusy || !this.canSave || this.dataset.mode === "connections" && !validRunner;
  }

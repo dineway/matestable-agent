@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import { PersonalModelRunner } from "@matestable/matie-server-sdk/model/runner";
 import { PersonalSettingsStore } from "@matestable/matie-server-sdk/settings";
+import { PersonalTasteMaintenance } from "@matestable/matie-server-sdk/maintenance";
 import { PersonalMaintenanceKeys } from "@matestable/matie-server-sdk/maintenance/keys";
 import { personalRequest } from "@matestable/matie-server-sdk/http";
 import { personalMatieFixture } from "./helpers/personal-matie.ts";
@@ -28,6 +29,33 @@ async function fixture() {
  };
  return { ...f, owner, pair, id, session, profile, pulse, settings, model: saved.model, controller, begin, queued, advance: (ms: number) => now += ms };
 }
+
+test("a paired computer returning online resumes blocked Taste work without a manual retry", async () => {
+ const f = await fixture();
+ const work: Promise<unknown>[] = [];
+ try {
+  const text = "I like citrus in fish dishes.";
+  await f.store.remember({ reference: "note:runner", kind: "owner", direct: true, title: "Food note", text }, [{ text, category: "Food & flavour", basis: "statement" }]);
+  await f.owner.pulse(f.pair.token, { ...f.pulse, available: false });
+  const worker = new PersonalTasteMaintenance(f.db, "site-owner");
+  const status = await worker.run({ background: "save", steps: 4 });
+  assert.equal(status.error?.code, "MATIE_RUNNER_OFFLINE");
+  const overview = async () => (await personalRequest(new Request("https://source.example/api/personal/taste?scope=playground"), {
+   db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false, defer: job => work.push(job),
+  })).json();
+  await overview(); assert.equal(work.length, 0);
+  await f.owner.pulse(f.pair.token, f.pulse);
+  assert.equal((await overview()).workspace.status.state, "pending");
+  await f.queued();
+  const { job } = await f.owner.claim(f.pair.token, { session: f.session, claim: randomUUID() });
+  assert.ok(job);
+  await f.owner.publish(f.pair.token, { session: f.session, id: job.id, lease: job.lease, sequence: 1, state: "completed", text: '{"entries":[]}' });
+  await Promise.all(work);
+  assert.equal((await overview()).workspace.status.state, "current");
+  assert.equal(work.length, 1);
+  assert.equal((await f.store.read()).memories.length, 1);
+ } finally { f.controller.abort(); f.sqlite.close(); }
+});
 
 test("structured model requests preserve the local runner wire contract and output instructions", async () => {
  const f = await fixture(); let output: Promise<string> | undefined;
