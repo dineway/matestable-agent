@@ -1,5 +1,14 @@
 # Changelog
 
+## Client 0.4.11 with server 0.4.11 and contracts 0.4.4
+
+- Open Taste under Matie settings. Closing a private panel returns focus to the menu trigger. Existing Taste links still work.
+- Keep early settings clicks in the Playground while its scripts load. Closing the menu cancels a pending selection.
+- Keep a steady window while switching settings. Scroll long content inside the panel. Each private suggestion shows its actual pattern and links back to its source notes.
+- Fit the pendant between the nameplate and name when the owner controls wrap.
+- Align the four Rewards scenes above filters and empty states. Use smaller Collection thumbnails and keep the full-size detail view.
+- This client works with server 0.4.11 and contracts 0.4.4. No data migration is needed.
+
 ## Server 0.4.11 with client 0.4.8 and contracts 0.4.4
 
 - Start new conversations and follow-ups with fewer database round trips. Keep the same model, reasoning defaults, Taste checks and history limits.

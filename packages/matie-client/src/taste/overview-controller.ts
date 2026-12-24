@@ -11,6 +11,13 @@ export class MatieTasteOverview extends HTMLElement {
   const add = this.querySelector<HTMLButtonElement>("[data-add-cabinet]")!;
   const showForm = (show: boolean) => { form.hidden = !show; add.hidden = show; if (show) form.querySelector("input")?.focus(); };
   this.addEventListener("click", event => {
+   if (event.target instanceof Element && event.target.closest(".taste-review-update")) {
+    const details = this.querySelector<HTMLDetailsElement>(".taste-update-status details");
+    if (details) {
+     details.open = true;
+     details.querySelector("summary")?.focus({ preventScroll: true });
+    }
+   }
    const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>("button") : null;
    if (!button || button.disabled) return;
    if (button.hasAttribute("data-add-cabinet")) showForm(true);

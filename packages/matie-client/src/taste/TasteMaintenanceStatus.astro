@@ -1,30 +1,60 @@
 ---
 import type { MaintenanceStatus } from "@matestable/matie-contracts/maintenance";
+import IdentityIcon from "../IdentityIcon.astro";
 interface Props { status?: MaintenanceStatus; error?: string; writable: boolean; connectionsHref?: string; refreshParent?: string; anchor?: string; region?: string }
 const { status, error, writable, connectionsHref, refreshParent, anchor, region = "taste-maintenance" } = Astro.props;
+const tasks = status?.tasks ?? [];
+const state = tasks.some(task => task.state === "running") ? "running" : status?.state;
+const retry = state === "needs-attention";
+const canRun = writable && (retry || state === "pending");
+const needsModel = retry && connectionsHref && (status?.error?.code === "MATIE_MODEL_KEY_REQUIRED"
+ || tasks.some(task => task.error?.code === "MATIE_MODEL_KEY_REQUIRED"));
+const affected = tasks.filter(task => task.state !== "current");
+const focus = affected.length === 1 ? affected[0] : undefined;
+const label = (task: string) => task === "private-taste" ? "Private patterns" : "Public Taste";
+const topic = focus ? label(focus.task) : tasks.length ? "Taste" : label(status?.task ?? "");
+const titles = {
+ "read-only": "Read-only Taste",
+ current: "Taste is up to date",
+ "needs-attention": needsModel ? "Model connection needs attention" : focus?.task === "private-taste" ? "Private update paused" : `${topic} needs attention`,
+ running: `Updating ${topic}`,
+ pending: "New notes to process",
+};
+const icons = { "read-only": "lock", current: "check", "needs-attention": "question", running: "regenerate", pending: "history" } as const;
+// The same note can feed both tasks, so never add their counts in the summary.
+const progress = tasks.length ? focus : status;
+const states = { "read-only": "Read-only", current: "Up to date", "needs-attention": "Paused", running: "Updating", pending: "Waiting" };
 ---
-<matie-region id={anchor} data-matie-region={region} data-refresh-parent={refreshParent} data-poll={status?.state === "running" || status?.tasks?.some(task => task.state === "running") ? 2000 : undefined}>
+<matie-region class="taste-maintenance" id={anchor} data-matie-region={region} data-refresh-parent={refreshParent} data-poll={state === "running" ? 2000 : undefined}>
  <p class="personal-error matie-error" role="alert" data-region-error hidden={!error}>{error}</p>
- <section class="personal-notice taste-maintenance-notice" aria-label="Automatic Taste updates">
-  <strong>{status?.state === "current" ? status.tasks ? "Taste updates are current" : "Public Taste is up to date" : status?.state === "needs-attention" ? "Automatic update needs attention" : "Automatic Taste updates"}</strong>
-  <p>{status?.tasks ? "Private connections and Public Taste update separately. Your original judgments and manual wording stay here." : status?.state === "current" ? "Confirmed culinary judgments have been consolidated. Your private boundaries stay out." : "Saved judgments update your culinary summary. Your original notes and manual wording stay in this Site."}</p>
-  {status?.tasks ? <ul>{status.tasks.map(task => <li><strong>{task.task === "private-taste" ? "Private connections" : "Public Taste"}</strong>: {task.state === "read-only" ? "Read-only copy" : task.state === "current" ? "Current" : `${task.processed} of ${task.total} judgments processed${task.state === "running" ? " · Updating…" : ""}`}{task.error && <p role="status">{task.error.message}</p>}</li>)}</ul> : <>
-   {status && status.state !== "current" && <p role="status">{status.state === "read-only" ? "Maintenance runs in your current Taste instance." : `${status.processed} of ${status.total} judgments processed${status.state === "running" ? " · Updating…" : ""}`}</p>}
-   {status?.error && <p role="status">{status.error.message}</p>}
-  </>}
-  <div class="personal-actions taste-memory-actions">
-   {writable && status && status.state !== "current" && <button type="button" disabled={status.state === "running"} data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry: status.state === "needs-attention" })}>{status.state === "needs-attention" ? "Retry update" : "Update now"}</button>}
-   <button type="button" class="personal-secondary" data-refresh-region>Check progress</button>
-   {status?.error && connectionsHref && <a href={connectionsHref}>Connections & models</a>}
-  </div>
+ <section class="taste-update-status" data-state={state} aria-label="Automatic Taste updates">
+  <details data-detail="taste-update-status">
+   <summary>
+    <IdentityIcon name={state ? icons[state] : "question"} />
+    <span role="status">
+     <strong>{state ? titles[state] : "Update status unavailable"}</strong>
+     {needsModel ? <small>Connect a model to resume updates.</small>
+      : progress && progress.total > 0 && (state === "running" || retry || state === "pending") &&
+       <small>{progress.processed} of {progress.total} {progress.total === 1 ? "note" : "notes"} processed</small>}
+    </span>
+    <IdentityIcon name="chevronDown" />
+   </summary>
+   <div class="taste-update-details">
+    {tasks.map(task => <div>
+     <div class="taste-task-status"><strong>{label(task.task)}</strong><span>{states[task.state]}{task.state !== "current" && task.state !== "read-only" && task.total > 0 && ` · ${task.processed}/${task.total}`}</span></div>
+     {task.error?.message && <p>{task.error.message}</p>}
+    </div>)}
+    {!tasks.length && status && <p>{status.error?.message || (state === "read-only" ? "Updates run where you keep your editable Taste." : "Matie updates your summary from confirmed notes. Your private boundaries stay private.")}</p>}
+    <div class="taste-update-links">
+     <button type="button" data-refresh-region><IdentityIcon name="regenerate" />Check progress</button>
+     {needsModel && canRun && <button type="button" data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry })}>Retry update</button>}
+     {!needsModel && status?.error && connectionsHref && <a href={connectionsHref}>Connections &amp; models</a>}
+    </div>
+   </div>
+  </details>
+  {needsModel ? <a class="button" href={connectionsHref}>Connections &amp; models</a>
+   : canRun && <button class="button" type="button" data-region-action="maintenance/run" data-payload={JSON.stringify({ steps: 4, retry })}>{retry ? "Retry update" : "Update now"}</button>}
+  {!status && <button class="button button--light" type="button" data-refresh-region>Try again</button>}
  </section>
 </matie-region>
 <script>import "../browser/region-controller.ts";</script>
-
-<style>
- matie-region { display: block; margin-block: 1.5rem; }
- [hidden] { display:none !important; }
- .taste-maintenance-notice { border:1px solid var(--line); border-radius:16px; background:var(--mint,var(--surface-mint)); padding:20px; }
- .taste-maintenance-notice p { margin:8px 0 0; }
- .taste-memory-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:12px; }
-</style>

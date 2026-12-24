@@ -14,11 +14,12 @@
  --travel-landscape:url(/images/matie/travel/treasure-glen.webp);
  --category-ink:var(--travel-leaf); --category-tint:var(--travel-mint);
 }
-.travel-rewards [data-reward-view] > .travel-scene { height:clamp(164px,24dvh,240px); margin-bottom:10px; }
-.travel-rewards .travel-scene { background-position:center 79%; }
-.travel-rewards:has(.travel-empty) { display:flex; flex-direction:column; }
-.travel-rewards .travel-empty { flex:1; padding-block:6px clamp(10px,8dvh,80px); }
-.travel-rewards .travel-empty + .travel-reward-grid { display:none; }
+.travel-panel__body:has(.travel-rewards) { scrollbar-gutter:stable; }
+.travel-rewards [data-reward-view] > .travel-scene {
+ height:clamp(156px,22dvh,204px); margin-bottom:14px; background-position:center 79%;
+}
+.travel-rewards .travel-empty { padding-block:16px 24px; gap:12px; }
+.travel-reward-grid:empty { display:none; }
 .travel-rewards .travel-scene__traveller { margin-bottom:2.4%; }
 .travel-rewards .travel-empty h3 { color:var(--category-ink); }
 .matie-viewer .travel-panel .travel-rewards .travel-empty .travel-action { background:var(--category-tint); color:var(--category-ink); }
@@ -40,16 +41,15 @@
 }
 .travel-panel .travel-filters a[aria-current] { color:var(--category-ink); text-decoration:underline; text-underline-offset:6px; text-decoration-thickness:2px; }
 .travel-reward-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px; padding:8px 0 20px; }
-.travel-reward-grid--collection { grid-template-columns:repeat(4,minmax(0,1fr)); gap:24px 16px; }
+.travel-reward-grid--collection { grid-template-columns:repeat(5,minmax(0,1fr)); gap:18px 12px; }
 @media(min-width:701px) {
- .travel-reward-grid--collection:not(:has(:nth-child(4))) { grid-template-columns:repeat(auto-fit,minmax(180px,244px)); justify-content:center; }
+ .travel-reward-grid--collection:not(:has(> :nth-child(5))) { grid-template-columns:repeat(auto-fit,minmax(140px,178px)); justify-content:center; }
 }
 .travel-reward-grid--photo { grid-template-columns:repeat(3,minmax(0,1fr)); }
-.travel-reward-grid--photo:has(.travel-reward),.travel-full-frame {
+.travel-full-frame {
  border-radius:22px; padding:clamp(16px,3vw,34px);
- background:#ffddcf var(--travel-landscape) center top/100% auto no-repeat;
+ background:#ffddcf var(--travel-landscape) center/cover no-repeat;
 }
-.travel-reward-grid--photo:has(.travel-reward:only-child),.travel-full-frame { background-size:cover; background-position:center; }
 .travel-reward { position:relative; min-width:0; }
 .travel-panel .travel-reward-open { display:block; height:100%; border-radius:18px; color:inherit; text-decoration:none; }
 .travel-reward-open:hover h3,.travel-reward-open:hover strong { color:var(--purple-ink); }
@@ -80,9 +80,9 @@
  width:65%!important; height:auto!important; aspect-ratio:1; object-fit:contain; filter:drop-shadow(0 6px 4px rgb(84 49 30 / .17));
 }
 .travel-rarity { font-size:12px; font-weight:750; background:#ffdb7b; color:#623717; padding:4px 10px; border-radius:9px; }
-.travel-collection-slot .travel-rarity { position:absolute; right:10%; top:0; rotate:8deg; }
-.travel-reward-caption { padding:12px 12px 16px; }
-.travel-reward-caption h3 { font-size:17px; }
+.travel-collection-slot .travel-rarity { position:absolute; left:calc(50% + 18px); top:0; rotate:8deg; padding:2px 6px; font-size:11px; }
+.travel-reward-caption { padding:8px 4px; }
+.travel-reward-caption h3 { font-size:15px; }
 .travel-reward-caption span { display:block; font-size:13px; color:var(--travel-muted); margin-top:5px; line-height:1.35; }
 .travel-missing { border-top:1px dashed var(--travel-seam); padding-top:20px; }
 .travel-missing h3 { font-size:18px; }
@@ -169,11 +169,11 @@
 .travel-panel dialog.travel-zoom img { position:static; width:auto; max-width:100%; max-height:calc(100dvh - 24px); height:auto; object-fit:contain; }
 .matie-viewer .travel-panel .travel-zoom button { position:absolute; top:12px; right:12px; width:44px; height:44px; border-radius:50%; background:white; font-size:26px; }
 @media(max-width:880px) {
- .travel-reward-grid--collection,.travel-reward-grid--photo { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ .travel-reward-grid--collection { grid-template-columns:repeat(4,minmax(0,1fr)); }
  .travel-reward-grid { gap:16px; }
 }
 @media(max-width:700px) {
- .travel-rewards .travel-scene { height:clamp(138px,43vw,210px); background-position:8% center; }
+ .travel-rewards [data-reward-view] > .travel-scene { height:clamp(132px,37vw,178px); background-position:8% center; margin-bottom:10px; }
  .travel-rewards .travel-scene__traveller { margin-bottom:5%; }
  .travel-rewards .travel-scene__traveller .matie-mascot { max-width:26vw; max-height:26vw; }
  .travel-rewards .travel-scene__traveller .travel-art { max-width:10vw; max-height:10vw; }
@@ -183,8 +183,7 @@
  .travel-panel .travel-filters a { font-size:12px; }
  .travel-reward-grid { grid-template-columns:minmax(0,1fr); gap:20px; }
  .travel-reward-grid--collection,.travel-reward-grid--photo { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px 10px; }
- .travel-reward-caption { padding:10px 4px; }
- .travel-reward-caption h3 { font-size:15px; }
+ .travel-collection-slot .travel-treasure { max-width:82px; }
  .travel-reward-caption span { font-size:12px; }
  .travel-missing > div { grid-template-columns:1fr; gap:5px; }
  .travel-missing summary { font-size:13px; }

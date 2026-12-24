@@ -6,6 +6,7 @@ import { personalHref, type PersonalEnvironment, type PersonalWorkspaceState } f
 import MatieMascot from "../avatar/MatieMascot.astro";
 import MatiePlayground from "../playground/MatiePlayground.astro";
 import PersonalGamePanel from "./PersonalGamePanel.astro";
+import SettingsTitle from "./SettingsTitle.astro";
 import PersonalPlayground from "./PersonalPlayground.astro";
 import PersonalPublicPlayground from "./PersonalPublicPlayground.astro";
 import PersonalTaste from "./PersonalTaste.astro";
@@ -49,7 +50,7 @@ const context = state && contextChat ? await client.request<ChatContext>("chat/c
 const builtInPanels = state && !panelOnly
  && !["playground", "chat", "taste", "settings", "data"].some(slot => Astro.slots.has(slot));
 const labels = { playground: "Playground", chat: "Chat", taste: "Taste", character: "Character", connections: "Connections & models", data: "Data & portability" };
-const returnHref = personalHref(environment, "playground") + (view === "taste" ? "#matie-game-taste" : view === "chat" ? "#matie-game-chat" : "#matie-game-settings");
+const returnHref = personalHref(environment, "playground") + (view === "chat" ? "#matie-game-chat" : "#matie-game-settings");
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
 <matie-personal-workspace class="personal-matie matie-viewer" data-matie-environment data-matie-region="personal-workspace" data-native-panels={builtInPanels || undefined}>
@@ -71,7 +72,7 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
    {!panelOnly && <slot name="playground"><PersonalPlayground {state} {client} {environment} {capabilities} showSetup={true} /></slot>}
    {view !== "playground" && <PersonalGamePanel title={labels[view]} {returnHref} kind={view}>
     {!state.writable && view !== "data" && <div class="personal-readonly" role="status">Taste memory is read-only in this copy. Your local world can keep travelling. <a href={personalHref(environment, "data")}>Review its home</a></div>}
-    {view === "taste" && <slot name="taste"><PersonalTaste {state} {client} {environment} {cabinet} /></slot>}
+    {view === "taste" && <slot name="taste"><div class="settings-sheet"><SettingsTitle icon="guide" title="Taste" /></div><PersonalTaste {state} {client} {environment} {cabinet} /></slot>}
     {view === "chat" && <slot name="chat"><PersonalChat {state} {client} {environment} /></slot>}
     {(view === "character" || view === "connections") && <slot name="settings"><PersonalSettings {state} {client} {environment} mode={view} tab={Astro.url.searchParams.get("tab") ?? undefined} /></slot>}
     {view === "data" && <slot name="data"><PersonalData {state} {client} /></slot>}

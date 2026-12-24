@@ -1,21 +1,35 @@
 /* The scene stays in place while the owner works on a single task. */
-.personal-game-panel:is(
-  [data-panel-kind="world"],
-  [data-panel-kind="character"],
-  [data-panel-kind="data"],
-  [data-panel-kind="connections"]
-) {
-  width: min(574px, calc(100% - 32px));
-  height: fit-content;
-  max-height: calc(100dvh - 48px);
+.personal-game-panel:not([data-panel-kind="chat"]),
+matie-personal-workspace[data-personal-panel]:not([data-personal-panel="chat"]) > dialog[data-panel-loading] {
+  width: var(--playground-settings-width);
+  height: var(--playground-settings-height);
 }
-.personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
-  max-height: calc(100dvh - 48px);
-  height: auto;
-  padding: 0 28px 28px;
-  scrollbar-gutter: auto;
+matie-personal-workspace[data-personal-panel]:not([data-personal-panel="chat"]) > dialog[data-panel-loading][open] {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 16px 20px;
+  color: var(--ink-soft);
+  font-size: 15px;
+  border: none;
+  border-radius: var(--game-sheet-radius);
+  background: var(--surface);
+  box-shadow: var(--game-sheet-shadow);
 }
-.personal-game-panel:has(.settings-sheet) .personal-game-panel__close {
+matie-personal-workspace > dialog[data-panel-loading] [role="status"] {
+  padding-block: 10px;
+}
+.personal-game-panel:not([data-panel-kind="chat"]) .personal-game-panel__body {
+  height: 100%;
+  padding: 0 26px 26px;
+  scrollbar-gutter: stable;
+  scroll-padding-top: 80px;
+}
+.personal-game-panel:not([data-panel-kind="chat"]) .personal-game-panel__close {
   top: 15px;
   right: 16px;
   background: var(--surface-soft);
@@ -26,7 +40,8 @@
   background: var(--surface-lavender);
   color: var(--purple-ink);
 }
-.personal-game-panel::backdrop {
+.personal-game-panel::backdrop,
+matie-personal-workspace > dialog[data-panel-loading]::backdrop {
   background: rgb(36 26 47 / 0.31);
 }
 .settings-sheet {
@@ -49,6 +64,23 @@
   position: sticky;
   top: 0;
   z-index: 2;
+}
+.personal-game-panel[data-panel-kind="taste"] .personal-game-panel__body > .settings-sheet {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.personal-game-panel[data-panel-kind="taste"] .taste-heading:not(.taste-heading--cabinets) {
+  display: none;
+}
+:is(.personal-game-panel, .playground-owner-window)[aria-busy="true"]::after {
+  content: "";
+  position: absolute;
+  z-index: 6;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--purple);
+  pointer-events: none;
 }
 .settings-title > span {
   display: grid;
@@ -506,12 +538,8 @@
   overscroll-behavior: contain;
 }
 @media (max-width: 600px) {
-  .personal-game-panel:has(.settings-sheet),
-  .personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
-    max-height: calc(100dvh - 24px);
-  }
-  .personal-game-panel:has(.settings-sheet) .personal-game-panel__body {
-    padding: 0 18px 22px;
+  .personal-game-panel:not([data-panel-kind="chat"]) .personal-game-panel__body {
+    padding: 0 17px 20px;
   }
   .settings-sheet .settings-title {
     min-height: 68px;
@@ -654,6 +682,99 @@
 }
 :is(.playground-owner-window, .personal-game-panel) .taste-inline-field {
   scroll-margin-top: 135px;
+}
+
+/* Keep the overview compact in a dialog, regardless of the page behind it. */
+:is(.playground-owner-window, .personal-game-panel) matie-taste-overview {
+  display: block;
+  container: taste / inline-size;
+}
+:is(.playground-owner-window, .personal-game-panel) .taste-cabinets {
+  .taste-public-summary {
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+  .taste-public-summary h2,
+  .taste-heading--cabinets h2 {
+    font-size: 19px;
+    margin: 0;
+  }
+  .taste-public-scroll {
+    height: auto;
+    max-height: 152px;
+    margin-top: 6px;
+    scrollbar-gutter: auto;
+  }
+  .taste-public-empty {
+    font-size: 14px;
+    margin: 0;
+    padding: 0;
+  }
+  .taste-heading--cabinets {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 12px;
+  }
+  .taste-heading--cabinets p {
+    margin: 4px 0 0;
+    line-height: 1.4;
+    font-size: 13px;
+  }
+  .taste-cabinet-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .taste-cabinet-grid .taste-cabinet {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 2px 12px;
+    align-content: center;
+    min-height: 72px;
+    border-radius: 14px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+  }
+  .taste-folder-icon {
+    grid-row: span 2;
+    align-self: center;
+    margin: 0;
+    border: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+  }
+  .taste-folder-icon::before { display: none; }
+  .taste-cabinet h3 { font-size: 15px; }
+  .taste-cabinet-meta { font-size: 13px; }
+  .taste-inline-field :is(textarea, input, select) {
+    margin-inline: 0;
+    width: 100%;
+  }
+  .taste-cabinet p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @container taste (max-width: 500px) {
+    .taste-cabinet-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+    .taste-cabinet-grid .taste-cabinet {
+      min-height: 64px;
+      border: none;
+      border-top: 1px solid var(--line);
+      border-radius: 0;
+      padding: 10px 0;
+    }
+    .taste-heading--cabinets p { display: none; }
+    .taste-heading--cabinets .button { padding-inline: 10px; }
+    .taste-public-summary > header, .taste-public-summary > header > div { gap: 6px; }
+  }
 }
 
 .settings-sheet .settings-back-to-chat {

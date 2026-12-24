@@ -64,7 +64,10 @@ export class MatieTravelPlayground extends HTMLElement {
   this.addEventListener("click", event => {
    const target = event.target instanceof Element ? event.target : null;
    const menu = target?.closest<HTMLDetailsElement>(".playground-owner-menu");
-   if (menu && target?.closest("a")) menu.open=false;
+   if (menu && target?.closest("a")) {
+    menu.open = false;
+    menu.querySelector("summary")?.focus({ preventScroll: true });
+   }
    if (target?.closest("[data-open-takeaway]")) {
     event.preventDefault();
     if (this.preparing) return;

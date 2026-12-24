@@ -149,15 +149,22 @@ test("private connection dismissal uses the owner transport and leaves source na
   async () => new Response(await page({ component: "consolidation", dismissed: "1" })));
  const host = mount(await page({ component: "consolidation" }), transport);
  assert.equal(host.querySelector('[data-matie-region="personal-consolidation"]').hasAttribute("hidden"), false);
- assert.match(host.textContent, /interpretations, not new facts/); assert.match(host.textContent, /Clear broth for lunch/);
+ assert.match(host.textContent, /Only you can see these suggestions/);
+ const suggestion = host.querySelector("details.taste-pattern");
+ assert.equal(suggestion.open, false);
+ assert.match(suggestion.querySelector("summary").textContent, /Different meal conditions may explain these judgments/);
+ assert.equal(suggestion.querySelectorAll("blockquote").length, 2);
+ assert.match(suggestion.textContent, /Clear broth for lunch/);
+ suggestion.open = true;
  assert.equal(host.querySelector('a').getAttribute('href'), '/personal/?view=taste');
  host.querySelector('[data-region-action="taste/connections/dismiss"]').click();
- await until(() => host.textContent.includes("Ignored interpretations stay out"));
+ await until(() => host.textContent.includes("No patterns to review right now"));
  assert.equal(calls.length, 1); assert.equal(calls[0].body.id, "a".repeat(64));
  assert.match(calls[0].url, /owner-api\/taste\/connections\/dismiss$/);
  assert.equal(host.querySelectorAll('[data-region-action="taste/connections/dismiss"]').length, 0);
  const readonly = mount(await page({ component: "consolidation", readonly: "1" }));
- assert.equal(readonly.querySelector('[data-region-action="taste/connections/dismiss"]').disabled, true);
+ assert.equal(readonly.querySelector('[data-region-action="taste/connections/dismiss"]'), null);
+ assert.ok(readonly.querySelector(".taste-pattern blockquote a"));
 });
 
 test("an unacknowledged message retains both request identities across a return and isolates other owners", async () => {
@@ -293,7 +300,7 @@ test("custom Astro slots preserve the instance routes and session links", async 
  host = mount(await page({ component: "workspace", view: "taste" })); assert.match(host.textContent, /My custom Taste view/);
  assert.match(host.textContent, /My custom scene/);
  assert.equal(host.querySelector('dialog[aria-label="Taste"]').open, true);
- assert.equal(host.querySelector('[aria-label="Back to Playground"]').getAttribute("href"), "/personal/#matie-game-taste");
+ assert.equal(host.querySelector('[aria-label="Back to Playground"]').getAttribute("href"), "/personal/#matie-game-settings");
 });
 
 test("Escape keeps the focused game panel open when leaving is cancelled or fails", async () => {
@@ -307,7 +314,7 @@ test("Escape keeps the focused game panel open when leaving is cancelled or fail
  await until(() => dialog.querySelector('[role="alert"]'));
  assert.equal(cancel.defaultPrevented, true);
  assert.equal(dialog.open, true);
- assert.equal(destination, "/personal/#matie-game-taste");
+ assert.equal(destination, "/personal/#matie-game-settings");
  assert.match(dialog.textContent, /My custom Taste view/);
  assert.match(dialog.textContent, /Your changes are still here/);
 });
@@ -344,9 +351,16 @@ test("maintenance refresh uses server HTML, exposes connection recovery and subm
  const transport = runtime(async (_url, options) => { writes.push(JSON.parse(options.body)); status = "current"; return Response.json({}); }, async () => { reads++; return new Response(await page({ component: "maintenance", maintenance: status })); });
  const host = mount(await page({ component: "maintenance", maintenance: status }), transport);
  assert.equal(writes.length, 0); assert.match(host.textContent, /needs attention/);
+ const details = host.querySelector(".taste-update-status details");
+ assert.equal(details.open, false);
+ assert.ok(host.querySelector('.taste-update-status > a[href*="view=connections"]'), "a missing key goes directly to model settings");
+ assert.equal(host.querySelector(".taste-update-status > [data-region-action]"), null);
+ assert.ok(details.querySelector("[data-refresh-region]"));
+ details.open = true;
  assert.equal(host.querySelector('a[href="/personal/?view=connections"]').textContent, "Connections & models");
  host.querySelector("[data-region-action]").click();
  await until(() => host.textContent.includes("up to date"));
+ assert.equal(host.querySelector('[data-region-action="maintenance/run"]'), null);
  assert.deepEqual(writes, [{ steps: 4, retry: true }]);
  host.querySelector("[data-refresh-region]").click(); await until(() => reads === 2 && !host.querySelector("[aria-busy]")); assert.equal(writes.length, 1);
 });

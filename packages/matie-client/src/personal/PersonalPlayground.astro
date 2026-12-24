@@ -44,7 +44,6 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
   {game ? <TravelPlayground state={game} image={state.settings.character.avatar} {client} environment={travelEnvironment}>
    <PersonalGameMenu slot="utilities" {environment} />
    <a class="personal-game-action" id="matie-game-chat" href={personalHref(environment, "chat")}><IdentityIcon name="answer" />Chat</a>
-   <a class="personal-game-action" id="matie-game-taste" href={personalHref(environment, "taste")}><IdentityIcon name="guide" />Taste</a>
    <slot name="controls" />
   </TravelPlayground> : <>
    <div class="travel-utilities"><PersonalGameMenu {environment} worldAvailable={false} /></div>
@@ -52,7 +51,6 @@ const travelEnvironment: TravelEnvironment = { ...environment, writable: true, d
    <div class="matie-viewer__controls">
     {error && <a class="personal-game-action" href={homeHref}>Try again</a>}
     <a class="personal-game-action" id="matie-game-chat" href={personalHref(environment, "chat")}><IdentityIcon name="answer" />Chat</a>
-    <a class="personal-game-action" id="matie-game-taste" href={personalHref(environment, "taste")}><IdentityIcon name="guide" />Taste</a>
    </div>
   </>}
   <slot name="scene"><MatiePlayground /></slot>

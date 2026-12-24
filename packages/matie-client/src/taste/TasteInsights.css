@@ -1,0 +1,254 @@
+/* Owner panels load HTML fragments, so these styles travel with taste.css. */
+.taste-maintenance,
+.taste-patterns,
+.taste-starting-point,
+.taste-cabinets .personal-x {
+  display: block;
+  margin-block: 24px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.taste-maintenance[hidden],
+.taste-patterns[hidden] {
+  display: none;
+}
+.taste-review-update {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--purple-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.taste-review-update svg { width: 16px; }
+:is(.taste-maintenance, .taste-patterns)[aria-busy="true"] button {
+  opacity: .6;
+  cursor: progress;
+}
+.taste-update-status summary,
+.taste-pattern > summary,
+.taste-cabinets :is(.taste-starting-point, .personal-x) > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  list-style: none;
+  cursor: pointer;
+  color: var(--ink);
+}
+:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x) > summary::-webkit-details-marker {
+  display: none;
+}
+:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x) > summary > svg:last-child {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-soft);
+  width: 17px;
+}
+:is(.taste-update-status details, .taste-pattern, .taste-starting-point, .personal-x)[open] > summary > svg:last-child {
+  transform: rotate(180deg);
+}
+:is(.taste-maintenance, .taste-patterns, .taste-starting-point, .personal-x) :is(a, button, summary):focus-visible {
+  outline: 2px solid var(--purple-ink);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+.taste-update-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--surface-soft);
+}
+.taste-update-status[data-state="needs-attention"] {
+  background: color-mix(in srgb, #ffbf55 16%, var(--surface));
+}
+.taste-update-status[data-state="current"] {
+  background: color-mix(in srgb, var(--teal) 6%, var(--surface));
+  padding-block: 5px;
+}
+.taste-update-status > details {
+  flex: 1 1 210px;
+  min-width: 0;
+}
+.taste-update-status summary {
+  padding: 0;
+  gap: 10px;
+}
+.taste-update-status summary > svg:first-child {
+  color: var(--purple-ink);
+  flex: none;
+}
+.taste-update-status[data-state="needs-attention"] summary > svg:first-child {
+  color: #a4580b;
+}
+.taste-update-status[data-state="current"] summary > svg:first-child {
+  color: var(--teal);
+}
+.taste-update-status summary strong {
+  font-size: 15px;
+  font-weight: 650;
+}
+.taste-update-status summary small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.taste-update-status > .button {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.taste-update-details {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.taste-update-details p {
+  color: var(--ink-soft);
+  margin: 4px 0;
+  font-size: 14px;
+}
+.taste-task-status, .taste-update-links, .taste-pattern-actions, .taste-pattern-pages,
+.taste-pattern-body footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.taste-update-links :is(button, a),
+.taste-pattern-body a,
+.taste-pattern-pages a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--purple-ink);
+  text-decoration: none;
+  font: 600 14px/1.35 var(--sans);
+}
+.taste-update-links svg, .taste-pattern-body a svg {
+  width: 16px;
+  height: 16px;
+}
+.taste-patterns-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.taste-patterns .taste-patterns-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+}
+.taste-patterns-heading p, .taste-patterns .taste-no-patterns {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 4px 0 0;
+}
+.taste-patterns-heading .taste-icon-action {
+  width: 44px;
+  height: 44px;
+  color: var(--purple-ink);
+}
+.taste-pattern {
+  border-top: 1px solid var(--line);
+}
+.taste-pattern > summary {
+  padding-block: 18px;
+  gap: 10px;
+}
+.taste-pattern-preview { flex: 1; min-width: 0; }
+.taste-pattern-count { white-space: nowrap; color: var(--ink-soft); font-size: 13px; }
+.taste-pattern-text {
+  display: block;
+  font-size: 16px;
+  line-height: 1.42;
+  font-weight: 550;
+}
+.taste-pattern:not([open]) .taste-pattern-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.taste-pattern-meta {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 13px;
+  margin-bottom: 4px;
+}
+.taste-pattern-meta[data-kind="tension"] {
+  color: var(--purple-ink);
+  font-weight: 650;
+}
+.taste-pattern[open] .taste-pattern-text,
+.taste-pattern summary:hover .taste-pattern-text {
+  color: var(--purple-ink);
+}
+.taste-pattern-body {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+.taste-pattern-body blockquote {
+  margin: 0;
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 14px 16px 4px;
+}
+.taste-pattern-body blockquote p {
+  margin: 0;
+  white-space: pre-line;
+  font-size: 15px;
+  color: var(--ink);
+}
+.taste-pattern-body footer, .taste-pattern-actions {
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.taste-pattern-actions {
+  justify-content: flex-start;
+  margin-top: 6px;
+}
+.taste-cabinets :is(.taste-starting-point, .personal-x) {
+  border-top: 1px solid var(--line);
+  padding-block: 4px;
+  margin: 12px 0 0;
+}
+.taste-cabinets :is(.taste-starting-point, .personal-x) > summary {
+  font-size: 15px;
+  font-weight: 600;
+  padding-block: 12px;
+}
+.taste-cabinets :is(.taste-starting-point, .personal-x) > summary > svg:first-child {
+  color: var(--purple-ink);
+  flex: none;
+}
+.taste-starting-point h2 { font-size: 18px; margin: 12px 0 8px; }
+.taste-starting-point h3 { font-size: 16px; margin: 18px 0 8px; }
+.taste-starting-point blockquote { margin: 14px 0; padding-left: 14px; border-left: 2px solid var(--line); }
+.taste-starting-point blockquote p { white-space: pre-line; }
+.taste-starting-point a { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; }
+.taste-starting-point details summary { display: list-item; min-height: 44px; cursor: pointer; align-content: center; }
+.taste-starting-point ul { list-style: disc; padding-inline-start: 20px; }
+@media (max-width: 460px) {
+  .taste-update-status > .button { width: 100%; }
+  .taste-pattern > summary { padding-block: 14px; gap: 8px; }
+  .taste-pattern-text { font-size: 15px; }
+  .taste-pattern:not([open]) .taste-pattern-text { -webkit-line-clamp: 3; }
+  .taste-pattern-actions { gap: 8px; }
+}

@@ -13,7 +13,7 @@ export function installTaskTabs(root: HTMLElement, signal: AbortSignal) {
           element.setAttribute("aria-pressed", String(element.dataset.task === button.dataset.task));
         else if (element.dataset.taskContent) element.hidden = element.dataset.taskContent !== button.dataset.task;
       }
-      const body = group.closest(".personal-game-panel__body");
+      const body = group.closest(".personal-game-panel__body, .playground-panel-body");
       if (body && !group.parentElement?.closest("[data-tasks]")) body.scrollTop = 0;
       root.dispatchEvent(new CustomEvent("matie:task-change", { detail: button.dataset.task }));
     },

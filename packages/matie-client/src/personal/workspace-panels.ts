@@ -26,10 +26,10 @@ function panelKind(url: URL) {
 }
 
 export function installWorkspacePanels(workspace: HTMLElement, signal: AbortSignal) {
- const links = "#matie-game-chat, #matie-game-taste, .personal-game-menu a:not(.personal-game-signout)";
+ const links = "#matie-game-chat, .personal-game-menu a:not(.personal-game-signout)";
  const main = workspace.querySelector<HTMLElement>(".personal-main")!;
  const error = workspace.querySelector<HTMLElement>("[data-workspace-error]")!;
- const control = (kind?: Panel) => workspace.querySelector<HTMLElement>(kind === "chat" || kind === "taste" ? "#matie-game-" + kind : "#matie-game-settings");
+ const control = (kind?: Panel) => workspace.querySelector<HTMLElement>(kind === "chat" ? "#matie-game-chat" : "#matie-game-settings");
  let active = main.querySelector<HTMLElement>("matie-personal-game-panel");
  let home = new URL((browserEnvironment(workspace) as { homeHref?: string }).homeHref ?? location.pathname, location.href).href;
  let opener = control(panelKind(new URL(location.href)));
@@ -74,7 +74,9 @@ export function installWorkspacePanels(workspace: HTMLElement, signal: AbortSign
   const request = loading = new AbortController();
   error.hidden = true;
   const template = kind === "world" && workspace.querySelector<HTMLTemplateElement>("template[data-world-panel]");
-  const finish = template ? undefined : loadingPanel(workspace, link?.textContent?.trim() || kind, request);
+  const current = active?.querySelector("dialog");
+  const finish = template || current ? undefined : loadingPanel(workspace, link?.textContent?.trim() || kind, request);
+  current?.setAttribute("aria-busy", "true");
   try {
    const [source] = await Promise.all([
     template ? document.importNode(template.content, true) : readRegion(workspace, url.href, request.signal),
@@ -111,6 +113,7 @@ export function installWorkspacePanels(workspace: HTMLElement, signal: AbortSign
   } finally {
    finish?.();
    if (loading === request) {
+    current?.removeAttribute("aria-busy");
     loading = undefined;
     if (!active) {
      dismiss();

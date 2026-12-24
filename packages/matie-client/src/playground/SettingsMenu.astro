@@ -1,0 +1,39 @@
+---
+import IdentityIcon from "../IdentityIcon.astro";
+interface Props { personal?: boolean }
+const { personal = false } = Astro.props;
+---
+<details class={personal ? "personal-game-menu" : "playground-owner-menu"}>
+ <summary id={personal ? "matie-game-settings" : undefined} class={personal ? undefined : "travel-icon-button"} aria-label="Matie settings" title="Matie settings"><IdentityIcon name="settings" /></summary>
+ <nav aria-label="Matie settings"><slot /></nav>
+ <script is:inline>
+  // A native disclosure can open before the deferred panel controller has loaded.
+  (() => {
+   const menu = document.currentScript.parentElement;
+   const owner = menu.closest("matie-personal-workspace, matie-official-playground")?.localName ?? "matie-owner-panels";
+   if (document.readyState !== "loading" || customElements.get(owner)) return;
+   const waiting = new AbortController();
+   const signal = waiting.signal;
+   let pending;
+   menu.addEventListener("click", event => {
+    pending?.removeAttribute("aria-busy");
+    pending = undefined;
+    const link = event.target.closest("a[href]:not([target], [download])");
+    if (!link || event.defaultPrevented || event.button || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    pending = link;
+    pending.setAttribute("aria-busy", "true");
+   }, { signal });
+   const resume = () => {
+    if (signal.aborted) return;
+    waiting.abort();
+    pending?.removeAttribute("aria-busy");
+    if (menu.open && pending?.isConnected) pending.click();
+   };
+   customElements.whenDefined(owner).then(resume);
+   document.addEventListener("DOMContentLoaded", resume, { once: true, signal });
+  })();
+ </script>
+</details>
+<style>nav :global(a[aria-busy])::after { content: "…"; margin-left: auto; }</style>

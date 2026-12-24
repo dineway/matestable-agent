@@ -28,7 +28,6 @@
 .personal-game-panel:not([open]) { display:none; }
 .personal-game-panel::backdrop { background:rgb(49 37 15 / .24); }
 .personal-game-panel[data-panel-kind=chat] { width:min(860px,calc(100% - 64px)); }
-.personal-game-panel:is([data-panel-kind=character],[data-panel-kind=data]) { width:min(780px,calc(100% - 64px)); }
 .personal-game-panel__body { height:100%; padding:64px 36px 36px; overflow:auto; overscroll-behavior:contain; scrollbar-color:var(--line-strong) var(--game-sheet); scrollbar-width:thin; }
 .personal-game-panel__body ::selection { background:var(--surface-lavender); color:var(--purple-ink); }
 .personal-game-panel__body :is(input,textarea) { caret-color:var(--purple-ink); }
@@ -53,7 +52,7 @@
  .personal-world .travel-utilities { top:max(18px,env(safe-area-inset-top)); right:max(12px,env(safe-area-inset-right)); }
  .personal-world .personal-game-action { min-height:44px; padding:10px 14px; font-size:14px; }
  .personal-world .matie-viewer__name { margin-bottom:14px; }
- .personal-game-panel,.personal-game-panel:is([data-panel-kind=chat],[data-panel-kind=character],[data-panel-kind=data]) { width:calc(100% - 24px); height:calc(100dvh - 24px); }
+ .personal-game-panel,.personal-game-panel[data-panel-kind=chat] { width:calc(100% - 24px); height:calc(100dvh - 24px); }
  .personal-game-panel__body { padding:64px 20px 28px; }
 }
 @media(min-width:601px) and (max-height:500px) {

@@ -34,6 +34,8 @@
 	--workspace-media-radius: 12px;
 	--workspace-panel-padding: 24px;
 	--workspace-gap: 24px;
+	--playground-settings-width: min(680px, calc(100% - 32px));
+	--playground-settings-height: min(664px, calc(100dvh - 48px));
 	--page-header-top: 36px;
 	--page-header-breadcrumb-gap: 24px;
 	--reading-width: 68ch;
@@ -51,4 +53,10 @@
 	--control-multiline-radius: 24px;
 	--control-disabled-background: rgb(18 18 21 / .047);
 	--control-disabled-ink: rgb(18 18 21 / .4);
+}
+@media (max-width: 600px) {
+	:root {
+		--playground-settings-width: calc(100% - 24px);
+		--playground-settings-height: calc(100dvh - 24px);
+	}
 }

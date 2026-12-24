@@ -21,7 +21,9 @@ const cabinets = [...tasteCabinets, ...view.cabinets.map(item => ({ ...item, ico
    <p class="taste-caption">The culinary perspective your Agent uses when helping other diners.</p>
    <div class="taste-public-scroll" tabindex="0" role="region" aria-label="Public Taste summary">
     {view.pending && <p role="status">Updating from your confirmed tastes…</p>}
-    {view.error && <div class="taste-update"><p>{view.error}</p>{recoveryHref ? <a class="button button--light" href={recoveryHref}>Review updates</a> : <button type="button" class="button button--light" data-retry-taste>Retry update</button>}</div>}
+    {view.error && (recoveryHref
+     ? <a class="taste-review-update" href={recoveryHref}>Update paused · Review details <IdentityIcon name="chevronDown" /></a>
+     : <div class="taste-update"><p>{view.error}</p><button type="button" class="button button--light" data-retry-taste>Retry update</button></div>)}
     {!publicTasteFields.some(field => view.publicTaste[field]) && !view.error && !view.pending && <p class="taste-public-empty">No confirmed Public Taste yet.</p>}
     {publicTasteFields.filter(field => view.publicTaste[field]).map(field => <section class="taste-public-field"><h3>{publicTasteLabels[field]}</h3><p>{view.publicTaste[field]}</p></section>)}
    </div>
@@ -35,10 +37,15 @@ const cabinets = [...tasteCabinets, ...view.cabinets.map(item => ({ ...item, ico
   <div class="taste-cabinet-grid">{cabinets.map(item => {
    const notes = view.memories.filter(note => (note.cabinet_id || categoryCabinet[note.category]) === item.id);
    const tentative = notes.filter(note => note.basis === "inference").length;
-   return <a class="taste-cabinet" href={cabinetHref(environment, item.id)}><span class="taste-folder-icon"><IdentityIcon name={item.icon} /></span><h3>{item.name}</h3><p>{item.description}</p><span class="taste-cabinet-meta">{notes.length ? `${notes.length} ${notes.length === 1 ? "observation" : "observations"}` : "Open fields"}{tentative > 0 && ` · ${tentative} tentative`}</span></a>;
+   const count = notes.length ? `${notes.length} ${notes.length === 1 ? "note" : "notes"}` : environment.writable ? "Add notes" : "No notes";
+   return <a class="taste-cabinet" href={cabinetHref(environment, item.id)} title={item.description}>
+    <span class="taste-folder-icon"><IdentityIcon name={item.icon} /></span>
+    <h3>{item.name}</h3><p>{item.description}</p>
+    <span class="taste-cabinet-meta">{count}{tentative > 0 && ` · ${tentative} tentative`}</span>
+   </a>;
   })}</div>
-  {view.startingPoint && <TasteStartingPoint view={view.startingPoint} {environment} />}
   <slot name="footer" />
+  {view.startingPoint && <TasteStartingPoint view={view.startingPoint} {environment} />}
  </matie-taste-overview>}
 </div>
 <script>import "./overview-controller.ts";</script>

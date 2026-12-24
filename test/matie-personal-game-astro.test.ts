@@ -81,7 +81,9 @@ test("native world setup and packing use the real API, settle one trip and expos
   assert.equal(h.host.querySelector("#matie-game-settings")!.tagName, "SUMMARY", "settings return link must target the keyboard control");
   assert.equal(h.host.querySelector(".personal-header,.personal-navigation"), null);
   assert.equal(h.host.querySelector<HTMLAnchorElement>(".personal-game-signout")!.getAttribute("href"), "/logout");
-  const tasteHref = h.host.querySelector<HTMLAnchorElement>("#matie-game-taste")!.href;
+  assert.equal(h.host.querySelectorAll("#matie-game-taste").length, 1);
+  assert.equal(h.host.querySelector(".matie-viewer__controls #matie-game-taste"), null);
+  const tasteHref = h.host.querySelector<HTMLAnchorElement>(".personal-game-menu #matie-game-taste")!.href;
   await h.load(tasteHref);
   assert.ok(h.host.querySelector(".personal-world"));
   assert.equal(h.host.querySelector("#world-settings"), null, "world setup must not open another modal over Taste");
@@ -232,8 +234,11 @@ test("panel requests can be cancelled and restored without replacing the Playgro
   const workspace = h.host.querySelector<HTMLElement>("matie-personal-workspace[data-native-panels]")!;
   installWorkspacePanels(workspace, lifecycle.signal);
   const pendant = workspace.querySelector("matie-pendant");
-  const taste = workspace.querySelector<HTMLAnchorElement>("#matie-game-taste")!;
+  const menu = workspace.querySelector<HTMLDetailsElement>(".personal-game-menu")!;
+  const taste = menu.querySelector<HTMLAnchorElement>("#matie-game-taste")!;
+  menu.open = true;
   taste.click();
+  assert.equal(menu.open, false);
   const cancel = workspace.querySelector<HTMLButtonElement>("[data-panel-loading] button")!;
   assert.ok(cancel);
   cancel.click();
@@ -241,20 +246,30 @@ test("panel requests can be cancelled and restored without replacing the Playgro
   await until(() => !workspace.hasAttribute("data-personal-panel"));
   assert.equal(location.href, h.home);
   h.failPageRead();
+  menu.open = true;
   taste.click();
   await until(() => !!workspace.querySelector("[data-workspace-error]:not([hidden])"));
   assert.equal(workspace.querySelector<HTMLAnchorElement>("[data-workspace-error] a")!.href, taste.href);
+  menu.open = true;
   taste.click();
   await until(() => !!workspace.querySelector("dialog[open] matie-taste-overview"));
   assert.equal(location.href, taste.href);
   assert.equal(workspace.querySelector("[data-panel-loading]"), null);
+  const dialog = workspace.querySelector("dialog[open]")!;
+  workspace.querySelector<HTMLAnchorElement>(".taste-cabinet")!.click();
+  assert.equal(dialog.getAttribute("aria-busy"), "true");
+  assert.equal(workspace.querySelectorAll("dialog[open]").length, 1, "an open sheet must not flash a smaller loading window");
+  assert.equal(workspace.querySelector("[data-panel-loading]"), null);
+  await until(() => !!workspace.querySelector("dialog[open] matie-taste-document"));
+  workspace.querySelector<HTMLAnchorElement>('[aria-label="Back to Taste"]')!.click();
+  await until(() => !!workspace.querySelector("dialog[open] matie-taste-overview"));
   const reads = h.reads;
   workspace.querySelector<HTMLAnchorElement>(".personal-game-panel__close")!.click();
   await until(() => !workspace.querySelector("dialog[open]"));
   assert.equal(h.reads, reads);
   assert.equal(location.href, h.home);
   assert.equal(workspace.querySelector("matie-pendant"), pendant);
-  assert.equal(document.activeElement, taste);
+  assert.equal(document.activeElement, menu.querySelector("summary"));
  } finally { lifecycle.abort(); await h.close(); f.sqlite.close(); }
 });
 
@@ -282,6 +297,8 @@ test("an older server retains native Taste and Chat entry points while local tra
  const h = await harness(request => new URL(request.url).pathname.endsWith("capabilities") ? Promise.resolve(Response.json({ apiVersion: "1", capabilities: ["taste", "chat"] })) : personalRequest(request, { db: f.db, userId: "site-owner", setupAllowed: false, modelKeyAvailable: false }));
  try {
   await h.load(); assert.match(h.host.textContent!, /update your Matie Site/);
+  assert.ok(h.host.querySelector(".personal-game-menu #matie-game-taste"));
+  assert.equal(h.host.querySelector(".matie-viewer__controls #matie-game-taste"), null);
   const chat = Array.from(h.host.querySelectorAll<HTMLAnchorElement>("a")).find(link => link.textContent === "Chat")!;
   assert.ok(chat); assert.equal(f.sqlite.prepare("SELECT count(*) AS n FROM matie_game_account").get()!.n, 0);
   await h.load(chat.href); assert.match(h.host.textContent!, /Chat with Matie/);
@@ -323,7 +340,10 @@ test("each gallery has its own scene and an empty album can pack only an owned c
   for (const [category, art] of Object.entries({ collection: "collectors-satchel", diary: "diary", postcard: "postmark-stamp", photo: "pocket-camera" })) {
    gallery.searchParams.set("rewardCategory", category);
    await h.load(gallery.href);
-   const scene = h.host.querySelector(`.travel-rewards[data-category="${category}"] .travel-scene`);
+   const shelf = h.host.querySelector(`.travel-rewards[data-category="${category}"] div[data-reward-view]`)!;
+   const scene = shelf.firstElementChild;
+   assert.ok(scene?.matches(".travel-scene"), "each gallery opens with the same banner before its filters and empty state");
+   assert.equal(shelf.querySelectorAll(".travel-scene").length, 1);
    assert.ok(scene?.querySelector(`img[src$="/${art}.webp"]`), category);
    assert.equal(h.host.querySelector(".travel-empty [data-pack-item]"), null);
   }
@@ -360,9 +380,11 @@ test("native keepsakes report a real model failure, retry one diary and reopen i
   const open = (selector: string) => h.host.querySelector<HTMLAnchorElement>(selector)!.click();
   open('.travel-tabs a[href*="rewardCategory=postcard"]');
   assert.equal(new URL(location.href).searchParams.get("rewardCategory"), "postcard");
+  assert.ok(h.host.querySelector('div[data-reward-view="postcard"] > .travel-scene:first-child'));
   assert.ok(h.host.querySelector(".travel-postcard-scene .travel-postcard-mark"));
   assert.equal(h.host.querySelector(".travel-postcard-scene > matie-travel-image"), null);
   open(".travel-reward--postcard a");
+  assert.equal(h.host.querySelector("div[data-reward-view] > .travel-scene"), null, "details keep their own artwork");
   const flip = h.host.querySelector<HTMLButtonElement>("[data-flip-postcard]")!;
   const picture = h.host.querySelector<HTMLElement>("[data-postcard-picture]")!;
   const message = h.host.querySelector<HTMLElement>("[data-message]")!;
@@ -385,8 +407,11 @@ test("native keepsakes report a real model failure, retry one diary and reopen i
   open('[data-reward-tab="collection"]');
   open('.travel-filters a[href*="rewardFilter=lucky-item"]');
   assert.ok(h.host.querySelector(".travel-reward--lucky-item"));
+  assert.ok(h.host.querySelector('div[data-reward-view="lucky-item"] > .travel-scene:first-child + .travel-filters'));
+  assert.equal(h.host.querySelector<HTMLElement>(".travel-collection-slot .travel-treasure")!.style.getPropertyValue("--treasure-size"), "72px");
   assert.equal(h.host.querySelector(".travel-reward--postcard"), null);
   open('.travel-filters a[href*="rewardFilter=collectible"]');
+  assert.equal(h.host.querySelectorAll("div[data-reward-view] > .travel-scene:first-child").length, 1);
   assert.ok(h.host.querySelector(".travel-sets"));
   assert.equal(h.host.querySelector(".travel-reward--lucky-item"), null);
   assert.equal(h.reads, baseline, "Switching finds, filters and tabs uses the open collection");

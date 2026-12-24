@@ -2,13 +2,14 @@
 import type { PersonalXStatus } from "@matestable/matie-contracts/social";
 import type { MatieClient } from "../http.ts";
 import { errorMessage } from "@matestable/matie-client-sdk/browser/environment";
+import IdentityIcon from "../IdentityIcon.astro";
 interface Props { initial?: PersonalXStatus; client: MatieClient }
 let state: PersonalXStatus | undefined, error: string | undefined;
 try { state = Astro.props.initial ?? await Astro.props.client.request<PersonalXStatus>("x"); } catch (reason) { error = errorMessage(reason); }
 ---
 <matie-region data-matie-region="personal-x">
  <p class="personal-error" role="alert" data-region-error hidden={!error}>{error}</p>
- <details class="personal-x" data-detail="x-learning"><summary>Learning from X{state ? ` · ${state.totalPosts} captured ${state.totalPosts === 1 ? "post" : "posts"}` : ""}</summary>
+ <details class="personal-x" data-detail="x-learning"><summary><IdentityIcon name="x" />Learning from X{state?.totalPosts ? ` · ${state.totalPosts} ${state.totalPosts === 1 ? "post" : "posts"}` : ""}<IdentityIcon name="chevronDown" /></summary>
   <p>Start from your account in Codex. After setup, Matie learns only from posts you choose to share.</p>
   {state && <>
    {state.setups.length === 0 && <p>No X starting framework has been recorded. You can still add your own knowledge and judgments to Taste.</p>}

@@ -35,7 +35,7 @@ const title = notes && reward.venueName ? reward.venueName : reward.title;
     </div>
    </div> : reward.kind === "postcard" ? <PostcardFace {reward} {name} {image} /> :
     <div class="travel-collection-slot">
-     <KeepsakeArt {reward} {image} />
+     <KeepsakeArt {reward} {image} size={72} />
      {reward.rarity === "rare" && <span class="travel-rarity">Rare</span>}
      <div class="travel-reward-caption"><h3>{reward.title}</h3><span>{reward.kind === "lucky-item" ? "Lucky item" : reward.id.startsWith("takeaway:") ? "Takeaway" + (reward.venueName ? " · " + reward.venueName : "") : reward.venueName ?? (reward.kind === "specialty" ? "Specialty" : "Collectible")}</span></div>
     </div>}

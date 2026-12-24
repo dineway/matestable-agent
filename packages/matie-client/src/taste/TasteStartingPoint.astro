@@ -2,6 +2,7 @@
 import { localDinerStartingPoint, type TasteStartingPointView } from "@matestable/matie-contracts/taste-framework";
 import { categoryCabinet } from "@matestable/matie-contracts/taste-cabinets";
 import { cabinetHref, type TasteEnvironment } from "./environment.ts";
+import IdentityIcon from "../IdentityIcon.astro";
 interface Props { view: TasteStartingPointView; environment: TasteEnvironment }
 const { view, environment } = Astro.props;
 const { observation: match } = view;
@@ -13,7 +14,7 @@ const messages = {
 };
 ---
 <details class="taste-starting-point" data-detail="starting-point">
- <summary>Your starting perspective</summary>
+ <summary><IdentityIcon name="guide" />Your starting perspective<IdentityIcon name="chevronDown" /></summary>
  <h2>{localDinerStartingPoint.name}</h2>
  <p>{localDinerStartingPoint.lens}</p>
  <p class="taste-caption">{messages[match.status]}</p>
@@ -31,13 +32,3 @@ const messages = {
  {view.capturedAt && <p class="taste-caption">Saved {new Date(view.capturedAt).toLocaleDateString()}. This reference stays in your Taste export.</p>}
  {match.limited && <p class="taste-caption">This reading used a limited selection of the available library.</p>}
 </details>
-<style>
- .taste-starting-point { margin-block:24px; padding-block:12px; border-top:1px solid var(--line); overflow-wrap:anywhere; }
- summary { cursor:pointer; min-height:44px; align-content:center; font-size:16px; }
- h2 { font-size:var(--workspace-section, 1.5rem); margin-block:12px 8px; }
- h3 { font-size:1rem; margin-block:20px 8px; }
- p,li { line-height:1.6; }
- blockquote { margin:16px 0; padding-inline-start:16px; border-inline-start:2px solid var(--line); }
- blockquote p { white-space:pre-line; }
- a { display:inline-flex; align-items:center; min-height:44px; max-width:100%; }
-</style>

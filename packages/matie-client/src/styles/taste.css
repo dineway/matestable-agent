@@ -1,6 +1,7 @@
 @import "./tokens.css";
 @import "../taste/TasteCabinets.css";
 @import "../taste/TasteDocumentEditor.css";
+@import "../taste/TasteInsights.css";
 
 .taste-cabinets { color:var(--ink); font:16px/1.5 var(--sans); }
 .taste-cabinets *, .taste-cabinets *::before, .taste-cabinets *::after { box-sizing:border-box; }
