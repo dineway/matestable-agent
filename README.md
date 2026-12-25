@@ -63,12 +63,12 @@ For a connected frontend, run `node skills/matie-playground-build/scripts/projec
 
 ## Use the packages
 
-The local starters pin client 0.4.13, server 0.4.12 and contracts 0.4.5.
-Run `npm ci` in the prepared starter with its lockfile. The
-[release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
-records the package versions, hashes and publication status. A manifest with
-`published: false` uses the bundled archives. Check the registry before
-selecting a version for an existing deployment.
+Both starters pin [client 0.4.13](https://www.npmjs.com/package/@matestable/matie-client-sdk/v/0.4.13),
+[server 0.4.12](https://www.npmjs.com/package/@matestable/matie-server-sdk/v/0.4.12)
+and [contracts 0.4.5](https://www.npmjs.com/package/@matestable/matie-contracts/v/0.4.5)
+from npm. Run `npm ci` in the prepared starter with its lockfile.
+The [release manifest](skills/matie-create/assets/starter/sdk-artifacts.json)
+records the download URLs, versions and integrity checks.
 The conversation uses the Skills directly.
 
 For an existing Site, follow the [upgrade guide](packages/matie-client/docs/upgrades.md)
